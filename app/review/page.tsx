@@ -3,7 +3,7 @@ import { chapterQuestionKeys, questionBank } from "@/lib/question-bank";
 import { ReviewBoard } from "./review-board";
 
 export const metadata: Metadata = {
-  title: "오답 노트 — AWS DVA-C02 학습",
+  title: "오답 노트 — AWS DVA-C03 학습",
   description: "틀린 문항을 간격을 두고 다시 푸는 복습 큐",
 };
 

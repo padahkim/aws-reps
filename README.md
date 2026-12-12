@@ -1,6 +1,6 @@
-# aws-reps — AWS DVA-C02 학습 사이트
+# aws-reps — AWS DVA-C03 학습 사이트
 
-AWS Certified Developer – Associate(DVA-C02) 시험을 **한국어로, 읽기가 아니라 인출(retrieval)로** 준비하는 정적 학습 사이트. 개인 프로젝트다.
+AWS Certified Developer – Associate(DVA-C03) 시험을 **한국어로, 읽기가 아니라 인출(retrieval)로** 준비하는 정적 학습 사이트. 개인 프로젝트다.
 
 **▶ 라이브: <https://aws-reps.vercel.app>**
 
