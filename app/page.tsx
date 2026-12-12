@@ -40,6 +40,8 @@ export default function Home() {
             id: entry.data.chapterMeta.id,
             title: entry.data.chapterMeta.title,
             domain: entry.data.chapterMeta.domain,
+            // 아래 목록의 진도 바·완료 배지와 같은 분모 — "열람 완료" 판정이 쓴다 (#276)
+            sectionTotal: sectionCount(entry),
           }))}
           keys={keys}
         />

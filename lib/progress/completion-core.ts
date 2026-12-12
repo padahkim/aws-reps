@@ -15,7 +15,7 @@
  *
  * **저장하는 것은 `completedAt` 하나뿐이다**(§4-1 "파생 가능한 값은 저장하지 않는다"):
  * - 열람은 읽음 진도에서 파생한다 — `chapters.visitedAt` 을 새로 쓰지 않는다 [사용자 결정 2026-08-04].
- * - "열람 완료"(D4)도 파생이다 — 열람 ∧ finalQ 가 빈 챕터라는 콘텐츠 모양의 함수다.
+ * - "열람 완료"(D4)도 파생이다 — **전 섹션 열람** ∧ finalQ 가 빈 챕터라는 콘텐츠 모양의 함수다.
  * - 반면 **finalQ 조건을 처음 충족한 순간**은 파생되지 않는다. 그 뒤 오답이 하나 생기면
  *   조건은 깨지지만 배지는 유지돼야 하므로(D5), 그 사실을 기억할 곳이 필요하다.
  */
@@ -75,9 +75,26 @@ export function finalQuizOutcome(
   };
 }
 
+/**
+ * 읽음 진도가 **전 섹션**을 덮었는가 — "열람 완료"(D4)의 조건이자, 챕터 목차·홈 목록의 진도 바가
+ * 100% 인지와 같은 판정이다 (#276). 배지의 "다 읽었는데 미완료" 힌트도 이 함수를 쓴다 — 셋이
+ * 다른 규칙을 가지면 진도 바는 100% 인데 "열람 완료"가 안 뜨는 식으로 화면끼리 말이 어긋난다.
+ *
+ * 범위 밖 번호(`n > sectionTotal`)는 버린다: 콘텐츠 개편으로 섹션이 줄면 예전에 읽은 번호가
+ * 남는데, 그걸 세면 새 섹션을 안 읽고도 개수가 찬다 (홈 진도 바 `HomeProgress` 와 같은 규칙).
+ * 분모가 0 인 챕터는 다 읽었다고 하지 않는다 — 읽을 것이 없는데 "열람 완료"를 주면 안 된다.
+ */
+export function allSectionsRead(readSections: readonly number[], sectionTotal: number): boolean {
+  return sectionTotal > 0 && readSections.filter((n) => n <= sectionTotal).length >= sectionTotal;
+}
+
 /** 판정의 입력 — 읽은 섹션·그 챕터의 finalQ 키·문항 기록, 그리고 저장된 완료 스냅샷. */
 export interface ChapterCompletionInput {
-  /** `aws-reps.read.v1` 의 그 챕터 값. **하나라도 있으면 열람**이다 (§2-3: 열람 = 방문). */
+  /**
+   * `aws-reps.read.v1` 의 그 챕터 값. 정식 "완료"에는 **하나라도 있으면 열람**이다 (§2-3) —
+   * 퀴즈 통과가 본편을 마친 증거를 따로 대므로 완독까지 요구하지 않는다. "열람 완료"는 다르다:
+   * 퀴즈가 없어 이것이 유일한 증거라 **전 섹션**을 요구한다(`ChapterStatusInput.sectionTotal`).
+   */
   readSections: readonly number[];
   /** 그 챕터 quiz 중 `scope === "final"` 문항의 전역 키 (§4-2 — 콘텐츠에서 런타임 조인). */
   finalKeys: readonly string[];
@@ -85,6 +102,19 @@ export interface ChapterCompletionInput {
   questions: Record<string, QuestionRecord>;
   /** 저장된 완료 스냅샷 (`chapters[id].completedAt`). 있으면 배지는 회수되지 않는다 (D5). */
   completedAt?: string;
+}
+
+/**
+ * 화면 판정(`chapterStatus`)의 입력 — 스냅샷 조건식의 입력에 **섹션 수**를 더한다 (#276).
+ *
+ * `ChapterCompletionInput` 에 직접 넣지 않은 이유: 스냅샷을 남기는 쓰기 경로(`completion.ts`
+ * `captureChapterCompletion`)는 채점 자리(챕터 퀴즈·오답 노트)에서 불려 섹션 수를 모르고,
+ * 정식 "완료" 조건식에는 필요도 없다. 선택 필드로 두면 판정 호출부가 빠뜨려도 타입이 통과해
+ * 결함(#276)이 그대로 돌아온다 — 그래서 판정 쪽에서만 **필수**다.
+ */
+export interface ChapterStatusInput extends ChapterCompletionInput {
+  /** 읽음 진도의 분모(퀴즈·마무리 페이지 포함, `lib/content` `sectionCount`) — 진도 바와 같은 값. */
+  sectionTotal: number;
 }
 
 /**
@@ -109,12 +139,16 @@ export function earnsCompletion(input: ChapterCompletionInput): boolean {
  *    문항을 다시 틀리면 조건식은 깨지지만, 그때 배지를 강등하면 진행률이 오르내려 완주
  *    동기를 해친다. 망각은 배지가 아니라 "복습 n" 병기와 복습 루프가 맡는다 (§2-4).
  * 2. 열람이 없으면 무엇도 아니다 — 완료는 "본편을 마쳤다"는 스냅샷이다.
- * 3. finalQ 가 없는 챕터는 열람만으로 **"열람 완료"** (D4).
+ * 3. finalQ 가 없는 챕터는 **전 섹션 열람**으로 "열람 완료" (D4, #276). 섹션 하나만 열어도
+ *    되던 시절에는 14섹션짜리 챕터를 §01 만 열고 닫아도 진행률·커버리지에 끝낸 챕터로 잡혔다 —
+ *    D4 가 의도한 것은 "퀴즈가 없어도 완료 가능"이지 "한 섹션만 보면 완료"가 아니다.
  * 4. 나머지는 조건식 그대로.
  */
-export function chapterStatus(input: ChapterCompletionInput): ChapterStatus {
+export function chapterStatus(input: ChapterStatusInput): ChapterStatus {
   if (input.completedAt !== undefined) return "완료";
   if (input.readSections.length === 0) return "미완료";
-  if (input.finalKeys.length === 0) return "열람 완료";
+  if (input.finalKeys.length === 0) {
+    return allSectionsRead(input.readSections, input.sectionTotal) ? "열람 완료" : "미완료";
+  }
   return earnsCompletion(input) ? "완료" : "미완료";
 }

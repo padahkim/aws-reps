@@ -48,7 +48,7 @@ export function HomeDashboard({
   keys,
 }: {
   /** 레지스트리 순서 그대로 — 이 순서가 커버리지 줄 순서가 된다 (coverage-core 주석). */
-  chapters: { id: string; title: string; domain: string }[];
+  chapters: { id: string; title: string; domain: string; sectionTotal: number }[];
   /** `chapterQuestionKeys()` — 완료 배지·복습 배지와 같은 단일 출처의 키 색인. */
   keys: Record<string, ChapterQuestionKeys>;
 }) {
@@ -58,9 +58,11 @@ export function HomeDashboard({
   const now = useNow();
 
   const statusById: Record<string, ChapterStatus> = {};
-  for (const { id } of chapters) {
+  for (const { id, sectionTotal } of chapters) {
     statusById[id] = chapterStatus({
       readSections: readMap[id] ?? [],
+      // 배지와 **같은 분모**(`sectionCount`) — 퀴즈 없는 챕터의 "열람 완료"가 전 섹션 열람을 요구한다 (#276)
+      sectionTotal,
       finalKeys: keys[id]?.final ?? [],
       questions: progress.questions,
       completedAt: progress.chapters[id]?.completedAt,

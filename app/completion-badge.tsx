@@ -2,7 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { captureChapterCompletion } from "@/lib/progress/completion";
-import { chapterStatus, finalQuizOutcome, PASS_PERCENT } from "@/lib/progress/completion-core";
+import {
+  allSectionsRead,
+  chapterStatus,
+  finalQuizOutcome,
+  PASS_PERCENT,
+} from "@/lib/progress/completion-core";
 import { useReadSections } from "@/lib/progress/read";
 import { useProgress } from "@/lib/progress/records";
 import { useNow, useReview } from "@/lib/progress/review";
@@ -43,7 +48,13 @@ export function CompletionBadge({
   const now = useNow();
 
   const completedAt = progress.chapters[chapterId]?.completedAt;
-  const status = chapterStatus({ readSections, finalKeys, questions: progress.questions, completedAt });
+  const status = chapterStatus({
+    readSections,
+    sectionTotal,
+    finalKeys,
+    questions: progress.questions,
+    completedAt,
+  });
   const outcome = finalQuizOutcome(finalKeys, progress.questions);
 
   /**
@@ -70,10 +81,9 @@ export function CompletionBadge({
   // 오답 노트 화면·홈 배지와 **같은 필터**를 통과한 수를 센다 (review-core.ts `active` 주석):
   // 여기서는 `known` 을 그 챕터의 문항으로 좁혀 챕터별 due 를 낸다
   const due = now === null ? 0 : dueCount(review, now, new Set(chapterKeys));
-  // 진도 바가 100% 인지 — 콘텐츠 개편으로 섹션이 줄었을 때를 대비해 범위 밖 번호는 버린다
-  // (홈 진도 바 `HomeProgress` 와 같은 규칙이어야 두 표시가 어긋나지 않는다)
-  const allRead =
-    sectionTotal > 0 && readSections.filter((n) => n <= sectionTotal).length >= sectionTotal;
+  // 진도 바가 100% 인지 — "열람 완료" 판정(#276)과 **같은 함수**다. 규칙(범위 밖 번호를 버림)은
+  // 그 함수 주석에 있고, 홈 진도 바 `HomeProgress` 와도 같아야 두 표시가 어긋나지 않는다
+  const allRead = allSectionsRead(readSections, sectionTotal);
 
   if (status === "미완료" && !allRead && due === 0) return null;
 
@@ -108,7 +118,7 @@ export function CompletionBadge({
 
 /**
  * 배지 본체. "완료"만 강조색이고 "열람 완료"는 muted 다 — D4 가 요구한 시각 구분이 이것이다.
- * 퀴즈를 통과한 챕터와 아직 퀴즈가 없어 열람만으로 닫힌 챕터가 같은 무게로 보이면, 구분 표기를
+ * 퀴즈를 통과한 챕터와 아직 퀴즈가 없어 전 섹션 열람으로 닫힌 챕터가 같은 무게로 보이면, 구분 표기를
  * 둔 이유(#29 로 들어올 퀴즈 없는 레거시가 다수다) 자체가 사라진다.
  */
 function StatusPill({ status }: { status: "열람 완료" | "완료" }) {
