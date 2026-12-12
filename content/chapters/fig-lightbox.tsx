@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 /**
@@ -21,6 +21,12 @@ import { createPortal } from "react-dom";
  */
 
 const MAX_SCALE = 8; // 맞춤(1) 기준 최대 배율 — 텍스트 많은 도식도 이 이상은 픽셀 탐험이다
+/**
+ * 세로 화면 회전 맞춤의 회전각 (#249). +90 = 시계 방향 — 폰을 반시계 방향(윗변이 왼쪽)으로
+ * 눕혔을 때 정자가 된다. 회전 잠금 상태로 눕혀 읽는 경우가 이 회전의 실사용이다. 반대로
+ * 눕히는 쪽이 자연스럽다는 실기기 판정이 나오면 이 값만 -90 으로 바꾼다.
+ */
+const ROT_DEG = 90;
 
 export type FigZoomTokens = {
   card: string;
@@ -30,9 +36,44 @@ export type FigZoomTokens = {
   mono: string;
 };
 
-type Lightbox = { html: string; vbw: number; vbh: number };
+type Variant = { html: string; vbw: number; vbh: number };
+/** wide = 가로형(또는 FigSwitch 아닌 도식의 유일한 SVG), narrow = FigSwitch 세로형 (#249) */
+type Lightbox = { wide: Variant; narrow: Variant | null };
 /** 오버레이가 덮을 실제 화면 영역 (#267) — layout viewport 가 아니라 visual viewport 기준 */
 type VisualRect = { top: number; left: number; width: number; height: number };
+
+/** 세로 화면 = 뷰포트 세로 > 가로 (#249). 정사각형은 가로 취급 — 회전 이득이 없다 */
+const isPortraitViewport = () => window.innerHeight > window.innerWidth;
+
+/**
+ * 대상 SVG 를 자기완결 문자열로 만든다 — 클론 → 본문용 크기 지정 제거 → id 전면 재작성.
+ * 변형(가로형·세로형)마다 따로 부른다. 두 변형은 원래부터 marker id 가 달라(ui.tsx FigSwitch
+ * 규칙) 재작성 결과도 겹치지 않고, 오버레이에는 한 번에 한 변형만 들어간다.
+ */
+function serialize(svg: SVGSVGElement): Variant {
+  const vb = svg.viewBox.baseVal;
+  const vbw = (vb && vb.width) || svg.clientWidth || 1;
+  const vbh = (vb && vb.height) || svg.clientHeight || 1;
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  // 본문용 크기 지정(FlowSvg 의 minWidth 등)을 걷어내고 프레임 채움 + meet 맞춤에 맡긴다
+  clone.removeAttribute("width");
+  clone.removeAttribute("height");
+  clone.style.width = "100%";
+  clone.style.height = "100%";
+  clone.style.minWidth = "0";
+  clone.style.display = "block";
+  // id 전면 재작성 — 따옴표·괄호가 경계라 접두 id(arr ↔ arr-v 등)끼리 오염되지 않는다.
+  // xlink:href="#…" 도 href="#…" 문자열을 품으므로 같은 치환에 걸린다.
+  const ids = Array.from(clone.querySelectorAll("[id]"), (el) => el.id).filter(Boolean);
+  let html = clone.outerHTML;
+  for (const id of ids) {
+    html = html
+      .replaceAll(`id="${id}"`, `id="lb-${id}"`)
+      .replaceAll(`url(#${id})`, `url(#lb-${id})`)
+      .replaceAll(`href="#${id}"`, `href="#lb-${id}"`);
+  }
+  return { html, vbw, vbh };
+}
 
 export function FigZoom({
   tokens,
@@ -62,6 +103,11 @@ export function FigZoom({
   // 붙으므로 오버레이 위아래가 브라우저 크롬 밑으로 들어가고, 닫기 버튼 상단이 주소창에
   // 물렸다. visualViewport 를 따라가 보이는 영역에만 오버레이를 세운다.
   const [vv, setVv] = useState<VisualRect | null>(null);
+  // 세로 화면 대응 (#249) — 가로형 도식을 폭 기준으로만 맞추면 세로 화면에서 본문 대비 1.16배
+  // 밖에 안 커진다. 세로형(FigSwitch narrow)이 있으면 그걸 열고, 없으면 90° 돌려 긴 축에 맞춘다.
+  // portrait 는 열 때·리사이즈 때 재고, rotOn 은 ⟳ 토글이다. 실제 회전 여부는 아래 rotated.
+  const [portrait, setPortrait] = useState(false);
+  const [rotOn, setRotOn] = useState(true);
 
   // 제스처 상태는 리렌더 없이 ref + 직접 스타일로 다룬다 — pointermove 는 60~120Hz 로 온다
   const view = useRef({ s: 1, tx: 0, ty: 0 }); // stage transform: translate(tx,ty) scale(s), origin 0 0
@@ -108,37 +154,35 @@ export function FigZoom({
   const open = () => {
     const root = areaRef.current;
     if (!root) return;
-    // FigSwitch 도식은 가로형(.fig-wide)을 연다 (#201 결정 — 전체 화면 + 줌이면 가로형이
-    // 정보량 우위). 모바일에서 .fig-wide 는 display:none 이지만 DOM 에는 있어 클론된다.
-    const svg = root.querySelector<SVGSVGElement>(".fig-wide svg") ?? root.querySelector("svg");
-    if (!svg) return; // Fig 에 SVG 가 없는 비정상 사용 — 조용히 무시 (규약상 도식 = 인라인 SVG)
-    const vb = svg.viewBox.baseVal;
-    const vbw = (vb && vb.width) || svg.clientWidth || 1;
-    const vbh = (vb && vb.height) || svg.clientHeight || 1;
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    // 본문용 크기 지정(FlowSvg 의 minWidth 등)을 걷어내고 프레임 채움 + meet 맞춤에 맡긴다
-    clone.removeAttribute("width");
-    clone.removeAttribute("height");
-    clone.style.width = "100%";
-    clone.style.height = "100%";
-    clone.style.minWidth = "0";
-    clone.style.display = "block";
-    // id 전면 재작성 — 따옴표·괄호가 경계라 접두 id(arr ↔ arr-v 등)끼리 오염되지 않는다.
-    // xlink:href="#…" 도 href="#…" 문자열을 품으므로 같은 치환에 걸린다.
-    const ids = Array.from(clone.querySelectorAll("[id]"), (el) => el.id).filter(Boolean);
-    let html = clone.outerHTML;
-    for (const id of ids) {
-      html = html
-        .replaceAll(`id="${id}"`, `id="lb-${id}"`)
-        .replaceAll(`url(#${id})`, `url(#lb-${id})`)
-        .replaceAll(`href="#${id}"`, `href="#lb-${id}"`);
-    }
+    // FigSwitch 도식은 두 변형을 다 직렬화해 둔다 (#249). 가로 화면은 가로형(#201 결정 —
+    // 전체 화면 + 줌이면 가로형이 정보량 우위), 세로 화면은 세로형을 보여 준다. 열린 채로
+    // 기기를 돌리면 변형도 따라 바뀐다. 화면에 안 보이는 쪽(display:none)도 DOM 에는 있어 클론된다.
+    const wideSvg = root.querySelector<SVGSVGElement>(".fig-wide svg") ?? root.querySelector("svg");
+    if (!wideSvg) return; // Fig 에 SVG 가 없는 비정상 사용 — 조용히 무시 (규약상 도식 = 인라인 SVG)
+    const narrowSvg = root.querySelector<SVGSVGElement>(".fig-narrow svg");
     view.current = { s: 1, tx: 0, ty: 0 };
     pointers.current.clear();
     pinched.current = false;
     setZoomed(false); // apply() 는 stage 가 생기기 전이라 안 불린다 — 직전 세션의 값을 물려받지 않게
     fitAt.current = 0;
-    setLb({ html, vbw, vbh });
+    setPortrait(isPortraitViewport());
+    setRotOn(true); // 회전은 기본 켜짐 — 직전에 끈 값을 다음 도식에 물려주지 않는다
+    setLb({ wide: serialize(wideSvg), narrow: narrowSvg ? serialize(narrowSvg) : null });
+  };
+
+  // 지금 보여 줄 변형과 회전 여부 (#249) — 세로 화면이면 세로형 우선, 세로형이 없는 도식만 회전
+  // 후보다. 가로 화면(데스크탑·태블릿 가로·폰을 실제로 눕힘)은 회전 없이 가로형 그대로.
+  const cur = lb ? (portrait && lb.narrow ? lb.narrow : lb.wide) : null;
+  const rotatable = !!lb && portrait && !lb.narrow && lb.wide.vbw > lb.wide.vbh;
+  const rotated = rotatable && rotOn;
+  // React 19 는 dangerouslySetInnerHTML 객체가 렌더마다 새것이면 innerHTML 을 다시 쓴다 — 줌
+  // 경계(zoomed)·푸터 높이가 바뀔 때마다 도식 SVG 가 통째로 다시 파싱되던 것을 변형이 바뀔
+  // 때만으로 줄인다. cur 는 lb 안의 객체라 같은 변형이면 참조가 같다.
+  const curHtml = useMemo(() => (cur ? { __html: cur.html } : undefined), [cur]);
+
+  const toggleRotate = () => {
+    setRotOn((on) => !on);
+    reset(); // 회전 전후로 맞춤 배치가 완전히 달라진다 — 확대·팬 잔여를 들고 가지 않는다
   };
 
   const close = () => {
@@ -150,14 +194,19 @@ export function FigZoom({
    * 탭 지점이 도식 밖(캔버스 여백)인가 — "바깥 탭 닫기"의 판정. SVG 는 프레임을 꽉 채우므로
    * e.target 으로는 여백을 못 가른다(레터박스도 svg 요소다). viewBox 의 meet 배치 사각형에
    * stage 변환(translate→scale, origin 0 0)을 얹어 실제 그림 영역을 계산한다.
+   * 회전(#249)은 stage 안쪽 래퍼에서 프레임 중심 기준 90° 로 걸리므로, 프레임 좌표에서 본
+   * 그림 사각형은 viewBox 의 가로·세로를 맞바꾼 사각형이 프레임 중앙에 놓인 것과 같다 —
+   * 회전된 meet 맞춤 = 맞바꾼 사각형의 맞춤. 바깥쪽 translate→scale 은 화면 좌표 그대로다.
    */
   const isOutsideContent = (clientX: number, clientY: number) => {
     const frame = frameRef.current;
-    if (!frame || !lb) return false;
+    if (!frame || !cur) return false;
     const r = frame.getBoundingClientRect(); // 변환은 stage 에만 걸려 frame 좌표는 안정
-    const fit = Math.min(r.width / lb.vbw, r.height / lb.vbh);
-    const w = lb.vbw * fit;
-    const h = lb.vbh * fit;
+    const cw = rotated ? cur.vbh : cur.vbw;
+    const ch = rotated ? cur.vbw : cur.vbh;
+    const fit = Math.min(r.width / cw, r.height / ch);
+    const w = cw * fit;
+    const h = ch * fit;
     const v = view.current;
     const x0 = v.tx + ((r.width - w) / 2) * v.s;
     const y0 = v.ty + ((r.height - h) / 2) * v.s;
@@ -181,7 +230,7 @@ export function FigZoom({
     measure();
     window.addEventListener("resize", measure); // 회전 시 캡션 줄 수가 달라진다
     return () => window.removeEventListener("resize", measure);
-  }, [lb, zoomed, vv?.width]);
+  }, [lb, zoomed, vv?.width, rotatable]); // rotatable: 힌트에 회전 문구가 붙고 빠진다 (#249)
 
   // 오버레이를 visual viewport 에 맞춘다 (#267). position:fixed 는 layout viewport 기준인데,
   // iOS Safari 는 주소창이 펼쳐진 동안 그 둘이 어긋나 오버레이가 브라우저 크롬 밑으로 밀린다
@@ -222,10 +271,15 @@ export function FigZoom({
         return;
       }
       if (e.key === "Tab") {
-        // 단일 포커스 트랩 — 오버레이의 포커스 가능 요소는 닫기 버튼 하나라, Tab/Shift+Tab이
-        // 배경 콘텐츠로 새지 않게 버튼에 고정한다 (aria-modal 은 의미론일 뿐 강제하지 않는다)
+        // 포커스 트랩 — 오버레이의 포커스 가능 요소는 버튼(닫기, 회전 가능할 때 ⟳ 회전)뿐이라
+        // Tab/Shift+Tab 을 그 버튼들 사이에서만 순환시켜 배경 콘텐츠로 새지 않게 한다
+        // (aria-modal 은 의미론일 뿐 강제하지 않는다). 버튼 수는 회전 가능 여부로 바뀌므로 매번 DOM 에서 센다.
         e.preventDefault();
-        closeRef.current?.focus();
+        const btns = Array.from(overlayRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
+        if (btns.length === 0) return;
+        const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+        const next = i < 0 ? 0 : (i + (e.shiftKey ? -1 : 1) + btns.length) % btns.length;
+        btns[next].focus();
         return;
       }
       // 키보드 줌·팬 (#229 R2) — 포인터 없이도 확대·이동이 가능해야 라이트박스가 성립한다.
@@ -254,7 +308,18 @@ export function FigZoom({
         }
       }
     };
-    const onResize = () => reset(); // 맞춤 배치가 뷰포트 함수라 회전 시 변환 잔여가 어긋난다 — 맞춤으로 복귀
+    let lastPortrait = isPortraitViewport(); // open() 이 같은 함수로 잰 값과 출발점이 같다
+    const onResize = () => {
+      reset(); // 맞춤 배치가 뷰포트 함수라 회전 시 변환 잔여가 어긋난다 — 맞춤으로 복귀
+      // 세로↔가로 전환 (#249): 가로가 되면 회전은 저절로 빠지고(rotatable=false), 세로로
+      // 돌아오면 ⟳ 로 껐던 것과 무관하게 다시 켠다 — "돌아오면 다시 적용" 완료 기준.
+      // 같은 방향 안의 리사이즈(iOS 툴바 접힘 등)는 토글 상태를 건드리지 않는다.
+      const p = isPortraitViewport();
+      if (p === lastPortrait) return;
+      lastPortrait = p;
+      setPortrait(p);
+      setRotOn(true);
+    };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       // deltaMode 환산: 1(라인)≈16px, 2(페이지)≈뷰포트 높이 — 페이지 단위를 픽셀로 취급하면
@@ -265,12 +330,16 @@ export function FigZoom({
     const ov = overlayRef.current;
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
+    // iOS 는 기기 회전 직후 resize 가 늦거나 빠지는 경우가 있다 — 같은 처리기를 한 번 더 건다
+    // (치수가 아직 옛값이면 lastPortrait 비교에서 걸러지고, 뒤따르는 resize 가 마저 처리한다)
+    window.addEventListener("orientationchange", onResize);
     // React 의 onWheel 은 패시브라 preventDefault(페이지 줌·스크롤 차단)가 안 먹는다 — 네이티브로 단다
     ov?.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       document.body.style.overflow = prevOverflow;
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
       ov?.removeEventListener("wheel", onWheel);
     };
     // close·reset·zoomAt 은 ref 만 만져 재구독이 필요 없다 — 의존성은 열림/닫힘 전환뿐
@@ -440,16 +509,76 @@ export function FigZoom({
                 left: "max(0.75rem, env(safe-area-inset-left, 0px))",
                 right: "max(0.75rem, env(safe-area-inset-right, 0px))",
                 bottom: footerH + 8,
+                // 회전 래퍼가 프레임 가로·세로를 맞바꾼 크기(cqh·cqw)를 쓰게 한다 (#249).
+                // 절대 배치라 크기가 내용과 무관해 size 격리의 부작용이 없다.
+                containerType: "size",
               }}
             >
-              {/* __html 은 이 문서가 방금 렌더한 자사 SVG(리포 커밋 콘텐츠)의 직렬화 + 리터럴
-                  id 치환 결과다 — 외부 입력이 끼어드는 경로가 없어 새니타이저 대상이 아니다 */}
-              <div
-                ref={stageRef}
-                style={{ position: "absolute", inset: 0, transformOrigin: "0 0" }}
-                dangerouslySetInnerHTML={{ __html: lb.html }}
-              />
+              {/* stage = 화면 좌표의 줌·팬 변환(view). 회전은 그 안쪽 래퍼에만 건다 (#249) —
+                  변환 순서가 "회전 먼저, 줌·팬 나중"이라 핀치 중점·휠 고정점·팬 방향·화살표가
+                  전부 화면 좌표 그대로 맞는다 (팬 델타를 역회전할 필요 자체가 없다). */}
+              <div ref={stageRef} style={{ position: "absolute", inset: 0, transformOrigin: "0 0" }}>
+                {/* __html 은 이 문서가 방금 렌더한 자사 SVG(리포 커밋 콘텐츠)의 직렬화 + 리터럴
+                    id 치환 결과다 — 외부 입력이 끼어드는 경로가 없어 새니타이저 대상이 아니다. */}
+                <div
+                  style={
+                    rotated
+                      ? {
+                          // 프레임 중앙에 가로·세로를 맞바꾼 상자를 놓고 중심 기준으로 돌린다 →
+                          // 돌린 결과가 프레임을 정확히 덮는다. SVG 는 그 상자 안에서 meet 맞춤.
+                          position: "absolute",
+                          width: "100cqh",
+                          height: "100cqw",
+                          left: "calc(50% - 50cqh)",
+                          top: "calc(50% - 50cqw)",
+                          transform: `rotate(${ROT_DEG}deg)`,
+                        }
+                      : { position: "absolute", inset: 0 }
+                  }
+                  dangerouslySetInnerHTML={curHtml}
+                />
+              </div>
             </div>
+            {rotatable ? (
+              <button
+                type="button"
+                aria-label="도식 90° 회전"
+                aria-pressed={rotOn}
+                onClick={toggleRotate}
+                style={{
+                  position: "absolute",
+                  // 닫기 버튼(40px) 왼쪽에 8px 띄워 나란히 — 둘 다 우상단 엄지 영역
+                  top: "calc(10px + env(safe-area-inset-top, 0px))",
+                  right: "calc(58px + env(safe-area-inset-right, 0px))",
+                  width: 40,
+                  height: 40,
+                  borderRadius: 10,
+                  border: `1px solid ${tokens.line}`,
+                  // 켜짐 = 잉크 반전 — 지금 돌아가 있다는 상태를 색으로도 보인다
+                  background: rotOn ? tokens.ink : tokens.card,
+                  color: rotOn ? tokens.card : tokens.ink,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  lineHeight: 0,
+                }}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+                  <path d="M20 4v4.5h-4.5" />
+                </svg>
+              </button>
+            ) : null}
             <button
               ref={closeRef}
               type="button"
@@ -507,6 +636,8 @@ export function FigZoom({
                 {zoomed
                   ? "끌기·화살표 = 이동 · 탭·0 = 맞춤으로 · ✕·ESC = 닫기"
                   : "핀치·휠·더블탭·+/− = 확대 · 빈 곳 탭·ESC = 닫기"}
+                {/* 회전 조작 (#249) — 회전 버튼이 보일 때만 안내한다. 폰을 눕혀도 저절로 정자가 된다 */}
+                {rotatable ? " · ⟳ = 회전 켜기/끄기" : null}
               </div>
             </div>
           </div>,
