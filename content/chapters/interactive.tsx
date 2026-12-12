@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { recordSelfQuizAttempt } from "@/lib/progress/attempt";
 import { chapterPreview } from "../chapter-index";
@@ -335,7 +335,11 @@ export function Term({ id, children }: { id: string; children?: ReactNode }) {
 
 /** 힌트 카드를 아래로 펼치기에 충분하다고 보는 세로 여유(px) — 못 미치면 위로 뒤집는다. */
 const CARD_ROOM = 180;
-/** 양쪽 다 좁을 때 카드에 보장하는 최소 높이(px) — 이보다 좁으면 카드가 스스로 스크롤된다. */
+/**
+ * 트리거에 붙여 띄울 수 있는 최소 여유(px) — 위아래 어느 쪽도 이만큼이 안 되면 트리거
+ * 앵커를 버리고 유효 뷰포트 세로 중앙의 시트로 띄운다 (#261). 바닥값이 아니라 **배치 전환 문턱**이다
+ * — 실제 여유를 이 값으로 덮어써 카드를 화면 밖으로 밀어내던 예전 쓰임(PR #260)과 다르다.
+ */
 const MIN_CARD = 96;
 
 /**
@@ -354,20 +358,32 @@ const MIN_CARD = 96;
  * 뷰포트 아래로 삐져나간 글자는 **영영 읽을 방법이 없다**. 뒤집기 판정에 측정은 쓰지 않는다
  * — 위아래 여유 공간만 비교해 좁은 쪽을 피하고, 위로 뒤집을 때는 top 이 아니라 bottom 을
  * 앵커로 잡아 카드가 위로 자라게 한다(높이를 몰라도 아래로 넘칠 일이 없다).
+ *
+ * 위아래 둘 다 `MIN_CARD` 에 못 미치는 뷰포트(가로 모드 + 강한 확대 등)에서는 트리거 앵커를
+ * 버린다 (#261) — 어느 쪽에 붙여도 카드가 수십 px 로 찌그러져 못 읽기 때문이다. 대신 유효
+ * 뷰포트(sticky 앱바 아래) 세로 중앙에 그 높이 전체를 쓰는 시트로 띄운다. 그래도 넘치면(카드
+ * 자연 높이 > 유효 뷰포트) 카드가 스스로 스크롤되고, 그때만 카드가 Tab 초점을 받아 키보드로도
+ * 굴릴 수 있다.
  */
 export function Abbr({ full, note, children }: { full: string; note: string; children: ReactNode }) {
   // 뷰포트 기준 배치(px) — 열 때 한 번 계산한다. null = 닫힘.
-  // 세로는 top(아래로 펼침) 또는 bottom(위로 펼침) 중 하나만 값을 갖는다.
-  type Pos = { top?: number; bottom?: number; left: number; width: number; flip: boolean; room: number };
+  // 세로는 mode 가 정한다 — below = top 앵커(아래로 펼침), above = bottom 앵커(위로 펼침),
+  // sheet = 유효 뷰포트 세로 중앙(#261, top 이 중심선).
+  // room = 카드 바깥 span 이 쓸 수 있는 높이 상한.
+  type Pos = { mode: "below" | "above" | "sheet"; top?: number; bottom?: number; left: number; width: number; room: number };
   const [pos, setPos] = useState<Pos | null>(null);
   const open = pos !== null;
   const wrapRef = useRef<HTMLSpanElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLSpanElement>(null);
+  // 카드가 room 을 넘쳐 스스로 스크롤되는가 — 그때만 카드가 Tab 초점을 받는다 (#261).
+  const [scrollable, setScrollable] = useState(false);
   const hintId = useId();
 
   // 가로: 트리거 왼쪽 정렬을 기본으로, 본문 컬럼(main) 밖으로 나가는 만큼만 밀어 넣는다.
   // 세로: 아래를 기본으로 하되, 아래 여유가 카드 하나 들어갈 만큼도 안 되고 위가 더 넓으면
   //       위로 뒤집는다. 카드 높이는 재지 않는다 — 위로 뒤집을 때 bottom 앵커를 쓰므로
-  //       높이를 몰라도 아래로 넘치지 않는다.
+  //       높이를 몰라도 아래로 넘치지 않는다. 고른 쪽마저 MIN_CARD 에 못 미치면 시트로 간다.
   const openHint = () => {
     const wrap = wrapRef.current;
     if (!wrap) return;
@@ -379,30 +395,49 @@ export function Abbr({ full, note, children }: { full: string; note: string; chi
     const width = Math.min(300, colRect.width - pad * 2);
     const left = Math.max(colRect.left + pad, Math.min(r.left, colRect.right - pad - width));
 
+    // 위쪽 끝은 뷰포트 꼭대기가 아니라 sticky 앱바의 아래선이다 (#261) — 앱바(z-index 40)가
+    // 카드(30)를 덮으므로, 그 아래만 카드가 실제로 보이는 "유효 뷰포트"다.
+    const barBottom = Math.max(0, document.querySelector(".app-bar")?.getBoundingClientRect().bottom ?? 0);
     const below = vh - r.bottom - pad;
-    const above = r.top - pad;
+    const above = r.top - barBottom - pad;
     const flip = below < CARD_ROOM && above > below;
     // 고른 쪽의 실제 여유를 그대로 상한으로 준다 (PR #260 Codex 라운드 2) — 뒤집기는 "더 넓은
-    // 쪽"을 고를 뿐이라 양쪽 다 좁으면(가로 모드 짧은 화면 등) 여전히 넘친다. 넘칠 땐 카드가
-    // 스스로 스크롤되고, 안 넘치면 이 값은 아무것도 하지 않는다.
-    const room = Math.max(flip ? above : below, MIN_CARD);
+    // 쪽"을 고를 뿐이라 양쪽 다 좁으면 여전히 넘칠 수 있다. 넘칠 땐 카드가 스스로 스크롤되고,
+    // 안 넘치면 이 값은 아무것도 하지 않는다.
+    const room = flip ? above : below;
+    // 고른 쪽이 MIN_CARD 에 못 미친다 = 위아래 둘 다 못 미친다 (뒤집지 않은 경우는 아래가
+    // CARD_ROOM 이상이거나 위보다 넓은 경우뿐이다). 트리거에 붙이기를 포기하고 시트로 (#261).
+    // 시트는 유효 뷰포트(앱바 아래 ~ 화면 바닥) 전체를 상한으로 쓰고, 그 가운데에 세운다.
+    if (room < MIN_CARD) {
+      const avail = Math.max(0, vh - barBottom - pad * 2);
+      return setPos({ mode: "sheet", top: barBottom + pad + avail / 2, left, width, room: avail });
+    }
     return setPos(
       flip
-        ? { bottom: vh - r.top, left, width, flip, room }
-        : { top: r.bottom, left, width, flip, room },
+        ? { mode: "above", bottom: vh - r.top, left, width, room }
+        : { mode: "below", top: r.bottom, left, width, room },
     );
   };
+
+  // 카드가 넘치는지는 그려 본 뒤에만 안다 — 페인트 전에 재서 tabIndex 를 붙인다.
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    setScrollable(!!card && card.scrollHeight > card.clientHeight);
+  }, [pos]);
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) setPos(null);
     };
-    // 닫기만 하고 초점은 건드리지 않는다 (PR #260 Codex P2) — 호버로 열린 카드는 트리거가
+    // 초점은 원칙적으로 건드리지 않는다 (PR #260 Codex P2) — 호버로 열린 카드는 트리거가
     // 초점을 갖고 있지 않으므로, 되돌리면 사용자가 조작 중이던 컨트롤에서 초점을 빼앗는다.
-    // Term 과 달리 카드 안에 초점 가능한 요소가 없어 되돌릴 초점 자체가 없다.
+    // 예외는 초점이 넘친 카드 안에 있을 때뿐이다 (#261) — 카드가 사라지면 초점이 body 로
+    // 떨어지므로 트리거로 되돌린다.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPos(null);
+      if (e.key !== "Escape") return;
+      if (cardRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
+      setPos(null);
     };
     const onShift = () => setPos(null);
     // 카드가 넘쳐 스스로 스크롤될 때, 그 스크롤까지 닫기로 읽으면 넘친 글자를 읽을 방법이
@@ -450,6 +485,7 @@ export function Abbr({ full, note, children }: { full: string; note: string; chi
       }}
     >
       <button
+        ref={triggerRef}
         type="button"
         className="term-trigger"
         aria-expanded={open}
@@ -466,29 +502,36 @@ export function Abbr({ full, note, children }: { full: string; note: string; chi
       {pos && (
         // 바깥 span 은 자리만 잡는다. 트리거와 카드 사이의 6px 틈을 **투명 패딩으로** 가져가는
         // 것이 요점이다 (PR #260 Codex P2) — margin 으로 띄우면 그 틈이 래퍼 밖이라 마우스가
-        // 카드로 건너가는 도중 pointerleave 가 떠 카드가 사라진다.
+        // 카드로 건너가는 도중 pointerleave 가 떠 카드가 사라진다. 시트는 트리거에 붙지 않으므로
+        // 틈도 패딩도 없다 — 세로 중앙 정렬만 transform 으로 한다(높이를 재지 않아도 된다).
         <span
           id={hintId}
           role="tooltip"
           style={{
             position: "fixed",
-            top: pos.top,
-            bottom: pos.bottom,
+            ...(pos.mode === "sheet"
+              ? { top: pos.top, transform: "translateY(-50%)" }
+              : { top: pos.top, bottom: pos.bottom, [pos.mode === "above" ? "paddingBottom" : "paddingTop"]: 6 }),
             left: pos.left,
             zIndex: 30,
             display: "block",
             width: pos.width,
-            [pos.flip ? "paddingBottom" : "paddingTop"]: 6,
             boxSizing: "border-box",
             maxHeight: pos.room,
           }}
         >
           <span
+            ref={cardRef}
+            // 넘쳤을 때만 초점을 받는다 (#261) — 초점 없는 스크롤 영역은 Tab 사용자가 굴릴 수
+            // 없다(화살표·PageDown 이 페이지를 굴려 카드가 닫힌다). 안 넘치면 Tab 순서에
+            // 끼어들 이유가 없다. 카드는 DOM 상 래퍼의 자손이라 트리거 → 카드로 옮겨 가도
+            // 래퍼의 onBlur 가 닫지 않고, 카드 안 스크롤은 onScroll 이 걸러낸다.
+            tabIndex={scrollable ? 0 : undefined}
             style={{
               display: "block",
-              // 여유를 넘기면 카드가 스스로 스크롤된다 — 바깥 span 의 패딩 6px 을 뺀 만큼이
-              // 실제로 쓸 수 있는 높이다. touch 도 함께 허용해 폰에서도 굴릴 수 있게 한다.
-              maxHeight: pos.room - 6,
+              // 여유를 넘기면 카드가 스스로 스크롤된다 — 바깥 span 의 패딩 6px(시트는 0)을 뺀
+              // 만큼이 실제로 쓸 수 있는 높이다. touch 도 함께 허용해 폰에서도 굴릴 수 있게 한다.
+              maxHeight: pos.mode === "sheet" ? pos.room : pos.room - 6,
               overflowY: "auto",
               overscrollBehavior: "contain",
               touchAction: "pan-y",
