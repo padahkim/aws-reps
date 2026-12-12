@@ -174,7 +174,7 @@
  *   • 메타 export 이름  : chapterMeta (grep 게이트 `grep -L "export const chapterMeta"` 용)
  */
 
-// DVA-C02 도메인. 관례: Development / Security / Deployment / Troubleshooting. ch0류는 "foundation".
+// DVA 시험 도메인 키(C03 기준). 관례: Development / Security / Deployment / Troubleshooting. C03에서 Domain 3 이름이 "Testing and Deployment"로 바뀌었지만 키는 Deployment 그대로 둔다(#305 — meta.ts·진도 저장값 호환). 표시명은 app/home-dashboard.tsx. ch0류는 "foundation".
 export type Domain = string;
 
 export interface ChapterMeta {

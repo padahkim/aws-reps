@@ -1,5 +1,7 @@
 # EXAM_TASK_MAP — DVA-C02 시험 가이드 Task ↔ 커리큘럼 챕터 매핑
 
+> **C03판은 [`docs/EXAM_TASK_MAP.md`](../EXAM_TASK_MAP.md)** (2026-12-12, #305). 이 문서는 DVA-C02 기준 이력이다.
+
 > **축2 부트스트랩 산출물** (RUBRIC §7-2). 작성: 2026-07-12, 축2 세션. 모드: 레거시.
 > 챕터 id는 RUBRIC §2 커리큘럼 요약 기준 (`docs/CURRICULUM.md` 부재 시점).
 >

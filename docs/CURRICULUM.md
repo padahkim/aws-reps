@@ -10,7 +10,7 @@
 
 ## 1. 프로젝트 개요와 설계 원칙
 
-**무엇을 만드는가**: AWS Certified Developer – Associate(DVA-C02) 시험 대비 학습 웹앱.
+**무엇을 만드는가**: AWS Certified Developer – Associate(DVA-C03) 시험 대비 학습 웹앱. (2026-12-01 C02→C03 개정 반영 — #305. 공식 대조표: https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/dva-03-comparison.html)
 - 기술 스택 **[인간 확정, 2026-07-13]**: **Next.js (App Router) + TypeScript**
 - 배포 대상: [Vercel 권장 / 자체 호스팅 — 앱 트랙 착수 시 확정]
 
@@ -39,13 +39,13 @@
 
 ## 2. 커리큘럼 구조 (챕터 트리 — 학습 순서 = 제작 순서)
 
-시험 도메인 비중: Domain 1 개발(32%) / Domain 2 보안(26%) / Domain 3 배포(24%) / Domain 4 트러블슈팅·최적화(18%)
+시험 도메인 비중 (DVA-C03): Domain 1 개발(30%) / Domain 2 보안(26%) / Domain 3 테스트·배포(22%) / Domain 4 트러블슈팅·최적화(22%). Task·Skill ↔ 챕터 매핑은 `docs/EXAM_TASK_MAP.md`
 
 ### 0단계 · 기반 다지기 — 모든 챕터의 전제조건
 - **Ch 0-1. AWS 기초**: 리전/AZ/엣지 로케이션, 글로벌 vs 리전 서비스, CLI(자격 증명 우선순위, 프로파일, 페이지네이션), SDK(기본 자격 증명 공급자 체인, 지수 백오프+Jitter), SigV4 서명, ARN 구조
 - **Ch 0-2. IAM**: 사용자/그룹/역할, 정책 JSON 해부(Effect/Action/Resource/Condition/Principal), 정책 유형(자격 증명 기반 vs 리소스 기반, 관리형 vs 인라인, 권한 경계), 평가 로직(명시적 Deny 최우선), 역할과 STS(AssumeRole / AssumeRoleWithWebIdentity / AssumeRoleWithSAML / GetSessionToken), 서비스에 역할 부여 패턴(인스턴스 프로파일, 실행 역할), 주요 Condition 키, IAM 보안 도구
 
-### 1단계 · 서버리스 핵심 — Domain 1(32%)의 심장
+### 1단계 · 서버리스 핵심 — Domain 1(30%)의 심장
 - **Ch 1-1. S3**: 버킷/객체 모델, 스토리지 클래스, 버전 관리, 버킷 정책, 암호화(SSE-S3/SSE-KMS/SSE-C), presigned URL, 정적 웹 호스팅 + CORS, 이벤트 알림, 멀티파트 업로드, Transfer Acceleration, 수명 주기 정책
 - **Ch 1-2. Lambda**: 실행 모델과 수명 주기(콜드 스타트), 실행 역할, 호출 유형(동기/비동기/이벤트 소스 매핑), 동시성(예약/프로비저닝), 버전과 별칭(가중치 트래픽), 레이어, 환경 변수(+KMS 암호화), VPC 연결, 서비스 한도(타임아웃 15분, 패키지 크기), 오류 처리·재시도·DLQ·대상(Destinations)
 - **Ch 1-3. DynamoDB**: 파티션 키/정렬 키 설계, RCU/WCU 계산, 온디맨드 vs 프로비저닝, GSI vs LSI, 강한/최종 일관성, Query vs Scan(+병렬 스캔), 페이지네이션, 조건부 쓰기와 낙관적 잠금, 트랜잭션, TTL, Streams(+Lambda 트리거), DAX, ProvisionedThroughputExceededException과 백오프
@@ -63,7 +63,7 @@
 - **Ch 3-2. KMS**: 키 유형(대칭/비대칭, AWS 관리형/고객 관리형), 봉투 암호화와 GenerateDataKey, 4KB 직접 암호화 한도, 키 정책, 리전 간 처리, API 스로틀링 대응
 - **Ch 3-3. 시크릿과 암호화 패턴**: Secrets Manager vs SSM Parameter Store 비교(자동 로테이션, 비용, 계층), ACM 인증서, 전송 중/저장 시 암호화 총정리, 클라이언트 측 암호화
 
-### 4단계 · 배포 — Domain 3(24%)
+### 4단계 · 배포 — Domain 3 테스트·배포(22%)
 - **Ch 4-0. 컴퓨팅 기초(짧게)**: EC2/ELB/ASG 최소 개념 — 배포 대상 이해용. 심화 금지
 - **Ch 4-1. 컨테이너**: ECR(인증, 푸시/풀 권한), ECS(태스크 정의, 태스크 역할 vs 태스크 실행 역할, Fargate vs EC2 시작 유형, ALB 연동), Copilot/App Runner 개요
 - **Ch 4-2. Elastic Beanstalk**: 배포 정책 비교(All at once / Rolling / Rolling with additional batch / Immutable / Traffic splitting) + Blue-Green(CNAME 스왑), .ebextensions, 환경 구성
@@ -71,7 +71,7 @@
 - **Ch 4-4. SAM(+CDK 개요)**: Transform, 핵심 리소스(AWS::Serverless::Function/Api/SimpleTable), sam build/package/deploy, sam local, SAM+CodeDeploy 카나리/선형 배포, CDK와의 비교
 - **Ch 4-5. CI/CD**: CodePipeline(스테이지, 아티팩트, 수동 승인), CodeBuild(buildspec.yml 구조, 환경 변수, 로컬 빌드), CodeDeploy(appspec 구조, 배포 구성, 수명 주기 훅, EC2/Lambda/ECS별 차이), CodeArtifact, CodeGuru 개요
 
-### 5단계 · 트러블슈팅·최적화 — Domain 4(18%)
+### 5단계 · 트러블슈팅·최적화 — Domain 4(22%)
 - **Ch 5-1. CloudWatch**: 지표(기본 vs 사용자 지정, 고해상도, 디멘션), 로그(통합 에이전트, Logs Insights, 메트릭 필터, 구독 필터), 알람(+복합 알람), EMF(임베디드 메트릭 형식)
 - **Ch 5-2. X-Ray**: 세그먼트/서브세그먼트, 어노테이션 vs 메타데이터(검색 가능 여부), 샘플링 규칙, X-Ray 데몬, Lambda/ECS/Beanstalk별 계측 방법
 - **Ch 5-3. CloudTrail**: 관리 이벤트 vs 데이터 이벤트, CloudWatch vs CloudTrail vs Config 구분(단골 문제)

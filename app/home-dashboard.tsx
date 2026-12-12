@@ -29,16 +29,17 @@ import type { ChapterQuestionKeys } from "@/lib/question-bank";
  */
 
 /**
- * 도메인 표시명·시험 비중 (docs/CURRICULUM.md §2: Domain 1 개발 32% / 2 보안 26% / 3 배포
- * 24% / 4 트러블슈팅·최적화 18%). 커버리지를 시험 비중과 **병렬 표기**하는 것이 §3-2 의
+ * 도메인 표시명·시험 비중 (docs/CURRICULUM.md §2, DVA-C03: Domain 1 개발 30% / 2 보안 26% /
+ * 3 테스트·배포 22% / 4 트러블슈팅·최적화 22%). 키 `Deployment` 는 C02 시절 이름 그대로다 —
+ * meta.ts·진도 저장값이 이 키를 쓰므로 표시명만 바꿨다(#305). 커버리지를 시험 비중과 **병렬 표기**하는 것이 §3-2 의
  * 요구다 — "시험 비중 대비 구멍이 어디인가"가 이 지표의 존재 이유라서다.
  * 여기 없는 도메인(`foundation` 등)은 meta 값 그대로 비중 없이 표기한다(§3-2 — 재분류 금지).
  */
 const DOMAIN_LABELS: Record<string, { label: string; examShare: string }> = {
-  Development: { label: "Domain 1 · 개발", examShare: "32%" },
+  Development: { label: "Domain 1 · 개발", examShare: "30%" },
   Security: { label: "Domain 2 · 보안", examShare: "26%" },
-  Deployment: { label: "Domain 3 · 배포", examShare: "24%" },
-  Troubleshooting: { label: "Domain 4 · 트러블슈팅·최적화", examShare: "18%" },
+  Deployment: { label: "Domain 3 · 테스트·배포", examShare: "22%" },
+  Troubleshooting: { label: "Domain 4 · 트러블슈팅·최적화", examShare: "22%" },
 };
 
 const KOR_DOMAIN: Record<string, string> = { foundation: "0단계 · 기반" };

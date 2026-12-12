@@ -74,7 +74,7 @@ export const session: SessionData = {
       id: "c21",
       section: "04",
       q: "§04 표의 대표 인증 흐름들을 들고, 각각이 비밀번호를 어떻게 다루는지(또는 무엇을 대신 내는지) 말해 보세요.",
-      a: "DVA-C02에서 다루는 대표 흐름은 다음과 같다(흐름이 이것뿐인 것은 아니다).\n• USER_SRP_AUTH(SRP) — 비밀번호를 보내지 않고 “비밀번호를 안다”는 증명값만 보낸다. AWS가 권장하고 Amplify 등 SDK의 기본이다.\n• USER_PASSWORD_AUTH — 비밀번호를 (암호화된 연결 위로) 그대로 보낸다. 공개 API InitiateAuth로 부르므로 IAM 자격 증명 없이 앱이든 백엔드든 부를 수 있다.\n• ADMIN_USER_PASSWORD_AUTH — 비밀번호를 그대로 보내는 것은 같지만 관리자 API AdminInitiateAuth로 부른다. 이 API는 AWS 자격 증명(IAM)으로 서명·인가해야 호출되므로 백엔드(서버)에서만 쓴다.\n• CUSTOM_AUTH — Lambda 트리거로 짠 챌린지(CAPTCHA 등)에 답한다(§09).\n• REFRESH_TOKEN_AUTH — 로그인이 아니라 갱신이다. 비밀번호 대신 Refresh 토큰을 내고 새 ID·Access 토큰을 받는다.\n어느 흐름을 쓸 수 있는지는 앱 클라이언트마다 켜 둔 설정이 정한다.",
+      a: "DVA-C03에서 다루는 대표 흐름은 다음과 같다(흐름이 이것뿐인 것은 아니다).\n• USER_SRP_AUTH(SRP) — 비밀번호를 보내지 않고 “비밀번호를 안다”는 증명값만 보낸다. AWS가 권장하고 Amplify 등 SDK의 기본이다.\n• USER_PASSWORD_AUTH — 비밀번호를 (암호화된 연결 위로) 그대로 보낸다. 공개 API InitiateAuth로 부르므로 IAM 자격 증명 없이 앱이든 백엔드든 부를 수 있다.\n• ADMIN_USER_PASSWORD_AUTH — 비밀번호를 그대로 보내는 것은 같지만 관리자 API AdminInitiateAuth로 부른다. 이 API는 AWS 자격 증명(IAM)으로 서명·인가해야 호출되므로 백엔드(서버)에서만 쓴다.\n• CUSTOM_AUTH — Lambda 트리거로 짠 챌린지(CAPTCHA 등)에 답한다(§09).\n• REFRESH_TOKEN_AUTH — 로그인이 아니라 갱신이다. 비밀번호 대신 Refresh 토큰을 내고 새 ID·Access 토큰을 받는다.\n어느 흐름을 쓸 수 있는지는 앱 클라이언트마다 켜 둔 설정이 정한다.",
       why: {
         q: "유출된 자격 증명 탐지가 SRP 로그인을 검사하지 못하는 것과, User Migration이 SRP로 안 되는 것은 같은 이유에서 나옵니다. 그 이유는 무엇일까요?",
         a: "둘 다 비밀번호 원문이 있어야 일을 할 수 있는데, SRP는 원문 대신 증명값만 보내기 때문이다. 유출 탐지는 입력된 비밀번호를 유출 목록과 대 봐야 하고, User Migration은 그 비밀번호로 옛 DB에 로그인해 봐야 한다. 그래서 둘 다 원문이 오는 USER_PASSWORD_AUTH 계열에서만 작동한다.",
