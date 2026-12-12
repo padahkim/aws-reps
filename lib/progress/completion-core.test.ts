@@ -11,11 +11,12 @@
  * 시험장에서야 드러나는 종류의 오류다.
  */
 import {
+  allSectionsRead,
   chapterStatus,
   earnsCompletion,
   finalQuizOutcome,
   PASS_PERCENT,
-  type ChapterCompletionInput,
+  type ChapterStatusInput,
 } from "./completion-core.ts";
 import type { QuestionRecord } from "./records-core.ts";
 
@@ -76,9 +77,18 @@ function records(passed: number, failed = 0): Record<string, QuestionRecord> {
   return out;
 }
 
-/** 판정 입력 한 벌 — 필드를 덮어써 케이스를 만든다. */
-function input(over: Partial<ChapterCompletionInput> = {}): ChapterCompletionInput {
-  return { readSections: [1], finalKeys: keys(5), questions: records(5), ...over };
+/**
+ * 판정 입력 한 벌 — 필드를 덮어써 케이스를 만든다. 기본은 **4섹션 중 §1 만 읽은** 상태다:
+ * 정식 "완료"는 이걸로 충분하고, "열람 완료"(D4)는 이걸로 모자라야 한다 (#276).
+ * `earnsCompletion` 에도 그대로 넘긴다 — 그쪽 입력 타입의 상위 집합이라 `sectionTotal` 은 무시된다.
+ */
+function input(over: Partial<ChapterStatusInput> = {}): ChapterStatusInput {
+  return { readSections: [1], sectionTotal: 4, finalKeys: keys(5), questions: records(5), ...over };
+}
+
+/** 퀴즈가 없는 챕터(D4)의 입력 — 4섹션 중 `read` 번호들을 읽었다. */
+function noQuiz(read: number[]): ChapterStatusInput {
+  return input({ finalKeys: [], questions: {}, readSections: read });
 }
 
 // ── 1. finalQ 집계 (§2-3) ─────────────────────────────────────────────────
@@ -147,16 +157,31 @@ expectSame("열람 ∧ 미시도 → 미완료", chapterStatus(input({ questions
 // 열람 조건 — 오답 노트에서만 그 챕터 문항을 다 맞히는 경로가 실재한다. 챕터를 한 번도 열지
 // 않고 완료가 되면 배지가 "본편을 마쳤다"는 뜻을 잃는다
 expectSame("열람 없이 finalQ 통과 → 미완료", chapterStatus(input({ readSections: [] })), "미완료");
-// 열람의 정의는 "섹션 하나라도 읽음"이다 (§2-3: 열람 = 방문). 전 섹션 완독이 아니다
-expectSame("섹션 하나만 읽어도 열람이다", chapterStatus(input({ readSections: [3] })), "완료");
+// 정식 "완료"의 열람 조건은 "섹션 하나라도 읽음"이다 (§2-3) — 퀴즈 통과가 본편을 마친 증거를
+// 따로 대므로 완독까지 요구하지 않는다. "열람 완료"와 다른 점이 이것이다 (아래 D4)
+expectSame("finalQ 통과면 섹션 하나만 읽어도 완료", chapterStatus(input({ readSections: [3] })), "완료");
 
-// D4 — 퀴즈 없는 챕터. #29 로 들어올 레거시 다수가 여기 해당한다
-expectSame("finalQ 없음 + 열람 → 열람 완료", chapterStatus(input({ finalKeys: [], questions: {} })), "열람 완료");
-expectSame(
-  "finalQ 없음 + 미열람 → 미완료",
-  chapterStatus(input({ finalKeys: [], questions: {}, readSections: [] })),
-  "미완료",
-);
+// D4 — 퀴즈 없는 챕터. #29 로 들어올 레거시 다수가 여기 해당한다. 퀴즈가 없어 열람이 유일한
+// 증거이므로 **전 섹션**을 요구한다 (#276 — 14섹션짜리 ch3-1 을 §01 만 열고 닫아도 끝낸
+// 챕터로 잡히던 결함)
+expectSame("finalQ 없음 + 전 섹션 열람 → 열람 완료", chapterStatus(noQuiz([1, 2, 3, 4])), "열람 완료");
+expectSame("finalQ 없음 + 일부 섹션만 열람 → 미완료", chapterStatus(noQuiz([1])), "미완료");
+expectSame("finalQ 없음 + 하나 빼고 다 열람 → 미완료", chapterStatus(noQuiz([1, 2, 4])), "미완료");
+expectSame("finalQ 없음 + 미열람 → 미완료", chapterStatus(noQuiz([])), "미완료");
+// 콘텐츠 개편으로 섹션이 줄면 예전 번호가 남는다 — 그걸 세면 새 섹션을 안 읽고도 개수가 찬다
+expectSame("범위 밖 번호는 세지 않는다", chapterStatus(noQuiz([1, 2, 3, 5, 6])), "미완료");
+
+// ── 3-1. 전 섹션 열람 (allSectionsRead — "열람 완료"·진도 바 100%·배지 힌트가 공유) ──
+
+console.log("\n── 전 섹션 열람 ──");
+
+expectTrue("전부 읽음 → 참", allSectionsRead([1, 2, 3], 3));
+expectTrue("순서는 상관없다", allSectionsRead([3, 1, 2], 3));
+expectTrue("하나 빠짐 → 거짓", !allSectionsRead([1, 3], 3));
+expectTrue("범위 밖 번호로 개수를 채우지 않는다", !allSectionsRead([1, 2, 9], 3));
+expectTrue("범위 밖 번호가 섞여도 전부 읽었으면 참", allSectionsRead([1, 2, 3, 9], 3));
+// 읽을 섹션이 없는 챕터에 "다 읽었다"를 주면 아무것도 안 하고 "열람 완료"가 된다
+expectTrue("분모 0 → 거짓", !allSectionsRead([], 0));
 
 // ── 4. 배지 유지 (D5, §2-4) ──────────────────────────────────────────────
 
@@ -181,7 +206,8 @@ expectSame(
   chapterStatus(input({ readSections: [], completedAt: AT })),
   "완료",
 );
-// 콘텐츠 개편으로 finalQ 가 사라진 챕터 — 통과했던 사실이 "열람 완료"로 강등되지 않는다
+// 콘텐츠 개편으로 finalQ 가 사라진 챕터 — 통과했던 사실이 "열람 완료"로, 하물며 (전 섹션을
+// 안 읽었다고) "미완료"로 강등되지 않는다
 expectSame(
   "스냅샷 + finalQ 사라짐 → 여전히 완료",
   chapterStatus(input({ finalKeys: [], questions: {}, completedAt: AT })),
