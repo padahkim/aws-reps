@@ -7,7 +7,7 @@
 //                   %5F 는 리터럴 "_" 로 디코드돼 /_source 경로를 만든다.
 //
 //   predev  가 이 스크립트를 돌려 라우트를 만들고 (npm run dev 하면 자동),
-//   prebuild 가 --build 로 호출한다: Vercel preview(develop push) 빌드에서만 라우트를
+//   prebuild 가 --build 로 호출한다: Vercel preview(PR 프리뷰) 빌드에서만 라우트를
 //   유지하고, 그 외(production·로컬 build)는 --clean 과 동일하게 통째로 제외한다.
 //   → 로컬·preview 검수는 되고, 실유저 배포본(main)에는 날것 원본(9MB)이 실리지 않는다.
 //

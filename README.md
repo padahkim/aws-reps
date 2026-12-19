@@ -60,7 +60,7 @@ AWS 서비스 한도·동작은 틀리기 쉽고 틀리면 학습앱으로서 �
 
 ## 품질 게이트
 
-`develop` 대상 PR과 `develop` push마다 [CI](.github/workflows/ci.yml)가 돌린다:
+`main` 대상 PR과 `main` push마다 [CI](.github/workflows/ci.yml)가 돌린다:
 
 ```
 typecheck  →  validate  →  validate:test  →  progress:test  →  sw:test  →  docs:facts --check
@@ -82,7 +82,7 @@ npm run build   # prebuild가 validate + 라우트 생성을 선행
 
 Node 버전은 `.nvmrc`(**24**)가 정본이다 — 로컬과 CI가 이 파일을 함께 읽는다. 실질 하한은 **22.18+**로, 검증·빌드 스크립트를 Node가 TS 그대로 실행하기 때문에 네이티브 타입 스트리핑이 안정화된 버전이 필요하다. Node 20에서는 `dev`는 떠도 `validate`·`build`가 깨진다. 패키지 매니저는 **npm 고정**.
 
-**구조를 자세히 보려면 → [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** (디렉터리 지도·콘텐츠 파이프라인·빌드 게이트·다이어그램). 문서 전체 지도는 [`docs/README.md`](docs/README.md), 프로젝트 규칙은 [`CLAUDE.md`](CLAUDE.md).
+**구조를 자세히 보려면 → [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** (디렉터리 지도·콘텐츠 파이프라인·빌드 게이트·다이어그램). 문서 전체 지도는 [`docs/README.md`](docs/README.md), 프로젝트 규칙은 [`AGENTS.md`](AGENTS.md)(Claude Code 메모는 [`CLAUDE.md`](CLAUDE.md)).
 
 ---
 
