@@ -56,7 +56,7 @@ const ASSETS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-51
  * 설계 참조로만 등장하고(문자열 경로일 뿐 import 가 아니다), gen-arch-facts.ts 는 docs 를
  * **쓰기만** 한다 — 앱 번들로 흘러가는 통로가 없다.
  */
-const NOT_DEPLOYED = [".github/", ".claude/", "docs/", "CLAUDE.md", ".mcp.json"];
+const NOT_DEPLOYED = [".github/", ".claude/", "docs/", "AGENTS.md", "CLAUDE.md", ".mcp.json"];
 
 function hashInputs(): string {
   let listing: string;
