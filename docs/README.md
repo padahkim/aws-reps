@@ -40,4 +40,4 @@ aws-reps의 프로젝트 문서 모음. 코드가 아닌 **설명·근거·계�
 
 ---
 
-*프로젝트 규칙 전문은 루트 [`CLAUDE.md`](../CLAUDE.md).*
+*프로젝트 작업 규칙 정본은 루트 [`AGENTS.md`](../AGENTS.md) (Claude Code 하네스 메모는 [`CLAUDE.md`](../CLAUDE.md)).*

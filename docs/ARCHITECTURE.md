@@ -74,13 +74,12 @@ npm run dev
 
 ```mermaid
 flowchart LR
-  dev["작업 브랜치"] -->|"PR / merge"| develop["develop (기본 브랜치)"]
-  develop -->|"push"| preview["Vercel Preview<br/>(+ /_source 검수)"]
-  develop -->|"merge"| main["main (릴리스 트렁크)"]
+  dev["작업 브랜치"] -->|"PR / merge"| main["main (기본 브랜치 · 트렁크)"]
+  dev -->|"PR push"| preview["Vercel Preview<br/>(+ /_source 검수)"]
   main -->|"push"| prod["Vercel Production<br/>aws-reps.vercel.app"]
 ```
 
-빌드 설정은 리포에 `vercel.json`이 없다 — **Vercel 대시보드**에서 관리한다. GitHub Actions CI는 빌드를 하지 않고(빌드 검증은 Vercel 프리뷰 담당), develop에서만 타입·검증을 돌린다(§7).
+빌드 설정은 리포에 `vercel.json`이 없다 — **Vercel 대시보드**에서 관리한다. GitHub Actions CI는 빌드를 하지 않고(빌드 검증은 Vercel 프리뷰 담당), `main` 대상 PR·push에서 타입·검증을 돌린다(§7).
 
 **시스템 지도** — 요청이 화면이 되기까지:
 
@@ -146,8 +145,8 @@ flowchart TD
 | `lib/` | `content.ts`(앱↔콘텐츠 통로) · `question-bank.ts`(전역 키↔문항 색인, 서버 전용) · `progress/`(학습 상태 **넷** — `read.ts` 읽음 · `records.ts`+`records-core.ts`(+`.test.ts`) 채점 · `review.ts`+`review-core.ts`(+`.test.ts`) 오답 노트 · `attempt.ts` 채점 진입점 · `keys.ts` 문항 키) · `reading-time.ts`(예상 소요, 서버 전용). |
 | `scripts/` | 빌드·검증·하네스 — `validate-content.ts`·`gen-source-routes.mjs`·`gen-arch-facts.ts`·`import-drills.ts`·`git_guard.py`. |
 | `docs/` | 프로젝트 문서. 지도는 `README.md`. 안내(이 문서)·진단·도면 + `design/`·`prompts/`·`reports/`·`_frozen/`. |
-| `.claude/` | 하네스 — `settings.json`(훅 등록)·`launch.json`(dev 실행)·`skills/`(issue·land·write-issue·chapter-review). |
-| `.github/workflows/` | `ci.yml` — develop 대상 타입·검증 CI. |
+| `.claude/` | 하네스 — `settings.json`(훅 등록)·`launch.json`(dev 실행)·`skills/`(land·issue·write-issue·chapter-review·chapter-audit)·`agents/`(챕터 검수 에이전트). |
+| `.github/workflows/` | `ci.yml` — `main` 대상 타입·검증 CI. |
 | 루트 | `next.config.ts`(output:export+MDX)·`tsconfig.json`·`mdx-components.tsx`·`package.json`·`.nvmrc`. |
 
 > "이거 고치려면 어디 보나": **화면/라우팅** = `app/`, **학습 내용** = `content/chapters/{id}/`, **계약** = `content/schema.ts`, **앱↔콘텐츠 접점** = `lib/content.ts`, **읽음 진도** = `lib/progress/read.ts`, **퀴즈 결과·학습 진도** = `lib/progress/records-core.ts`(필드·규칙) + `records.ts`(입출력), **오답 노트·Leitner** = `lib/progress/review-core.ts`(상자 규칙) + `review.ts`(입출력), **채점 진입점(두 키를 함께 쓴다)** = `lib/progress/attempt.ts`.
@@ -299,26 +298,25 @@ flowchart TD
     tool["Claude 도구 호출"] --> guard["git_guard.py (PreToolUse)<br/>gh·파괴명령 차단"]
   end
 
-  subgraph ci["GitHub Actions (develop 만)"]
-    push["push / PR → develop"] --> verify["npm ci · typecheck · validate<br/>· validate:test · progress:test (픽스처)<br/>· docs:facts --check (문서 신선도)<br/>(next build 안 함)"]
+  subgraph ci["GitHub Actions (main)"]
+    push["push / PR → main"] --> verify["npm ci · typecheck · validate<br/>· validate:test · progress:test · sw:test<br/>· docs:facts --check (문서 신선도)<br/>(next build 안 함)"]
   end
 
   subgraph vercel["Vercel"]
-    vpush["develop push"] --> vprev["Preview 빌드 (+/_source)"]
-    vmerge["main"] --> vprod["Production 빌드"]
+    vpush["PR 브랜치 push"] --> vprev["Preview 빌드 (+/_source)"]
+    vmerge["main push"] --> vprod["Production 빌드"]
   end
 ```
 
-주의: `prebuild`에는 typecheck·validate:test·progress:test가 **없다**(CI 전용). `docs:facts --check`는 #137부터 `validate` 연쇄로 **포함된다** — 문서가 낡으면 로컬·Vercel 빌드도 깨진다(구조 드리프트를 CI 전에 로컬에서 잡는 게 의도). CI는 develop만 트리거하고 빌드는 Vercel이 한다.
+주의: `prebuild`에는 typecheck·validate:test·progress:test·sw:test가 **없다**(CI 전용). `docs:facts --check`는 #137부터 `validate` 연쇄로 **포함된다** — 문서가 낡으면 로컬·Vercel 빌드도 깨진다(구조 드리프트를 CI 전에 로컬에서 잡는 게 의도). CI는 `main` 대상 PR·push에서 돌고 빌드는 Vercel이 한다.
 
 ---
 
-## 8. 기여 흐름 (요지 — 상세는 `CLAUDE.md`)
+## 8. 기여 흐름 (요지 — 상세는 `AGENTS.md`)
 
-- **브랜치**: `develop`이 GitHub 기본 브랜치이자 통합 지점(Vercel 프리뷰 자동 배포). 작업 브랜치(`feat/*`·`fix/*`·`docs/*`·`chore/*`·`content/*`)는 최신 `develop`에서 분기. `main`은 릴리스 트렁크(직접 커밋 금지, `develop`→`main` 머지로만).
-- **과제 = GitHub Issues 단일 진실**. 새 과제·버그는 발견 즉시 이슈로(`/write-issue`). 로드맵은 **에픽 큐**로 관리하고 에픽 착수 관문은 타임박스 spike다(WIP 1). 별도 백로그 md 금지.
-- **작업 단위 = 이슈 1개**: 구현 → 프리뷰 확인 → `/land`로 착지(기본 PR, 본문 `closes #N`으로 자동 닫힘). 세션 종료 전 반드시 착지.
-- 회사(gh 차단) 머신에선 이슈를 GitHub 웹으로, 착지는 plain git으로 — 규칙은 동일.
+- **브랜치**: `main` 단일 트렁크(GitHub 기본 브랜치 = Vercel 프로덕션). 작업 브랜치(`feat/*`·`fix/*`·`docs/*`·`chore/*`·`content/*`)는 최신 `origin/main`에서 분기한다.
+- **작업 & 착지**: 가벼운 PR 중심 — 구현 → CI·Vercel 프리뷰 확인 → 사용자 승인 후 `main` 머지(`/land`). 큰 과제·버그는 GitHub Issues에 기록하고 PR 본문 `closes #N`으로 닫는다.
+- 회사(`gh` 차단) 머신에선 이슈·PR을 GitHub 웹으로, 로컬 작업은 plain `git`으로 진행한다.
 
 ---
 
@@ -333,7 +331,7 @@ flowchart TD
 - **hydration** — 정적 HTML에 클라이언트 JS가 붙어 상호작용이 살아나는 과정. 진도는 그 이후 채워진다.
 - **`/_source`** — dev·프리뷰 전용, 레거시 원본을 브라우저 Babel로 미리 보는 검수 도구.
 
-**더 읽기**: [`docs/README.md`](README.md) (문서 지도) · [`CLAUDE.md`](../CLAUDE.md) (규칙 전문) · [`docs/CURRICULUM.md`](CURRICULUM.md) (커리큘럼 도면·24챕터 트리) · [`docs/design/APP_ARCHITECTURE_DRAFT.md`](design/APP_ARCHITECTURE_DRAFT.md) (초기 *제안* — 구현물 아님, 아래 주의) · 진단은 자매 문서 [`docs/ARCHITECTURE_REVIEW.md`](ARCHITECTURE_REVIEW.md).
+**더 읽기**: [`docs/README.md`](README.md) (문서 지도) · [`AGENTS.md`](../AGENTS.md) (작업 규칙 정본) · [`CLAUDE.md`](../CLAUDE.md) (Claude Code 하네스) · [`docs/CURRICULUM.md`](CURRICULUM.md) (커리큘럼 도면·24챕터 트리) · [`docs/design/APP_ARCHITECTURE_DRAFT.md`](design/APP_ARCHITECTURE_DRAFT.md) (초기 *제안* — 구현물 아님, 아래 주의) · 진단은 자매 문서 [`docs/ARCHITECTURE_REVIEW.md`](ARCHITECTURE_REVIEW.md).
 
 > ⚠ **`design/APP_ARCHITECTURE_DRAFT.md`는 옛 설계 제안이라 현행과 다르다.** 그 초안의 `lib/contract/` 어댑터·공용 `Quiz`+`ChapterProvider`는 **구현되지 않았다.** 2키 진도 모델은 `dva.progress.v1`(#66)에 이어 `dva.review.v1`(#219)까지 들어왔고, `app/review/`도 생겼다 — 단 설계 정본은 그 초안이 아니라 `design/LEARNING_LOOP_DRAFT.md` §1·§4다(초안의 `{addedAt, clearedAt?}` 대신 Leitner 상태를 담는다). 현행 정본은 `schema.ts` + `registry.ts` + `lib/content.ts` + `lib/progress/` + `app/` 실제 트리다. `docs/_frozen/`도 폐기 보관본이다.
 

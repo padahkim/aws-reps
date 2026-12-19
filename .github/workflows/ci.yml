@@ -3,9 +3,9 @@ name: CI
 # next build는 여기서 돌리지 않는다 — 빌드 검증은 Vercel 프리뷰가 담당한다 (#28).
 on:
   pull_request:
-    branches: [develop]
+    branches: [main]
   push:
-    branches: [develop]
+    branches: [main]
 
 permissions:
   contents: read
@@ -35,16 +35,11 @@ jobs:
 
       - run: npm run validate:test
 
-      # 학습 상태 저장소 회귀 픽스처 — 진도(#214, records-core.ts 의 read-repair·쓰기 누적)와
-      # 오답 노트(#219, review-core.ts 의 Leitner 상자 전이·기한 계산). 타입도 화면도 멀쩡한 채
-      # 저장값만 틀리는 결함은 다른 단계가 못 잡는다 — 상자·기한은 며칠 뒤에야 증상이 나온다.
+      # 학습 상태 저장소 회귀 픽스처 — 진도(#214)와 오답 노트(#219) 순수 로직 검증.
       - run: npm run progress:test
 
-      # 오프라인 프리캐시 목록 회귀 픽스처 (#234). 특히 /_source 배제 — dev 검수 도구의 날것
-      # 원본 9MB 는 Vercel preview 빌드에 실재하므로, 여기가 새면 사용자 기기로 따라 내려간다.
-      # 로컬 프로덕션 빌드에는 그 폴더가 없어 눈으로는 잡히지 않는 종류다.
+      # 오프라인 프리캐시 목록 회귀 픽스처 (#234) — /_source 배제 포함.
       - run: npm run sw:test
 
-      # 문서 신선도 게이트 (#117) — docs/ARCHITECTURE.md 의 사실 블록이
-      # 코드(registry·schema·CURRICULUM·package.json)와 어긋나면 PR을 깬다.
+      # 문서 신선도 게이트 (#117) — docs/ARCHITECTURE.md 사실 블록이 코드와 일치하는지 확인.
       - run: node scripts/gen-arch-facts.ts --check
