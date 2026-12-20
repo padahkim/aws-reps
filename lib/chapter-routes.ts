@@ -12,6 +12,7 @@
  * (content/registry.ts 머리말과 같은 이유).
  */
 import { registry, type ChapterEntry } from "../content/registry.ts";
+import { mixedScopeChapterIds } from "../content/tracks.ts";
 import type { SessionMixedItem } from "../content/schema.ts";
 
 /** 혼합 누적 풀의 항목 — id 는 챕터-로컬이라 풀에서는 챕터 id 를 합성한 key 를 쓴다. */
@@ -20,21 +21,23 @@ export interface MixedPoolItem extends SessionMixedItem {
 }
 
 /**
- * 혼합 스테이션의 누적 풀 (#54 결정 → #59): 자기 mixed + registry 순서상 "앞" 챕터들의
- * session.mixed 합산. 뒤 챕터를 미리 끌어오지 않는 이유 — 아직 안 배운 서비스와의 대조는
- * 인출이 아니라 첫 노출이 된다. 셔플·샘플은 여기서 하지 않는다 (SSG 결정성 — 클라이언트 몫).
- * 풀이 비면 빈 배열 — 호출부가 스테이션 자체를 렌더하지 않는다 (ch0-1).
+ * 혼합 스테이션의 누적 풀 (#54 결정 → #59): 자기 mixed + 같은 트랙(공통 기초 포함) 순서상
+ * "앞" 챕터들의 session.mixed 합산. 뒤 챕터나 다른 시험 트랙의 챕터를 끌어오지 않는 이유 —
+ * 아직 안 배운 서비스와의 대조는 인출이 아니라 첫 노출이 된다. 셔플·샘플은 여기서 하지 않는다
+ * (SSG 결정성 — 클라이언트 몫). 풀이 비면 빈 배열 — 호출부가 스테이션 자체를 렌더하지 않는다 (ch0-1).
  */
 export function mixedPool(entry: ChapterEntry): MixedPoolItem[] {
-  const idx = registry.findIndex((e) => e.data.chapterMeta.id === entry.data.chapterMeta.id);
-  if (idx < 0) return [];
-  return registry.slice(0, idx + 1).flatMap(
-    (e) =>
-      e.data.session?.mixed.map((m) => ({
+  const byId = new Map(registry.map((e) => [e.data.chapterMeta.id, e]));
+  const ids = mixedScopeChapterIds(entry.data.chapterMeta.id);
+  return ids.flatMap((id) => {
+    const target = byId.get(id);
+    return (
+      target?.data.session?.mixed.map((m) => ({
         ...m,
-        key: `${e.data.chapterMeta.id}:${m.id}`,
+        key: `${id}:${m.id}`,
       })) ?? []
-  );
+    );
+  });
 }
 
 /**

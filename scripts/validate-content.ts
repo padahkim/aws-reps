@@ -896,6 +896,100 @@ export function validateChapterIndex(
   return problems;
 }
 
+/**
+ * 트랙 설정(content/tracks.ts)과 레지스트리의 정합성 검사.
+ * 트랙 정의는 schema.ts 를 건드리지 않고 챕터를 소속시키는 얇은 매핑이므로, 어긋나면
+ * 챕터가 홈에서 조용히 사라지거나 없는 id 가 섞인다 — 빌드 전에 잡는다.
+ */
+export function validateTracks(
+  chapters: { chapterMeta: { id: string } }[],
+  trackList: readonly { id: string; queryAlias: string; chapterIds: readonly string[] }[]
+): Problem[] {
+  const problems: Problem[] = [];
+  const registered = new Set(chapters.map((c) => c.chapterMeta.id));
+  // resolveTrack() 은 id 와 queryAlias 를 같은 이름공간(trim+lower)으로 조회하므로
+  // 한 트랙의 alias 가 다른 트랙의 id 를 가리는 충돌까지 단일 맵으로 잡는다.
+  const seenLookupKeys = new Map<string, string>();
+  const assigned = new Map<string, string>();
+
+  for (const track of trackList) {
+    const idKey = track.id.trim().toLowerCase();
+    const aliasKey = track.queryAlias.trim().toLowerCase();
+
+    if (!idKey || !aliasKey) {
+      problems.push({
+        chapterId: track.id || "(empty)",
+        code: "TRACK_ID_INVALID",
+        message: `content/tracks.ts: 트랙 id("${track.id}") 또는 queryAlias("${track.queryAlias}")가 비어 있다`,
+      });
+    } else {
+      if (track.id !== idKey || track.queryAlias !== aliasKey) {
+        problems.push({
+          chapterId: track.id,
+          code: "TRACK_ID_INVALID",
+          message: `content/tracks.ts: 트랙 id("${track.id}")와 queryAlias("${track.queryAlias}")는 공백 없는 소문자여야 한다`,
+        });
+      }
+      const prevIdOwner = seenLookupKeys.get(idKey);
+      if (prevIdOwner !== undefined) {
+        problems.push({
+          chapterId: track.id,
+          code: "TRACK_ID_DUPLICATE",
+          message: `content/tracks.ts: 트랙 id "${track.id}" 가 기존 트랙(${prevIdOwner})의 id·queryAlias 와 충돌한다`,
+        });
+      } else {
+        seenLookupKeys.set(idKey, track.id);
+      }
+
+      if (aliasKey !== idKey) {
+        const prevAliasOwner = seenLookupKeys.get(aliasKey);
+        if (prevAliasOwner !== undefined) {
+          problems.push({
+            chapterId: track.id,
+            code: "TRACK_ID_DUPLICATE",
+            message: `content/tracks.ts: queryAlias "${track.queryAlias}" 가 기존 트랙(${prevAliasOwner})의 id·queryAlias 와 충돌한다`,
+          });
+        } else {
+          seenLookupKeys.set(aliasKey, track.id);
+        }
+      }
+    }
+
+    for (const id of track.chapterIds) {
+      if (!registered.has(id)) {
+        problems.push({
+          chapterId: id,
+          code: "TRACK_CHAPTER_UNKNOWN",
+          message: `content/tracks.ts(${track.id}): "${id}" 는 레지스트리에 없는 챕터다`,
+        });
+        continue;
+      }
+      const prev = assigned.get(id);
+      if (prev !== undefined) {
+        problems.push({
+          chapterId: id,
+          code: "TRACK_CHAPTER_DUPLICATE",
+          message: `content/tracks.ts: "${id}" 가 중복 소속돼 있다 (${prev}, ${track.id}) — 챕터는 한 트랙에만 속해야 한다`,
+        });
+        continue;
+      }
+      assigned.set(id, track.id);
+    }
+  }
+
+  for (const { chapterMeta } of chapters) {
+    if (!assigned.has(chapterMeta.id)) {
+      problems.push({
+        chapterId: chapterMeta.id,
+        code: "TRACK_CHAPTER_UNASSIGNED",
+        message: `content/tracks.ts: 레지스트리의 "${chapterMeta.id}" 가 어느 트랙에도 속해 있지 않다 — 홈 목록에서 사라진다`,
+      });
+    }
+  }
+
+  return problems;
+}
+
 /** 이 파일이 직접 실행됐는지 (import 되었는지 아닌지) — ESM 판별. */
 function isMain(): boolean {
   return Boolean(process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href);
@@ -918,6 +1012,7 @@ async function main(): Promise<void> {
   const { registry } = await import("../content/registry.ts");
   const { glossary } = await import("../content/glossary.ts");
   const { chapterIndex } = await import("../content/chapter-index.ts");
+  const { tracks } = await import("../content/tracks.ts");
   const chapters = registry.map((entry) => entry.data);
   const sources = collectChapterSources();
   const problems = [
@@ -926,6 +1021,7 @@ async function main(): Promise<void> {
     ...validateTermRefs(sources, new Set(glossary.map((t) => t.id))),
     ...validateChLinkRefs(sources, chapters),
     ...validateChapterIndex(chapters, chapterIndex),
+    ...validateTracks(chapters, tracks),
   ];
 
   if (problems.length === 0) {
