@@ -29,29 +29,30 @@ import type { ChapterQuestionKeys } from "@/lib/question-bank";
  */
 
 /**
- * 도메인 표시명·시험 비중 (docs/CURRICULUM.md §2, DVA-C03: Domain 1 개발 30% / 2 보안 26% /
- * 3 테스트·배포 22% / 4 트러블슈팅·최적화 22%). 키 `Deployment` 는 C02 시절 이름 그대로다 —
- * meta.ts·진도 저장값이 이 키를 쓰므로 표시명만 바꿨다(#305). 커버리지를 시험 비중과 **병렬 표기**하는 것이 §3-2 의
- * 요구다 — "시험 비중 대비 구멍이 어디인가"가 이 지표의 존재 이유라서다.
- * 여기 없는 도메인(`foundation` 등)은 meta 값 그대로 비중 없이 표기한다(§3-2 — 재분류 금지).
+ * 기본 도메인 표시명 폴백 — `domainLabels` 에 없는 도메인(예: `foundation`)을 위한 표기.
+ * 트랙별 시험 도메인 라벨·비중은 `content/tracks.ts` 가 정본이고 홈에서 prop 으로 주입한다.
  */
-const DOMAIN_LABELS: Record<string, { label: string; examShare: string }> = {
-  Development: { label: "Domain 1 · 개발", examShare: "30%" },
-  Security: { label: "Domain 2 · 보안", examShare: "26%" },
-  Deployment: { label: "Domain 3 · 테스트·배포", examShare: "22%" },
-  Troubleshooting: { label: "Domain 4 · 트러블슈팅·최적화", examShare: "22%" },
-};
-
 const KOR_DOMAIN: Record<string, string> = { foundation: "0단계 · 기반" };
+
+export interface DashboardDomainLabel {
+  label: string;
+  examShare?: string;
+}
 
 export function HomeDashboard({
   chapters,
   keys,
+  reviewKeys,
+  domainLabels,
 }: {
-  /** 레지스트리 순서 그대로 — 이 순서가 커버리지 줄 순서가 된다 (coverage-core 주석). */
+  /** 트랙 학습 순서 그대로 — 이 순서가 커버리지 줄 순서가 된다 (coverage-core 주석). */
   chapters: { id: string; title: string; domain: string; sectionTotal: number }[];
   /** `chapterQuestionKeys()` — 완료 배지·복습 배지와 같은 단일 출처의 키 색인. */
   keys: Record<string, ChapterQuestionKeys>;
+  /** 전역 복습 모집단 (`questionKeys()`) — 헤더 ReviewLink 배지와 항상 같은 숫자를 유지한다. */
+  reviewKeys: string[];
+  /** 트랙별 도메인 표시명·시험 비중 (`TrackDef.domains`). */
+  domainLabels: Record<string, DashboardDomainLabel>;
 }) {
   const readMap = useReadMap(chapters.map((c) => c.id));
   const { progress } = useProgress();
@@ -73,9 +74,8 @@ export function HomeDashboard({
   const done = chapters.filter((c) => countsAsDone(statusById[c.id])).length;
   const total = chapters.length;
 
-  // ReviewLink 와 같은 모집단(전 문항 키) — 배지와 이 지표가 다른 수를 보이면 안 된다
-  const allKeys = chapters.flatMap((c) => keys[c.id]?.all ?? []);
-  const due = now === null ? 0 : dueCount(review, now, new Set(allKeys));
+  // ReviewLink 와 같은 전역 모집단 — 트랙을 바꿔도 헤더 배지와 오늘의 복습 숫자가 어긋나지 않는다
+  const due = now === null ? 0 : dueCount(review, now, new Set(reviewKeys));
 
   const coverage = domainCoverage(chapters, statusById);
 
@@ -84,6 +84,10 @@ export function HomeDashboard({
     const outcome = finalQuizOutcome(keys[c.id]?.all ?? [], progress.questions);
     return outcome.attempted > 0 ? [{ ...c, ...outcome }] : [];
   });
+
+  // 빈 트랙(예: 준비 중인 SAA-C03)이어도 전역 복습할 문항이 남아 있으면 행동 유도 지표만
+  // 노출해 헤더 `오답 노트 N` 배지와 화면이 어긋나지 않게 한다. 둘 다 0이면 영역을 숨긴다.
+  if (total === 0 && due === 0) return null;
 
   return (
     <section
@@ -98,11 +102,13 @@ export function HomeDashboard({
       }}
     >
       {/* 지표 1 — 전체 진행률 (§3-1: 무가중, "열람 완료" 포함) */}
-      <Metric label="전체 진행률">
-        <BarWithNum pct={total > 0 ? Math.round((done / total) * 100) : 0}>
-          {done}/{total} 챕터
-        </BarWithNum>
-      </Metric>
+      {total > 0 && (
+        <Metric label="전체 진행률">
+          <BarWithNum pct={Math.round((done / total) * 100)}>
+            {done}/{total} 챕터
+          </BarWithNum>
+        </Metric>
+      )}
 
       {/* 지표 2 — 오늘의 복습 (§1-3: 유일한 행동 유도 지표라 /review 링크가 본체다) */}
       <Metric label="오늘의 복습">
@@ -116,23 +122,25 @@ export function HomeDashboard({
       </Metric>
 
       {/* 지표 3 — 도메인 커버리지 (§3-2: 시험 비중과 병렬 표기) */}
-      <Metric label="도메인 커버리지">
-        <div style={{ display: "grid", gap: 4 }}>
-          {coverage.map(({ domain, done: d, total: t }) => (
-            <div key={domain} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <span style={{ fontSize: "0.8rem", minWidth: "9.5rem" }}>
-                {DOMAIN_LABELS[domain]?.label ?? KOR_DOMAIN[domain] ?? domain}
-                {DOMAIN_LABELS[domain] && (
-                  <span style={{ color: "var(--muted)" }}> (시험 {DOMAIN_LABELS[domain].examShare})</span>
-                )}
-              </span>
-              <BarWithNum pct={t > 0 ? Math.round((d / t) * 100) : 0}>
-                {d}/{t}
-              </BarWithNum>
-            </div>
-          ))}
-        </div>
-      </Metric>
+      {coverage.length > 0 && (
+        <Metric label="도메인 커버리지">
+          <div style={{ display: "grid", gap: 4 }}>
+            {coverage.map(({ domain, done: d, total: t }) => (
+              <div key={domain} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span style={{ fontSize: "0.8rem", minWidth: "9.5rem" }}>
+                  {domainLabels[domain]?.label ?? KOR_DOMAIN[domain] ?? domain}
+                  {domainLabels[domain]?.examShare && (
+                    <span style={{ color: "var(--muted)" }}> (시험 {domainLabels[domain].examShare})</span>
+                  )}
+                </span>
+                <BarWithNum pct={t > 0 ? Math.round((d / t) * 100) : 0}>
+                  {d}/{t}
+                </BarWithNum>
+              </div>
+            ))}
+          </div>
+        </Metric>
+      )}
 
       {/* 챕터별 정답률 (#86 신규 입력 3) — 마지막 시도 기준. 시도 없는 챕터는 줄 자체가 없다 */}
       {accuracy.length > 0 && (

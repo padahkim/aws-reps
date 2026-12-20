@@ -118,22 +118,22 @@ import { AiBlindSpotLab, AiDivisionSvg, BlindSpotSvg } from "../figs";
 - <b>비용 구조</b> — 무엇이 돈을 먹는지
 - <b>트레이드오프</b> — 언제 Lambda를, 언제 <Term id="ec2">EC2</Term>를, 언제 컨테이너를
 
-<Term id="dva">DVA</Term>가 묻는 것도 정확히 이 판단의 영역입니다 — 콘솔 클릭 순서가 아니라, 언제 무엇을 왜 고르는가.
+<Term id="saa">SAA</Term>와 <Term id="dva">DVA</Term>가 묻는 것도 정확히 이 판단의 영역입니다 — 콘솔 클릭 순서가 아니라, 언제 무엇을 왜 고르는가.
 
-<SubTitle>왜 아키텍트 시험보다 DVA부터인가</SubTitle>
+<SubTitle>SAA와 DVA — 두 자격증은 무엇이 다른가</SubTitle>
 
-<Term id="saa">SAA</Term>는 AWS Certified Solutions Architect - Associate의 약자로, 네트워킹·인프라 설계를 중심으로 다루는 자격시험입니다.
+<Term id="saa">SAA</Term>(Solutions Architect – Associate)는 네트워킹·고가용성·비용 최적화 중심의 아키텍처 설계를, <Term id="dva">DVA</Term>(Developer – Associate)는 서버리스·보안·테스트·배포 중심의 애플리케이션 개발을 다룹니다.
 
 <Table
   rowHeaders
-  head={["비교 축", "SAA", "DVA ← 여기서 시작"]}
+  head={["비교 축", "SAA-C03", "DVA-C03"]}
   rows={[
-    ["시험 중심", "네트워킹 · 인프라 설계", "Lambda · API · 배포"],
-    ["개발자 연결점", "네트워킹·설계 비중이 큼", "코드·API·배포와 연결하기 쉬움"],
-    ["학습 곡선", "인프라 개념이 낯설면 더 가파름", "개발 경험을 발판으로 삼기 쉬움"],
+    ["시험 중심", "네트워킹 · 고가용성 · 비용 최적화 설계", "서버리스 · API · 테스트 · 배포"],
+    ["강점", "AWS 전체 지도를 아키텍처 단위로 파악", "코드·SDK·CI/CD와 실무 연결이 빠름"],
+    ["추천 대상", "아키텍처 시야와 범용 자격증이 목표일 때", "애플리케이션 개발·서버리스 비중이 클 때"],
   ]}
 />
 
-두 시험은 IAM·S3·서버리스 등 여러 핵심 서비스를 함께 다룹니다. 여기서 익히는 개념은 GCP·Azure에도 <b>이름만 바뀐 채</b> 그대로 있습니다.
+두 시험은 리전·AZ·자격 증명·요금 모델 같은 이 챕터의 기초 위에 올라갑니다. 여기서 익히는 개념은 GCP·Azure에도 <b>이름만 바뀐 채</b> 그대로 있습니다.
 
-<Note>경로 요약: DVA로 개발자 친화적인 실무 개념부터 쌓는다 → 그 위에서 SAA는 훨씬 수월하게 딴다 → 전체 아키텍처를 설계하고 그 결과를 검증·책임질 수 있는 개발자가 된다.</Note>
+<Note>경로 요약: AWS 기초(이 챕터)로 클라우드 공통 문법을 익힌다 → 목표에 맞춰 SAA-C03 또는 DVA-C03 트랙으로 이어 간다 → 전체 아키텍처를 이해하고 그 결과를 검증·책임질 수 있는 개발자가 된다.</Note>

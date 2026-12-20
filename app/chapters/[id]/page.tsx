@@ -8,6 +8,7 @@ import {
   getChapter,
   hasSessionFinale,
   mixedPool,
+  trackForChapter,
 } from "@/lib/content";
 import { chapterQuestionKeys } from "@/lib/question-bank";
 import { ChapterOrientation } from "./chapter-orientation";
@@ -37,6 +38,7 @@ export default async function ChapterPage({
   if (!entry) notFound();
 
   const { chapterMeta: meta, sections, quiz } = entry.data;
+  const track = trackForChapter(meta.id);
   const items: TocItem[] = sections.map((s, i) => ({
     sec: i + 1,
     num: s.num,
@@ -117,6 +119,7 @@ export default async function ChapterPage({
         <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
           {/* 라벨·nowrap 모두 홈 목록과 같은 규칙이다 (#245) — 두 화면이 같은 수치를 다른
               말로 부르지 않게. 정본 근거는 app/page.tsx 의 같은 자리 주석. */}
+          {track && <span className="chapter-track-badge">{track.shortLabel}</span>}
           {meta.phase} · {meta.domain}{" "}
           <span style={{ whiteSpace: "nowrap" }}>· 빈출 {meta.examWeight}/5</span>
           {meta.prerequisites.length > 0 && (

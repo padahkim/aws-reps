@@ -60,7 +60,7 @@ export function AppBar() {
           안 그러면 넓은 화면에서 뒤로·홈만 뷰포트 양끝으로 날아가 본문과 어긋난다 */}
       <div className="app-bar-inner">
         {isHome ? (
-          <span className="app-bar-brand">DVA 학습</span>
+          <span className="app-bar-brand">AWS 학습</span>
         ) : (
           <button type="button" className="app-bar-btn" onClick={back}>
             <Chevron />

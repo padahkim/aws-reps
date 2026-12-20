@@ -11,8 +11,10 @@ import {
   validateChapters,
   validateGlossary,
   validateTermRefs,
+  validateTracks,
   type Problem,
 } from "./validate-content.ts";
+import { mixedScopeChapterIds, type TrackDef } from "../content/tracks.ts";
 import type {
   ChapterData,
   ChapterMeta,
@@ -742,6 +744,156 @@ if (indexClean.length === 0) {
 } else {
   failures++;
   console.error(`  ✗ 일치하는 색인: 통과 기대했으나 위반 ${indexClean.length}건`);
+}
+
+// ── 트랙 설정 정합성 & 혼합 복습 스코프 (validateTracks / mixedScopeChapterIds) ──
+
+const TRACK_CHAPTERS = [
+  { chapterMeta: { id: "ch0-1" } },
+  { chapterMeta: { id: "ch0-2" } },
+  { chapterMeta: { id: "saa-1-1" } },
+];
+
+const VALID_TRACKS: TrackDef[] = [
+  {
+    id: "saa-c03",
+    queryAlias: "saa",
+    shortLabel: "SAA-C03",
+    title: "SAA",
+    subtitle: "SAA",
+    description: "SAA",
+    domains: {},
+    chapterIds: ["saa-1-1"],
+  },
+  {
+    id: "dva-c03",
+    queryAlias: "dva",
+    shortLabel: "DVA-C03",
+    title: "DVA",
+    subtitle: "DVA",
+    description: "DVA",
+    domains: {},
+    chapterIds: ["ch0-2"],
+  },
+  {
+    id: "foundation",
+    queryAlias: "foundation",
+    shortLabel: "AWS 기초",
+    title: "기초",
+    subtitle: "기초",
+    description: "기초",
+    domains: {},
+    chapterIds: ["ch0-1"],
+  },
+];
+
+function expectTrackCaught(
+  label: string,
+  trackList: { id: string; queryAlias: string; chapterIds: string[] }[],
+  code: string
+) {
+  const found = codes(validateTracks(TRACK_CHAPTERS, trackList));
+  if (found.has(code)) {
+    console.log(`  ✓ ${label} → ${code}`);
+  } else {
+    failures++;
+    console.error(`  ✗ ${label}: ${code} 기대했으나 미검출 (검출: ${[...found].join(", ") || "없음"})`);
+  }
+}
+
+console.log("\n── 트랙 설정: 검출되어야 하는 위반 ──");
+
+expectTrackCaught(
+  "없는 챕터 참조",
+  [{ id: "saa-c03", queryAlias: "saa", chapterIds: ["saa-1-1", "ghost"] }, VALID_TRACKS[1], VALID_TRACKS[2]],
+  "TRACK_CHAPTER_UNKNOWN"
+);
+expectTrackCaught(
+  "두 트랙 중복 소속",
+  [{ id: "saa-c03", queryAlias: "saa", chapterIds: ["saa-1-1", "ch0-2"] }, VALID_TRACKS[1], VALID_TRACKS[2]],
+  "TRACK_CHAPTER_DUPLICATE"
+);
+expectTrackCaught(
+  "어느 트랙에도 없는 고아 챕터",
+  [{ id: "saa-c03", queryAlias: "saa", chapterIds: [] }, VALID_TRACKS[1], VALID_TRACKS[2]],
+  "TRACK_CHAPTER_UNASSIGNED"
+);
+expectTrackCaught(
+  "중복 queryAlias",
+  [
+    VALID_TRACKS[0],
+    { id: "dva-c03", queryAlias: "saa", chapterIds: ["ch0-2"] },
+    VALID_TRACKS[2],
+  ],
+  "TRACK_ID_DUPLICATE"
+);
+expectTrackCaught(
+  "queryAlias 가 다른 트랙의 id 를 가림 (이름공간 충돌)",
+  [
+    { id: "saa-c03", queryAlias: " dva-c03 ", chapterIds: ["saa-1-1"] },
+    VALID_TRACKS[1],
+    VALID_TRACKS[2],
+  ],
+  "TRACK_ID_DUPLICATE"
+);
+expectTrackCaught(
+  "빈 queryAlias",
+  [
+    { id: "saa-c03", queryAlias: "   ", chapterIds: ["saa-1-1"] },
+    VALID_TRACKS[1],
+    VALID_TRACKS[2],
+  ],
+  "TRACK_ID_INVALID"
+);
+
+console.log("\n── 트랙 설정 & 혼합 복습 스코프: 통과해야 하는 케이스 ──");
+
+const tracksClean = validateTracks(TRACK_CHAPTERS, VALID_TRACKS);
+if (tracksClean.length === 0) {
+  console.log("  ✓ 레지스트리와 일치하는 트랙 설정 → 통과");
+} else {
+  failures++;
+  console.error(`  ✗ 일치하는 트랙 설정: 통과 기대했으나 위반 ${tracksClean.length}건`);
+}
+
+// 빈 트랙 허용 (SAA 초기 상태) — 레지스트리에 있는 챕터만 빠짐없이 소속되면 적법
+const emptyTrackOk = validateTracks(
+  [{ chapterMeta: { id: "ch0-1" } }, { chapterMeta: { id: "ch0-2" } }],
+  [{ ...VALID_TRACKS[0], chapterIds: [] }, VALID_TRACKS[1], VALID_TRACKS[2]]
+);
+if (emptyTrackOk.length === 0) {
+  console.log("  ✓ 빈 트랙 포함 적법 설정 → 통과");
+} else {
+  failures++;
+  console.error(`  ✗ 빈 트랙 설정: 통과 기대했으나 위반 ${emptyTrackOk.length}건`);
+}
+
+// mixedScopeChapterIds: 다중 챕터 트랙에서 컷오프(뒤 챕터 제외) + 타 트랙 격리 + foundation 상속 확인
+const MULTI_CHAPTER_TRACKS: TrackDef[] = [
+  { ...VALID_TRACKS[0], chapterIds: ["saa-1-1", "saa-1-2"] },
+  { ...VALID_TRACKS[1], chapterIds: ["ch0-2", "ch1-1"] },
+  { ...VALID_TRACKS[2], chapterIds: ["ch0-1", "ch0-0"] },
+];
+const saa1Scope = mixedScopeChapterIds("saa-1-1", MULTI_CHAPTER_TRACKS).join(",");
+const saa2Scope = mixedScopeChapterIds("saa-1-2", MULTI_CHAPTER_TRACKS).join(",");
+const dva1Scope = mixedScopeChapterIds("ch0-2", MULTI_CHAPTER_TRACKS).join(",");
+const dva2Scope = mixedScopeChapterIds("ch1-1", MULTI_CHAPTER_TRACKS).join(",");
+const fnd1Scope = mixedScopeChapterIds("ch0-1", MULTI_CHAPTER_TRACKS).join(",");
+const fnd2Scope = mixedScopeChapterIds("ch0-0", MULTI_CHAPTER_TRACKS).join(",");
+if (
+  saa1Scope === "ch0-1,ch0-0,saa-1-1" &&
+  saa2Scope === "ch0-1,ch0-0,saa-1-1,saa-1-2" &&
+  dva1Scope === "ch0-1,ch0-0,ch0-2" &&
+  dva2Scope === "ch0-1,ch0-0,ch0-2,ch1-1" &&
+  fnd1Scope === "ch0-1" &&
+  fnd2Scope === "ch0-1,ch0-0"
+) {
+  console.log("  ✓ mixedScopeChapterIds 다중 챕터 컷오프·트랙 격리 → 통과");
+} else {
+  failures++;
+  console.error(
+    `  ✗ mixedScopeChapterIds 어긋남: saa1=[${saa1Scope}] saa2=[${saa2Scope}] dva1=[${dva1Scope}] dva2=[${dva2Scope}] fnd1=[${fnd1Scope}] fnd2=[${fnd2Scope}]`
+  );
 }
 
 console.log("");
