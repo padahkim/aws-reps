@@ -1,8 +1,7 @@
 # ARCHITECTURE — aws-reps 구조 안내
 
 > **문서 상태**: **정본 (living doc)** · 최종 반영 2026-07-26 · 점검 커밋 `b2ca68c`
-> **갱신법**: 구조가 바뀌면 `docs/prompts/아키텍처안내.md` 프롬프트를 재실행해 **이 파일**을 다시 그린다. 손으로 조금씩 고치면 조용히 낡는다. 진단·점수는 자매 `docs/prompts/아키텍처점검.md`(→ `docs/ARCHITECTURE_REVIEW.md`)의 몫이다.
-> **예외 — 생성 블록**: `<!-- BEGIN GENERATED: … -->` 마커 사이는 `scripts/gen-arch-facts.ts`가 코드에서 뽑는 **사실 층**이다. 사람도 프롬프트도 손으로 채우지 말고 `npm run docs:facts`로 다시 만든다 — 낡으면 CI가 막는다(#117).
+> **갱신법**: 구조가 바뀌면 `docs/prompts/아키텍처안내.md` 프롬프트를 재실행해 **이 파일**을 다시 그린다. 진단·점수는 자매 `docs/prompts/아키텍처점검.md`(→ `docs/ARCHITECTURE_REVIEW.md`)의 몫이다.
 > **읽는 순서**: "한눈에"만 읽어도 감이 온다. 코드를 만질 사람은 "빠른 시작 → 디렉터리 지도 → 콘텐츠 파이프라인"까지.
 
 ---
@@ -39,20 +38,19 @@ npm run dev
 | 명령 | 하는 일 |
 |---|---|
 | `npm run dev` | 개발 서버 (predev로 /_source 라우트 생성 후 `next dev`) |
-| `npm run validate` | 콘텐츠 값 수준 계약 검사 + 사실 블록 신선도 (`validate-content.ts` → `gen-arch-facts.ts --check` 연쇄, #137) |
+| `npm run validate` | 콘텐츠 값 수준 계약 검사 (`scripts/validate-content.ts`) |
 | `npm run validate:test` | 검사기 자체의 회귀 테스트 (CI 전용) |
 | `npm run progress:test` | 학습 상태 저장소 순수 로직의 회귀 픽스처 — 진도(read-repair·쓰기 누적, #214)와 오답 노트(Leitner 상자 전이·기한, #219). CI 전용 |
-| `npm run docs:facts` | 이 문서의 사실 블록 재생성 (`scripts/gen-arch-facts.ts`; `--check`는 validate 연쇄·CI 게이트) |
+| `npm run sw:test` | 오프라인 프리캐시 목록 회귀 테스트 |
 | `npm run typecheck` | `tsc --noEmit` 타입 검사 |
-| `npm run build` | 정적 빌드 (`prebuild`가 validate + 라우트 생성 선행 → `next build`) |
+| `npm run build` | 정적 빌드 (`prebuild`가 validate + 라우트·SW 생성 선행 → `next build` → `postbuild`로 SW 검증) |
 
 ---
 
 ## 3. 큰 그림
 
-**스택** — Next.js는 App Router, TypeScript는 strict다. 버전 표는 `package.json`·`.nvmrc`에서 생성된다(§7의 `docs:facts` 게이트):
+**스택** — Next.js는 App Router, TypeScript는 strict다(`package.json`·`.nvmrc` 기준):
 
-<!-- BEGIN GENERATED: stack-versions -->
 | 패키지 | 버전 |
 |---|---|
 | `@mdx-js/loader` | `^3.1.1` |
@@ -64,7 +62,6 @@ npm run dev
 | `react-dom` | `^19.2.7` |
 | `typescript` (dev) | `^5.9.3` |
 | Node (`.nvmrc`) | `24` |
-<!-- END GENERATED -->
 
 **왜 SSG인가**: `next.config.ts`가 `output: "export"`다 — 빌드하면 순수 HTML/CSS/JS 정적 파일이 나오고 **서버가 필요 없다**. 그래서 호스트에 종속되지 않고, 진도 같은 사용자 상태는 브라우저에만 둔다. 서버 기능(Route Handler·DB·인증)이 필요해지는 날 **이 옵션 한 줄을 제거하는 게 전환 스위치다**(`next.config.ts` 주석이 그렇게 명시).
 
@@ -143,9 +140,9 @@ flowchart TD
 | `content/` | 학습 콘텐츠. 레거시 원본 `.jsx`(2계층 ①) + `schema.ts`·`registry.ts` + 공용 `ui.tsx`·`interactive.tsx`. |
 | `content/chapters/{id}/` | **구조화 챕터**(2계층 ②) — `meta.ts`·`body.tsx`·`sections/NN.mdx`·`intro/outro.mdx`·`figs.tsx`·`drills.ts`(+`session.ts`·`selfquiz.ts`). |
 | `lib/` | `content.ts`(앱↔콘텐츠 통로) · `question-bank.ts`(전역 키↔문항 색인, 서버 전용) · `progress/`(학습 상태 **넷** — `read.ts` 읽음 · `records.ts`+`records-core.ts`(+`.test.ts`) 채점 · `review.ts`+`review-core.ts`(+`.test.ts`) 오답 노트 · `attempt.ts` 채점 진입점 · `keys.ts` 문항 키) · `reading-time.ts`(예상 소요, 서버 전용). |
-| `scripts/` | 빌드·검증·하네스 — `validate-content.ts`·`gen-source-routes.mjs`·`gen-arch-facts.ts`·`import-drills.ts`·`git_guard.py`. |
+| `scripts/` | 빌드·검증·안전 훅 — `validate-content.ts`·`gen-source-routes.mjs`·`gen-sw.ts`·`check-sw.mjs`·`import-drills.ts`·`git_guard.py`. |
 | `docs/` | 프로젝트 문서. 지도는 `README.md`. 안내(이 문서)·진단·도면 + `design/`·`prompts/`·`reports/`·`_frozen/`. |
-| `.claude/` | 하네스 — `settings.json`(훅 등록)·`launch.json`(dev 실행)·`skills/`(land·issue·write-issue·chapter-review·chapter-audit)·`agents/`(챕터 검수 에이전트). |
+| `.claude/` | Claude Code 전용 훅 등록(`settings.json` → `scripts/git_guard.py`). |
 | `.github/workflows/` | `ci.yml` — `main` 대상 타입·검증 CI. |
 | 루트 | `next.config.ts`(output:export+MDX)·`tsconfig.json`·`mdx-components.tsx`·`package.json`·`.nvmrc`. |
 
@@ -229,15 +226,10 @@ flowchart LR
 
 ### 5-4. 마이그레이션 현황
 
-이 절의 두 블록은 **스냅샷이 아니라 생성물**이다 — `scripts/gen-arch-facts.ts`가 `registry.ts`·`schema.ts`·`CURRICULUM.md`·`content/` 파일 목록에서 뽑아 쓴다(§7). 손으로 고치지 말고 `npm run docs:facts`로 다시 만든다.
-
-<!-- BEGIN GENERATED: migration-status -->
 `content/chapters/`에 **5개** 구조화 완료 — `ch0-1`·`ch0-2`·`ch1-1`·`ch1-2`·`ch3-1`, 전부 `registry.ts`에 등록됨. `docs/CURRICULUM.md`가 계획한 총 **24개**(0단계 2 + 1단계 4 + 2단계 5 + 3단계 3 + 4단계 6 + 5단계 4) 대비 **5/24**다. 레거시 원본 **28개**(`content/*.jsx` 27 + `.html` 1)는 별개 계층이라 이 분모에 섞지 않는다.
-<!-- END GENERATED -->
 
-선택 슬롯 보유가 챕터마다 다른 건 드리프트가 아니라 설계다(§5-1). 아래 표의 열은 `schema.ts`의 `ChapterData` optional 필드에서 나오므로, 선택 슬롯이 늘면 열도 따라 는다.
+선택 슬롯 보유가 챕터마다 다른 건 드리프트가 아니라 설계다(§5-1).
 
-<!-- BEGIN GENERATED: chapter-inventory -->
 | 챕터 | 섹션 | `session` | `selfQuiz` |
 |---|---|---|---|
 | `ch0-1` | 4 | ✓ | ✓ |
@@ -245,7 +237,6 @@ flowchart LR
 | `ch1-1` | 18 | ✓ | ✓ |
 | `ch1-2` | 20 | ✓ | ✓ |
 | `ch3-1` | 14 | ✓ | ✓ |
-<!-- END GENERATED -->
 
 **MDX 규정**: **remark/rehype 플러그인 금지**(Next 16+Turbopack 불안정, #15). 본문 `.mdx`에서 코드 펜스(` ``` `) 대신 컴포넌트를 쓰고, 마크다운 기본 요소는 루트 `mdx-components.tsx`가 팔레트로 매핑한다.
 
@@ -285,21 +276,21 @@ localStorage 키가 **셋**이고, 각각 파일 하나가 소유한다. 다른 
 
 - `scripts/validate-content.ts` (`npm run validate`) — TypeScript가 못 잡는 **값 수준 계약**을 검사한다: 챕터 id 전역 유일, 섹션 ≥1·제목 비지 않음·`num` 챕터 내 유일, `prerequisites`가 실존 챕터 참조, 문항의 `concept` ≥1·`choices` ≥2·`answer` 범위·중복 없음·`choiceExplanations` 길이 일치, 인출 세션 id 유일(concepts·mixed 한 이름공간)·카드 `section`이 실존·도식 `edges = nodes-1`, 셀프 퀴즈 규칙(#98). `prebuild`와 CI 양쪽이 돌린다.
 - `scripts/gen-source-routes.mjs` — `/_source` 검수 라우트 코드생성. 손으로 쓴 소스는 `app/_source/`(언더스코어 = Next private 폴더라 라우팅 안 됨, 커밋됨)이고, 실제 라우트 `app/%5Fsource/`는 100% 생성물이라 gitignore다. `predev`는 그냥, `prebuild`는 `--build`로 호출 — **Vercel 프리뷰에서만 라우트를 유지**하고 프로덕션·로컬 빌드에선 통째로 제외한다(실유저 배포본에 9MB 날것 원본이 안 실리게).
-- `scripts/gen-arch-facts.ts` (`npm run docs:facts`) — **이 문서의 사실 블록 생성기**. `<!-- BEGIN GENERATED: … -->` 마커 사이만 `registry.ts`·`schema.ts`·`CURRICULUM.md`·`package.json`·`.nvmrc`·`content/` 파일 목록에서 다시 쓰고, 마커 밖 서술은 건드리지 않는다. `--check`는 생성 결과가 파일과 다르면 diff를 찍고 실패한다 — CI가 이걸 돌려 **문서가 낡으면 PR이 깨진다**(#117), 그리고 #137부터 `npm run validate`가 끝에 연쇄 실행해 로컬·`prebuild`에서도 잡힌다. 도입 이유는 손으로 베낀 인벤토리가 두 번 연속 낡은 채 발견된 것(#109).
-- `scripts/validate-content.test.ts` (`npm run validate:test`) · `lib/progress/records-core.test.ts` (`npm run progress:test`) — **픽스처 회귀 테스트 2종**. 러너를 들이지 않고 node가 직접 실행하며(24의 타입 스트리핑), 어긋나면 종료 코드 1로 CI를 깬다. 앞은 *검사기 자신*이 규칙을 여전히 잡는지, 뒤는 *진도 저장소*가 저장값을 여전히 옳게 고치고 누적하는지 본다(#214 — 그 파일은 화면이 아니라 **학습 이력의 영속 계층**이라 틀린 값이 조용히 쌓인다).
-- `scripts/import-drills.ts` — 별도 리포의 문항 JSON → `drills.ts` 변환 어댑터(§5-2).
+- `scripts/gen-sw.ts` · `scripts/check-sw.mjs` — 오프라인 프리캐시 서비스 워커(`public/sw.js`) 생성(`prebuild`) 및 빌드 산출물 대조(`postbuild`).
+- `scripts/validate-content.test.ts` (`npm run validate:test`) · `lib/progress/*.test.ts` (`npm run progress:test`) · `scripts/gen-sw.test.ts` (`npm run sw:test`) — **픽스처 회귀 테스트**. 러너를 들이지 않고 Node(24의 타입 스트리핑)가 직접 실행하며, 어긋나면 종료 코드 1로 CI를 깬다.
+- `scripts/import-drills.ts` — 리포 내 문항 JSON(`content/drills-src/*.json`) → `drills.ts` 변환 어댑터(§5-2).
 - `scripts/git_guard.py` — `.claude/settings.json`에 등록된 **PreToolUse 훅**. gh CLI를 **기본 차단**(fail-closed)하고 홈 마커 + 개인 계정(padahkim) 두 조건을 모두 만족할 때만 허용하며, 파괴적 명령(`rm -rf`, `git push --force`, `git reset --hard` 등)을 막는다.
 
 ```mermaid
 flowchart TD
   subgraph local["로컬"]
     dev["npm run dev"] --> predev["predev: gen-source-routes"] --> nextdev["next dev :3000"]
-    build["npm run build"] --> prebuild["prebuild: validate + gen-source-routes --build"] --> nextbuild["next build → 정적 파일"]
+    build["npm run build"] --> prebuild["prebuild: validate + gen-source-routes --build + gen-sw"] --> nextbuild["next build → postbuild: check-sw"]
     tool["Claude 도구 호출"] --> guard["git_guard.py (PreToolUse)<br/>gh·파괴명령 차단"]
   end
 
   subgraph ci["GitHub Actions (main)"]
-    push["push / PR → main"] --> verify["npm ci · typecheck · validate<br/>· validate:test · progress:test · sw:test<br/>· docs:facts --check (문서 신선도)<br/>(next build 안 함)"]
+    push["push / PR → main"] --> verify["npm ci · typecheck · validate<br/>· validate:test · progress:test · sw:test<br/>(next build 안 함)"]
   end
 
   subgraph vercel["Vercel"]
@@ -308,14 +299,14 @@ flowchart TD
   end
 ```
 
-주의: `prebuild`에는 typecheck·validate:test·progress:test·sw:test가 **없다**(CI 전용). `docs:facts --check`는 #137부터 `validate` 연쇄로 **포함된다** — 문서가 낡으면 로컬·Vercel 빌드도 깨진다(구조 드리프트를 CI 전에 로컬에서 잡는 게 의도). CI는 `main` 대상 PR·push에서 돌고 빌드는 Vercel이 한다.
+주의: `prebuild`에는 typecheck·validate:test·progress:test·sw:test가 **없다**(CI 전용). CI는 `main` 대상 PR·push에서 돌고 빌드는 Vercel이 한다.
 
 ---
 
 ## 8. 기여 흐름 (요지 — 상세는 `AGENTS.md`)
 
 - **브랜치**: `main` 단일 트렁크(GitHub 기본 브랜치 = Vercel 프로덕션). 작업 브랜치(`feat/*`·`fix/*`·`docs/*`·`chore/*`·`content/*`)는 최신 `origin/main`에서 분기한다.
-- **작업 & 착지**: 가벼운 PR 중심 — 구현 → CI·Vercel 프리뷰 확인 → 사용자 승인 후 `main` 머지(`/land`). 큰 과제·버그는 GitHub Issues에 기록하고 PR 본문 `closes #N`으로 닫는다.
+- **작업 & 착지**: 가벼운 PR 중심 — 구현 → CI·Vercel 프리뷰 확인 → 사용자 승인 후 `main` 머지. 큰 과제·버그는 GitHub Issues에 기록하고 PR 본문 `closes #N`으로 닫는다.
 - 회사(`gh` 차단) 머신에선 이슈·PR을 GitHub 웹으로, 로컬 작업은 plain `git`으로 진행한다.
 
 ---

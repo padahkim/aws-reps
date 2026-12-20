@@ -39,7 +39,7 @@ const ASSETS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-51
  *
  * 추적 파일 목록이 두 요구를 동시에 만족한다: 배포되는 소스와 정확히 같은 집합이고
  * (열거가 아니다), gitignore 된 생성물은 정의상 빠진다 — 이 스크립트의 산출물인
- * public/sw.js · icon-*.png 도 그래서 자동으로 제외된다(자기 해시 문제도 함께 사라진다).
+ * public/sw.js 도 그래서 자동으로 제외된다(자기 해시 문제도 함께 사라진다).
  */
 
 /**
@@ -53,8 +53,7 @@ const ASSETS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-51
  *   안 넣으면   → 갱신 배너가 한 번 더 뜰 뿐이다
  * 그래서 "빌드 그래프에 없음을 확인한 것"만 넣는다. 확인 근거(2026-08-06): app·lib·content·
  * scripts·next.config·mdx-components 어디에서도 이 경로들을 읽지 않는다. docs/ 는 코드 주석의
- * 설계 참조로만 등장하고(문자열 경로일 뿐 import 가 아니다), gen-arch-facts.ts 는 docs 를
- * **쓰기만** 한다 — 앱 번들로 흘러가는 통로가 없다.
+ * 설계 참조로만 등장한다(문자열 경로일 뿐 import 가 아니다) — 앱 번들로 흘러가는 통로가 없다.
  */
 const NOT_DEPLOYED = [".github/", ".claude/", "docs/", "AGENTS.md", "CLAUDE.md", ".mcp.json"];
 

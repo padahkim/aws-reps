@@ -40,6 +40,3 @@ jobs:
 
       # 오프라인 프리캐시 목록 회귀 픽스처 (#234) — /_source 배제 포함.
       - run: npm run sw:test
-
-      # 문서 신선도 게이트 (#117) — docs/ARCHITECTURE.md 사실 블록이 코드와 일치하는지 확인.
-      - run: node scripts/gen-arch-facts.ts --check
