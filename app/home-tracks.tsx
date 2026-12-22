@@ -6,6 +6,7 @@ import type { ChapterQuestionKeys } from "@/lib/question-bank";
 import { CompletionBadge } from "./completion-badge";
 import { HomeDashboard, type DashboardDomainLabel } from "./home-dashboard";
 import { HomeProgress } from "./home-progress";
+import { LabList, type TrackLabView } from "./lab-list";
 import { ReviewLink } from "./review-link";
 
 /** 마지막으로 선택한 트랙 저장 키 — 기기 로컬로 유지한다. */
@@ -38,6 +39,7 @@ export interface TrackViewModel {
   chapters: TrackChapterView[];
   phases: TrackPhaseGroup[];
   emptyMessage?: string;
+  labs: TrackLabView[];
 }
 
 function matchTrackId(raw: string | null | undefined, tracks: TrackViewModel[]): string | undefined {
@@ -52,12 +54,14 @@ export function HomeTracks({
   keys,
   reviewKeys,
   freqEvidenceNote,
+  labSectionTitle,
 }: {
   tracks: TrackViewModel[];
   defaultTrackId: string;
   keys: Record<string, ChapterQuestionKeys>;
   reviewKeys: string[];
   freqEvidenceNote: string;
+  labSectionTitle: string;
 }) {
   // SSG 정적 HTML 은 기본 트랙(SAA-C03)으로 프리렌더하고, 마운트 후 쿼리/저장값을 반영해
   // hydration 불일치를 피한다 (lib/progress/read.ts 와 같은 규칙).
@@ -123,13 +127,19 @@ export function HomeTracks({
 
   const active = tracks.find((t) => t.id === activeId) ?? tracks[0];
   const foundationTrack = tracks.find((t) => t.id === "foundation" && t.chapters.length > 0);
+  const practiceCount = (t: TrackViewModel) => t.labs.filter((l) => l.kind === "practice").length;
+  // 챕터 없이 실습만 있는 트랙은 "챕터 0개" 대신 실습 수를 말한다
+  const countLabel =
+    active.chapters.length === 0 && active.labs.length > 0
+      ? `실습 ${practiceCount(active)}개 · 복습 ${active.labs.length - practiceCount(active)}개`
+      : `챕터 ${active.chapters.length}개`;
 
   return (
     <>
       <header style={{ marginBottom: "1.5rem" }}>
         <h1 style={{ fontSize: "1.5rem" }}>{active.title}</h1>
         <p style={{ color: "var(--muted)" }}>
-          챕터 {active.chapters.length}개 · <Link href="/glossary">용어집</Link> ·{" "}
+          {countLabel} · <Link href="/glossary">용어집</Link> ·{" "}
           <ReviewLink knownKeys={reviewKeys} />
         </p>
       </header>
@@ -155,7 +165,11 @@ export function HomeTracks({
                   {track.badge && <span className="track-card-badge">{track.badge}</span>}
                 </span>
                 <span className="track-card-count">
-                  {track.chapters.length > 0 ? `${track.chapters.length}챕터` : "준비 중"}
+                  {track.chapters.length > 0
+                    ? `${track.chapters.length}챕터`
+                    : track.labs.length > 0
+                      ? `실습 ${practiceCount(track)}개`
+                      : "준비 중"}
                 </span>
               </span>
               <span className="track-card-sub">{track.subtitle}</span>
@@ -180,6 +194,8 @@ export function HomeTracks({
         reviewKeys={reviewKeys}
         domainLabels={active.domains}
       />
+
+      {active.labs.length > 0 && <LabList title={labSectionTitle} labs={active.labs} />}
 
       {active.chapters.length === 0 ? (
         <div

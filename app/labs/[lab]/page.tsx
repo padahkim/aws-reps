@@ -1,0 +1,48 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { labs, loadLabHtml } from "@/lib/content";
+import { LabFrame } from "./lab-frame";
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return labs.map((l) => ({ lab: l.id }));
+}
+
+type Props = { params: Promise<{ lab: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lab: id } = await params;
+  const lab = labs.find((l) => l.id === id);
+  return lab ? { title: `${lab.title} — AWS 자격증 학습`, description: lab.summary } : {};
+}
+
+/** 실습 화면 — 앱바 아래 남은 영역 전체를 독립 HTML 실습이 쓴다. */
+export default async function LabPage({ params }: Props) {
+  const { lab: id } = await params;
+  const lab = labs.find((l) => l.id === id);
+  if (!lab) notFound();
+  const review = labs.find((l) => l.kind === "review" && l.trackId === lab.trackId);
+
+  return (
+    <div className="lab-shell" data-kind={lab.kind}>
+      {lab.kind === "practice" && (
+        <p className="lab-narrow-note">
+          큰 화면(가로 1180px 이상)용 실습이에요. 좌우로 밀어 볼 수 있어요.
+          {review && (
+            <>
+              {" "}
+              <Link href={`/labs/${review.id}`} prefetch={false}>
+                휴대폰이라면 {review.title}
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+      <div className="lab-scroll">
+        <LabFrame html={loadLabHtml(lab.id)} title={lab.title} />
+      </div>
+    </div>
+  );
+}

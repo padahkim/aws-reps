@@ -11,6 +11,7 @@
  * 상대경로 + .ts 확장자: 이 파일이 Node 네이티브 TS(strip-types)로 직접 로드되기 때문이다
  * (content/registry.ts 머리말과 같은 이유).
  */
+import { labs } from "../content/labs.ts";
 import { registry, type ChapterEntry } from "../content/registry.ts";
 import { mixedScopeChapterIds } from "../content/tracks.ts";
 import type { SessionMixedItem } from "../content/schema.ts";
@@ -80,6 +81,7 @@ export function siteRoutes(): string[] {
     routes.push(`/chapters/${id}`);
     for (let n = 1; n <= sectionCount(entry); n++) routes.push(`/chapters/${id}/${n}`);
   }
+  for (const lab of labs) routes.push(`/labs/${lab.id}`);
   return routes;
 }
 

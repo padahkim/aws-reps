@@ -10,10 +10,12 @@ import {
   validateChapterIndex,
   validateChapters,
   validateGlossary,
+  validateLabs,
   validateTermRefs,
   validateTracks,
   type Problem,
 } from "./validate-content.ts";
+import { inlineLabHtml } from "../lib/labs.ts";
 import { mixedScopeChapterIds, type TrackDef } from "../content/tracks.ts";
 import type {
   ChapterData,
@@ -895,6 +897,59 @@ if (
     `  ✗ mixedScopeChapterIds 어긋남: saa1=[${saa1Scope}] saa2=[${saa2Scope}] dva1=[${dva1Scope}] dva2=[${dva2Scope}] fnd1=[${fnd1Scope}] fnd2=[${fnd2Scope}]`
   );
 }
+
+// ── 실습 (validateLabs) ─────────────────────────────────────────────────────
+const LAB = { id: "lab-a", trackId: "saa-c03" };
+const LAB_FILES: Record<string, string> = {
+  "index.html":
+    '<link rel="stylesheet" href="s.css"><link rel="icon" href="data:,">' +
+    '<a href="https://docs.aws.amazon.com/">d</a><script src="a.js"></script>',
+  "s.css": "a{marker-end:url(#ah)}",
+  "a.js": "localStorage.setItem('lab.v1', '$&'); const t = `<a href=\"x\">`;",
+};
+
+/** 파일 일부를 바꿔 끼운 실습 하나를 검사한다. null = 파일 삭제. */
+function labCodes(files: Record<string, string | null> = {}, defs = [LAB]): Set<string> {
+  const all: Record<string, string | null> = { ...LAB_FILES, ...files };
+  return codes(
+    validateLabs(defs, [{ id: "saa-c03" }], (_id, file) => {
+      const body = all[file];
+      if (body == null) throw new Error(`없는 파일 ${file}`);
+      return body;
+    }),
+  );
+}
+
+function expectLab(label: string, found: Set<string>, code: string | null) {
+  const ok = code === null ? found.size === 0 : found.has(code);
+  if (ok) console.log(`  ✓ ${label}`);
+  else {
+    failures++;
+    console.error(`  ✗ ${label}: 기대 ${code ?? "통과"}, 실제 [${[...found].join(", ")}]`);
+  }
+}
+
+console.log("\n── 실습 ──");
+expectLab("정상 실습 → 통과", labCodes(), null);
+// 함수형 replacer — 코드 속 `$&` 가 치환되지 않고 그대로 실려야 한다
+expectLab(
+  "인라인이 $& 를 보존",
+  inlineLabHtml(LAB_FILES["index.html"], (n) => LAB_FILES[n]).includes("'$&'") ? new Set() : new Set(["MANGLED"]),
+  null,
+);
+expectLab("id 형식", labCodes({}, [{ ...LAB, id: "Lab_A" }]), "LAB_ID_INVALID");
+expectLab("id 중복", labCodes({}, [LAB, LAB]), "LAB_ID_DUPLICATE");
+expectLab("없는 트랙", labCodes({}, [{ ...LAB, trackId: "nope" }]), "LAB_TRACK_UNKNOWN");
+expectLab("없는 파일", labCodes({ "a.js": null }), "LAB_LOAD");
+expectLab("JS 속 </script", labCodes({ "a.js": "x='</SCRIPT>'" }), "LAB_LOAD");
+expectLab("CSS 속 </style", labCodes({ "s.css": "/* </style> */" }), "LAB_LOAD");
+expectLab("상대 이미지 참조", labCodes({ "index.html": '<img src="a.png">' }), "LAB_LOAD");
+expectLab("외부 스크립트", labCodes({ "index.html": '<script src="https://x.example/a.js"></script>' }), "LAB_LOAD");
+expectLab("외부 스타일", labCodes({ "index.html": '<link rel="stylesheet" href="https://x.example/a.css">' }), "LAB_LOAD");
+expectLab("CSS 외부 url()", labCodes({ "s.css": "a{background:url(https://x.example/a.png)}" }), "LAB_LOAD");
+expectLab("DVA 저장 키", labCodes({ "a.js": "localStorage.getItem('dva.progress.v1')" }), "LAB_STORAGE_FORBIDDEN");
+expectLab("localStorage.clear", labCodes({ "a.js": "localStorage.clear()" }), "LAB_STORAGE_FORBIDDEN");
+expectLab("테마 키", labCodes({ "a.js": "localStorage.setItem('theme','dark')" }), "LAB_STORAGE_FORBIDDEN");
 
 console.log("");
 if (failures === 0) {

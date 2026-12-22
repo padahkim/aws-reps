@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import type { ChapterData, GlossaryTerm, SectionMeta } from "../content/schema.ts";
 // 저장 키 규칙의 정본을 그대로 쓴다 — 여기서 규칙을 베끼면 게이트가 실물과 어긋난다.
 import { SELF_QUIZ_PREFIX, stableQuestionId } from "../lib/progress/keys.ts";
+import { inlineLabHtml } from "../lib/labs.ts";
 
 export interface Problem {
   chapterId: string;   // 위반이 속한 챕터 id (id 유일성 위반 등 전역 검사는 대표 id)
@@ -990,6 +991,43 @@ export function validateTracks(
   return problems;
 }
 
+/** DVA·앱 저장값을 건드리는 코드 — 실습은 같은 origin 의 localStorage 를 쓰므로 막는다. */
+const LAB_FORBIDDEN_STORAGE =
+  /["'`](?:dva|aws-reps)\.|localStorage\s*\.\s*clear\b|(?:get|set|remove)Item\(\s*["'`]theme["'`]/;
+
+/**
+ * 실습 정의(content/labs.ts) 검사. `read` 는 `content/labs/<id>/<파일>` 을 읽고 없으면 던진다
+ * (픽스처가 메모리 파일을 넣을 수 있게 주입받는다).
+ */
+export function validateLabs(
+  labs: readonly { id: string; trackId: string }[],
+  trackList: readonly { id: string }[],
+  read: (id: string, file: string) => string,
+): Problem[] {
+  const problems: Problem[] = [];
+  const add = (id: string, code: string, message: string) =>
+    problems.push({ chapterId: id, code, message: `content/labs(${id}): ${message}` });
+  const trackIds = new Set(trackList.map((t) => t.id));
+  const seen = new Set<string>();
+
+  for (const lab of labs) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(lab.id)) add(lab.id, "LAB_ID_INVALID", "id 는 케밥 케이스여야 한다");
+    if (seen.has(lab.id)) add(lab.id, "LAB_ID_DUPLICATE", "id 가 중복이다");
+    seen.add(lab.id);
+    if (!trackIds.has(lab.trackId)) add(lab.id, "LAB_TRACK_UNKNOWN", `트랙 "${lab.trackId}" 가 없다`);
+
+    try {
+      // 인라인 결과 = 원본 전부(HTML+CSS+JS)라 저장 키 검사도 여기 한 번이면 된다
+      const html = inlineLabHtml(read(lab.id, "index.html"), (name) => read(lab.id, name));
+      const hit = LAB_FORBIDDEN_STORAGE.exec(html);
+      if (hit) add(lab.id, "LAB_STORAGE_FORBIDDEN", `앱 저장값을 건드리는 코드: ${hit[0]}`);
+    } catch (err) {
+      add(lab.id, "LAB_LOAD", (err as Error).message);
+    }
+  }
+  return problems;
+}
+
 /** 이 파일이 직접 실행됐는지 (import 되었는지 아닌지) — ESM 판별. */
 function isMain(): boolean {
   return Boolean(process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href);
@@ -1013,6 +1051,9 @@ async function main(): Promise<void> {
   const { glossary } = await import("../content/glossary.ts");
   const { chapterIndex } = await import("../content/chapter-index.ts");
   const { tracks } = await import("../content/tracks.ts");
+  const { labs } = await import("../content/labs.ts");
+  const readLab = (id: string, file: string) =>
+    fs.readFileSync(fileURLToPath(new URL(`../content/labs/${id}/${file}`, import.meta.url)), "utf8");
   const chapters = registry.map((entry) => entry.data);
   const sources = collectChapterSources();
   const problems = [
@@ -1022,10 +1063,11 @@ async function main(): Promise<void> {
     ...validateChLinkRefs(sources, chapters),
     ...validateChapterIndex(chapters, chapterIndex),
     ...validateTracks(chapters, tracks),
+    ...validateLabs(labs, tracks, readLab),
   ];
 
   if (problems.length === 0) {
-    console.log(`✓ content 검사 통과 (챕터 ${chapters.length}개 · 용어 ${glossary.length}개)`);
+    console.log(`✓ content 검사 통과 (챕터 ${chapters.length}개 · 용어 ${glossary.length}개 · 실습 ${labs.length}개)`);
     return;
   }
 

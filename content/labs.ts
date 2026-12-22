@@ -1,0 +1,67 @@
+/**
+ * 실습 정의 — `/labs/<id>` 화면과 홈 목록의 단일 진실. 실물은 `content/labs/<id>/` 의
+ * 독립 HTML 이다 (규약 v3 챕터가 아니라서 챕터 수·진도·오답 노트에 섞이지 않는다).
+ *
+ * Node 스크립트(validate-content·gen-sw)가 직접 로드하므로 React·앱 모듈을 import 하지
+ * 않는 순수 TS 로 유지한다 (content/tracks.ts 와 같은 이유).
+ */
+import type { TrackId } from "./tracks.ts";
+
+export interface LabDef {
+  /** URL 조각이자 `content/labs/<id>/` 폴더 이름. */
+  id: string;
+  trackId: TrackId;
+  /** practice = 큰 화면용 실습, review = 휴대폰에서도 푸는 복습. */
+  kind: "practice" | "review";
+  title: string;
+  summary: string;
+}
+
+/** 홈에서 실습을 묶는 머리글. 섹션이 늘면 LabDef 로 옮긴다. */
+export const LAB_SECTION_TITLE = "섹션 13 · CloudFormation";
+
+/** 배열 순서 = 홈에 보이는 순서. */
+export const labs: LabDef[] = [
+  {
+    id: "saa-13-stack",
+    trackId: "saa-c03",
+    kind: "practice",
+    title: "함께 지워진 구매 내역",
+    summary: "템플릿 파일로 서버와 DB 묶음(스택)을 만들고, 지울 때 DB를 남기는 삭제 정책을 정해요.",
+  },
+  {
+    id: "saa-13-03-09",
+    trackId: "saa-c03",
+    kind: "practice",
+    title: "설계도 하나로 개발과 운영 만들기",
+    summary: "입력값(파라미터)·표(매핑)·조건으로 템플릿 하나를 환경마다 다르게 써요.",
+  },
+  {
+    id: "saa-13-07",
+    trackId: "saa-c03",
+    kind: "practice",
+    title: "실패하면 어디로 돌아갈까",
+    summary: "만들기나 업데이트가 실패할 때 되돌리기(롤백)가 무엇을 남기는지 비교해요.",
+  },
+  {
+    id: "saa-13-08",
+    trackId: "saa-c03",
+    kind: "practice",
+    title: "부품으로 나누기, 여러 곳에 펼치기",
+    summary: "템플릿을 나눠 쓰는 중첩 스택과 여러 계정·리전에 배포하는 StackSets를 구분해요.",
+  },
+  {
+    id: "saa-13-drift",
+    trackId: "saa-c03",
+    kind: "practice",
+    title: "템플릿과 달라진 서버",
+    summary: "콘솔에서 직접 바꾼 서버가 템플릿과 어긋난 것(드리프트)을 찾아 맞춰요.",
+  },
+  {
+    id: "saa-13-commute",
+    trackId: "saa-c03",
+    kind: "review",
+    title: "출퇴근 복습 3문제",
+    summary: "배포·여러 리전·삭제 상황 3문제를 떠올리며 CloudFormation을 되짚어요.",
+  },
+];
