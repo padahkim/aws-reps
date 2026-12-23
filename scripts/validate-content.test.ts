@@ -951,6 +951,37 @@ expectLab("DVA 저장 키", labCodes({ "a.js": "localStorage.getItem('dva.progre
 expectLab("localStorage.clear", labCodes({ "a.js": "localStorage.clear()" }), "LAB_STORAGE_FORBIDDEN");
 expectLab("테마 키", labCodes({ "a.js": "localStorage.setItem('theme','dark')" }), "LAB_STORAGE_FORBIDDEN");
 
+// ── 복습 (kind "review") — HTML 대신 문제 데이터를 본다 ─────────────────────
+const REVIEW_LAB = { id: "review-a", trackId: "saa-c03", kind: "review" as const };
+const reviewCase = (over: Record<string, unknown> = {}) => ({
+  answer: "a",
+  text: "[[말|k]] 를 {핵심} 적는다",
+  why: { b: "아니다" },
+  doc: "x.html",
+  ...over,
+});
+const reviewData = (over: Record<string, unknown> = {}, ids = ["q1"]) => ({
+  terms: { k: ["말", "뜻"] },
+  questions: ids.map((id) => ({ id, choices: { a: [], b: [] }, base: reviewCase(over), flip: reviewCase() })),
+});
+const reviewCodes = (data?: ReturnType<typeof reviewData>) =>
+  codes(
+    validateLabs([REVIEW_LAB], [{ id: "saa-c03" }], () => {
+      throw new Error("복습은 HTML 을 읽지 않는다");
+    }, data ? { "review-a": data } : {}),
+  );
+
+expectLab("정상 복습 → 통과 (HTML 안 읽음)", reviewCodes(reviewData()), null);
+expectLab("복습 데이터 없음", reviewCodes(), "REVIEW_DATA_MISSING");
+expectLab("문제 id 중복", reviewCodes(reviewData({}, ["q1", "q1"])), "REVIEW_ID_DUPLICATE");
+expectLab("선택지에 없는 정답", reviewCodes(reviewData({ answer: "z" })), "REVIEW_ANSWER_UNKNOWN");
+expectLab("why 누락", reviewCodes(reviewData({ why: {} })), "REVIEW_WHY_MISMATCH");
+expectLab("why 에 정답 포함", reviewCodes(reviewData({ why: { a: "x", b: "y" } })), "REVIEW_WHY_MISMATCH");
+expectLab("없는 용어 키", reviewCodes(reviewData({ text: "[[말|zz]] {핵심}" })), "REVIEW_TERM_UNKNOWN");
+expectLab("핵심 구절 없음", reviewCodes(reviewData({ text: "[[말|k]]" })), "REVIEW_KEY_PHRASE");
+expectLab("핵심 구절 둘", reviewCodes(reviewData({ text: "{a} {b}" })), "REVIEW_KEY_PHRASE");
+expectLab("doc 비어 있음", reviewCodes(reviewData({ doc: "" })), "REVIEW_DOC_MISSING");
+
 console.log("");
 if (failures === 0) {
   console.log("✓ 모든 픽스처 통과");

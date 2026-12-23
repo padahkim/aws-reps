@@ -995,14 +995,62 @@ export function validateTracks(
 const LAB_FORBIDDEN_STORAGE =
   /["'`](?:dva|aws-reps)\.|localStorage\s*\.\s*clear\b|(?:get|set|remove)Item\(\s*["'`]theme["'`]/;
 
+/** 복습(kind "review") 문제 데이터 — content/reviews/<id>.ts 의 모양 가운데 검사하는 부분. */
+export interface ReviewData {
+  terms: Record<string, unknown>;
+  questions: readonly {
+    id: string;
+    choices: Record<string, unknown>;
+    base: ReviewCaseData;
+    flip: ReviewCaseData;
+  }[];
+}
+interface ReviewCaseData {
+  answer: string;
+  text: string;
+  why: Record<string, string>;
+  doc: string;
+}
+
+/** 문제 데이터 검사 — 화면이 조용히 빈칸을 그리거나 용어 시트를 못 여는 결함을 빌드에서 잡는다. */
+export function validateReview(labId: string, data: ReviewData): Problem[] {
+  const problems: Problem[] = [];
+  const add = (code: string, message: string) =>
+    problems.push({ chapterId: labId, code, message: `content/reviews(${labId}): ${message}` });
+  const seen = new Set<string>();
+
+  for (const q of data.questions) {
+    if (seen.has(q.id)) add("REVIEW_ID_DUPLICATE", `문제 id "${q.id}" 가 중복이다`);
+    seen.add(q.id);
+    const choices = Object.keys(q.choices);
+    for (const cond of ["base", "flip"] as const) {
+      const c = q[cond];
+      const at = `${q.id}.${cond}`;
+      if (!choices.includes(c.answer)) add("REVIEW_ANSWER_UNKNOWN", `${at}: 정답 "${c.answer}" 가 선택지에 없다`);
+      const wrong = choices.filter((x) => x !== c.answer).sort().join();
+      if (Object.keys(c.why).sort().join() !== wrong) {
+        add("REVIEW_WHY_MISMATCH", `${at}: why 는 정답을 뺀 선택지와 정확히 같아야 한다`);
+      }
+      for (const [, , term] of c.text.matchAll(/\[\[(.+?)\|(.+?)\]\]/g)) {
+        if (!Object.hasOwn(data.terms, term)) add("REVIEW_TERM_UNKNOWN", `${at}: 용어 키 "${term}" 가 TERMS 에 없다`);
+      }
+      const keys = c.text.match(/\{[^{}]+\}/g)?.length ?? 0;
+      if (keys !== 1) add("REVIEW_KEY_PHRASE", `${at}: {핵심 구절} 이 정확히 하나여야 한다 (${keys}개)`);
+      if (!c.doc) add("REVIEW_DOC_MISSING", `${at}: doc 이 비어 있다`);
+    }
+  }
+  return problems;
+}
+
 /**
  * 실습 정의(content/labs.ts) 검사. `read` 는 `content/labs/<id>/<파일>` 을 읽고 없으면 던진다
  * (픽스처가 메모리 파일을 넣을 수 있게 주입받는다).
  */
 export function validateLabs(
-  labs: readonly { id: string; trackId: string }[],
+  labs: readonly { id: string; trackId: string; kind?: "practice" | "review" }[],
   trackList: readonly { id: string }[],
   read: (id: string, file: string) => string,
+  reviews: Record<string, ReviewData> = {},
 ): Problem[] {
   const problems: Problem[] = [];
   const add = (id: string, code: string, message: string) =>
@@ -1015,6 +1063,14 @@ export function validateLabs(
     if (seen.has(lab.id)) add(lab.id, "LAB_ID_DUPLICATE", "id 가 중복이다");
     seen.add(lab.id);
     if (!trackIds.has(lab.trackId)) add(lab.id, "LAB_TRACK_UNKNOWN", `트랙 "${lab.trackId}" 가 없다`);
+
+    // 복습은 독립 HTML 이 아니라 앱 화면이다 — 실물 대신 문제 데이터를 검사한다
+    if (lab.kind === "review") {
+      const data = reviews[lab.id];
+      if (data) problems.push(...validateReview(lab.id, data));
+      else add(lab.id, "REVIEW_DATA_MISSING", "content/reviews 에 문제 데이터가 없다");
+      continue;
+    }
 
     try {
       // 인라인 결과 = 원본 전부(HTML+CSS+JS)라 저장 키 검사도 여기 한 번이면 된다
@@ -1054,6 +1110,8 @@ async function main(): Promise<void> {
   const { labs } = await import("../content/labs.ts");
   const readLab = (id: string, file: string) =>
     fs.readFileSync(fileURLToPath(new URL(`../content/labs/${id}/${file}`, import.meta.url)), "utf8");
+  const commute = await import("../content/reviews/saa-13-commute.ts");
+  const reviews = { "saa-13-commute": { terms: commute.TERMS, questions: commute.QUESTIONS } };
   const chapters = registry.map((entry) => entry.data);
   const sources = collectChapterSources();
   const problems = [
@@ -1063,7 +1121,7 @@ async function main(): Promise<void> {
     ...validateChLinkRefs(sources, chapters),
     ...validateChapterIndex(chapters, chapterIndex),
     ...validateTracks(chapters, tracks),
-    ...validateLabs(labs, tracks, readLab),
+    ...validateLabs(labs, tracks, readLab, reviews),
   ];
 
   if (problems.length === 0) {

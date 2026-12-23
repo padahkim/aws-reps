@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { labs, loadLabHtml } from "@/lib/content";
+import { CommuteReview } from "./commute-review";
 import { LabFrame } from "./lab-frame";
 
 export const dynamicParams = false;
@@ -18,11 +19,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return lab ? { title: `${lab.title} — AWS 자격증 학습`, description: lab.summary } : {};
 }
 
-/** 실습 화면 — 앱바 아래 남은 영역 전체를 독립 HTML 실습이 쓴다. */
+/** 실습 화면은 앱바 아래 남은 영역 전체를 독립 HTML 실습이 쓰고, 복습은 앱 화면이다. */
 export default async function LabPage({ params }: Props) {
   const { lab: id } = await params;
   const lab = labs.find((l) => l.id === id);
   if (!lab) notFound();
+  if (lab.kind === "review") return <CommuteReview />;
   const review = labs.find((l) => l.kind === "review" && l.trackId === lab.trackId);
 
   return (

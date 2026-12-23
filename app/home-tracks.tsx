@@ -7,6 +7,7 @@ import { CompletionBadge } from "./completion-badge";
 import { HomeDashboard, type DashboardDomainLabel } from "./home-dashboard";
 import { HomeProgress } from "./home-progress";
 import { LabList, type TrackLabView } from "./lab-list";
+import { ReviewCard } from "./review-card";
 import { ReviewLink } from "./review-link";
 
 /** 마지막으로 선택한 트랙 저장 키 — 기기 로컬로 유지한다. */
@@ -178,6 +179,13 @@ export function HomeTracks({
           );
         })}
       </section>
+
+      {/* 휴대폰 복습의 입구 — 첫 화면에 들어오도록 트랙 카드 바로 아래 둔다 */}
+      {active.labs
+        .filter((l) => l.kind === "review")
+        .map((l) => (
+          <ReviewCard key={l.id} labId={l.id} />
+        ))}
 
       {/*
         진도 대시보드 (#235) — 챕터 목록 **위**에 둔다. 빈 트랙이어도 전역 복습 문항이 있으면
