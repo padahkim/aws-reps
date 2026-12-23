@@ -38,6 +38,10 @@ export { DEFAULT_TRACK_ID, resolveTrack, trackForChapter, tracks };
 export { estimateChapter } from "./reading-time";
 export type { ChapterEstimate } from "./reading-time";
 
+// 실습 — 정의(content/labs.ts)와 HTML 로더(서버 전용, node:fs)도 같은 통로로 본다.
+export { labs, LAB_SECTION_TITLE, type LabDef } from "@/content/labs";
+export { loadLabHtml } from "./labs";
+
 // 셀프 퀴즈 렌더 컴포넌트 (#98) — 앱은 content/ 를 직접 import 하지 않는다는 이 파일의
 // 원칙을 지키기 위한 통로 re-export ("use client" 경계는 원 모듈에 있어 그대로 보존된다).
 export { SelfQuiz } from "@/content/chapters/interactive";

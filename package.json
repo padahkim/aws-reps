@@ -9,7 +9,7 @@
     "source:gen": "node scripts/gen-source-routes.mjs",
     "validate": "node scripts/validate-content.ts",
     "validate:test": "node scripts/validate-content.test.ts",
-    "progress:test": "node lib/progress/records-core.test.ts && node lib/progress/review-core.test.ts && node lib/progress/completion-core.test.ts && node lib/progress/coverage-core.test.ts && node lib/progress/attempt.test.ts",
+    "progress:test": "node lib/progress/records-core.test.ts && node lib/progress/review-core.test.ts && node lib/progress/completion-core.test.ts && node lib/progress/coverage-core.test.ts && node lib/progress/attempt.test.ts && node lib/review/commute-core.test.ts",
     "sw:test": "node scripts/gen-sw.test.ts",
     "prebuild": "npm run validate && node scripts/gen-source-routes.mjs --build && node scripts/gen-sw.ts",
     "build": "next build",

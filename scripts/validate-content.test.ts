@@ -10,10 +10,12 @@ import {
   validateChapterIndex,
   validateChapters,
   validateGlossary,
+  validateLabs,
   validateTermRefs,
   validateTracks,
   type Problem,
 } from "./validate-content.ts";
+import { inlineLabHtml } from "../lib/labs.ts";
 import { mixedScopeChapterIds, type TrackDef } from "../content/tracks.ts";
 import type {
   ChapterData,
@@ -895,6 +897,90 @@ if (
     `  ✗ mixedScopeChapterIds 어긋남: saa1=[${saa1Scope}] saa2=[${saa2Scope}] dva1=[${dva1Scope}] dva2=[${dva2Scope}] fnd1=[${fnd1Scope}] fnd2=[${fnd2Scope}]`
   );
 }
+
+// ── 실습 (validateLabs) ─────────────────────────────────────────────────────
+const LAB = { id: "lab-a", trackId: "saa-c03" };
+const LAB_FILES: Record<string, string> = {
+  "index.html":
+    '<link rel="stylesheet" href="s.css"><link rel="icon" href="data:,">' +
+    '<a href="https://docs.aws.amazon.com/">d</a><script src="a.js"></script>',
+  "s.css": "a{marker-end:url(#ah)}",
+  "a.js": "localStorage.setItem('lab.v1', '$&'); const t = `<a href=\"x\">`;",
+};
+
+/** 파일 일부를 바꿔 끼운 실습 하나를 검사한다. null = 파일 삭제. */
+function labCodes(files: Record<string, string | null> = {}, defs = [LAB]): Set<string> {
+  const all: Record<string, string | null> = { ...LAB_FILES, ...files };
+  return codes(
+    validateLabs(defs, [{ id: "saa-c03" }], (_id, file) => {
+      const body = all[file];
+      if (body == null) throw new Error(`없는 파일 ${file}`);
+      return body;
+    }),
+  );
+}
+
+function expectLab(label: string, found: Set<string>, code: string | null) {
+  const ok = code === null ? found.size === 0 : found.has(code);
+  if (ok) console.log(`  ✓ ${label}`);
+  else {
+    failures++;
+    console.error(`  ✗ ${label}: 기대 ${code ?? "통과"}, 실제 [${[...found].join(", ")}]`);
+  }
+}
+
+console.log("\n── 실습 ──");
+expectLab("정상 실습 → 통과", labCodes(), null);
+// 함수형 replacer — 코드 속 `$&` 가 치환되지 않고 그대로 실려야 한다
+expectLab(
+  "인라인이 $& 를 보존",
+  inlineLabHtml(LAB_FILES["index.html"], (n) => LAB_FILES[n]).includes("'$&'") ? new Set() : new Set(["MANGLED"]),
+  null,
+);
+expectLab("id 형식", labCodes({}, [{ ...LAB, id: "Lab_A" }]), "LAB_ID_INVALID");
+expectLab("id 중복", labCodes({}, [LAB, LAB]), "LAB_ID_DUPLICATE");
+expectLab("없는 트랙", labCodes({}, [{ ...LAB, trackId: "nope" }]), "LAB_TRACK_UNKNOWN");
+expectLab("없는 파일", labCodes({ "a.js": null }), "LAB_LOAD");
+expectLab("JS 속 </script", labCodes({ "a.js": "x='</SCRIPT>'" }), "LAB_LOAD");
+expectLab("CSS 속 </style", labCodes({ "s.css": "/* </style> */" }), "LAB_LOAD");
+expectLab("상대 이미지 참조", labCodes({ "index.html": '<img src="a.png">' }), "LAB_LOAD");
+expectLab("외부 스크립트", labCodes({ "index.html": '<script src="https://x.example/a.js"></script>' }), "LAB_LOAD");
+expectLab("외부 스타일", labCodes({ "index.html": '<link rel="stylesheet" href="https://x.example/a.css">' }), "LAB_LOAD");
+expectLab("CSS 외부 url()", labCodes({ "s.css": "a{background:url(https://x.example/a.png)}" }), "LAB_LOAD");
+expectLab("DVA 저장 키", labCodes({ "a.js": "localStorage.getItem('dva.progress.v1')" }), "LAB_STORAGE_FORBIDDEN");
+expectLab("localStorage.clear", labCodes({ "a.js": "localStorage.clear()" }), "LAB_STORAGE_FORBIDDEN");
+expectLab("테마 키", labCodes({ "a.js": "localStorage.setItem('theme','dark')" }), "LAB_STORAGE_FORBIDDEN");
+
+// ── 복습 (kind "review") — HTML 대신 문제 데이터를 본다 ─────────────────────
+const REVIEW_LAB = { id: "review-a", trackId: "saa-c03", kind: "review" as const };
+const reviewCase = (over: Record<string, unknown> = {}) => ({
+  answer: "a",
+  text: "[[말|k]] 를 {핵심} 적는다",
+  why: { b: "아니다" },
+  doc: "x.html",
+  ...over,
+});
+const reviewData = (over: Record<string, unknown> = {}, ids = ["q1"]) => ({
+  terms: { k: ["말", "뜻"] },
+  questions: ids.map((id) => ({ id, choices: { a: [], b: [] }, base: reviewCase(over), flip: reviewCase() })),
+});
+const reviewCodes = (data?: ReturnType<typeof reviewData>) =>
+  codes(
+    validateLabs([REVIEW_LAB], [{ id: "saa-c03" }], () => {
+      throw new Error("복습은 HTML 을 읽지 않는다");
+    }, data ? { "review-a": data } : {}),
+  );
+
+expectLab("정상 복습 → 통과 (HTML 안 읽음)", reviewCodes(reviewData()), null);
+expectLab("복습 데이터 없음", reviewCodes(), "REVIEW_DATA_MISSING");
+expectLab("문제 id 중복", reviewCodes(reviewData({}, ["q1", "q1"])), "REVIEW_ID_DUPLICATE");
+expectLab("선택지에 없는 정답", reviewCodes(reviewData({ answer: "z" })), "REVIEW_ANSWER_UNKNOWN");
+expectLab("why 누락", reviewCodes(reviewData({ why: {} })), "REVIEW_WHY_MISMATCH");
+expectLab("why 에 정답 포함", reviewCodes(reviewData({ why: { a: "x", b: "y" } })), "REVIEW_WHY_MISMATCH");
+expectLab("없는 용어 키", reviewCodes(reviewData({ text: "[[말|zz]] {핵심}" })), "REVIEW_TERM_UNKNOWN");
+expectLab("핵심 구절 없음", reviewCodes(reviewData({ text: "[[말|k]]" })), "REVIEW_KEY_PHRASE");
+expectLab("핵심 구절 둘", reviewCodes(reviewData({ text: "{a} {b}" })), "REVIEW_KEY_PHRASE");
+expectLab("doc 비어 있음", reviewCodes(reviewData({ doc: "" })), "REVIEW_DOC_MISSING");
 
 console.log("");
 if (failures === 0) {

@@ -57,7 +57,7 @@ export const tracks: TrackDef[] = [
     },
     chapterIds: [],
     emptyMessage:
-      "SAA-C03 전용 챕터를 준비하고 있습니다. AWS가 처음이라면 먼저 'AWS 기초' 트랙으로 기본기를 다져 보세요.",
+      "다른 섹션은 준비 중입니다. AWS가 처음이라면 먼저 'AWS 기초' 트랙으로 기본기를 다져 보세요.",
   },
   {
     id: "dva-c03",
