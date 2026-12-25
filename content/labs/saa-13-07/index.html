@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>13-07 실패하면 어디로 돌아갈까 · aws-reps SAA</title>
+<style>
+/* ══ 공통: poc/saa-03/styles.css(v3)에서 필요한 규칙만 옮김 ══ */
+@property --u{syntax:'<length>';inherits:true;initial-value:1px}
+:root{
+  --canvas:#f7f6f1;--surface:#fff;--sunken:#f4f3ed;--line:#e6e4dc;--line-strong:#d6d3c8;--dot:#dcd9cd;
+  --ink:#1b1f2a;--ink-2:#4b5262;--ink-3:#6b7280;--ok:#15803d;--ok-soft:#eef8f1;--warn:#9a4a07;--warn-soft:#fdf5e6;--amber:#c2770c;
+  --cobalt:#2f56d9;--cobalt-ink:#2343b3;--cobalt-line:#cbd6fa;--cobalt-soft:#f1f4fe;
+  --tpl:#6b46c1;--tpl-ink:#5733a6;--tpl-line:#d8cbf5;--tpl-soft:#f6f2fe;
+  --stk:#0e7f96;--stk-ink:#0b6478;--stk-line:#6bbccb;--stk-soft:#eef9fb;
+  --res:#1f7a58;--res-ink:#1a6348;--res-line:#bfe0d0;--res-soft:#eff8f3;
+  --shadow-1:0 1px 2px rgba(15,23,42,.04),0 6px 20px rgba(15,23,42,.05);--shadow-2:0 1px 2px rgba(15,23,42,.05),0 14px 36px rgba(15,23,42,.09);
+  --sans:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",-apple-system,sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,"Apple SD Gothic Neo",monospace;--ease:cubic-bezier(.2,.7,.2,1)}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--canvas);color:var(--ink);font-family:var(--sans);letter-spacing:-.015em;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;padding:0;cursor:pointer}
+h1,h2,p{margin:0}[hidden]{display:none!important}
+code{font-family:var(--mono);font-size:.92em;letter-spacing:-.03em}
+:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+.shell{height:100vh;height:100dvh;min-width:1180px;display:flex;flex-direction:column}
+.hdr{flex:0 0 52px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 18px;background:var(--surface);border-bottom:1px solid var(--line);z-index:5}
+.main{flex:1 1 0;min-height:0;display:grid;grid-template-columns:clamp(350px,31vw,410px) minmax(0,1fr)}
+.status{flex:0 0 42px;display:flex;align-items:center;gap:12px;padding:0 18px;background:var(--surface);border-top:1px solid var(--line);font-size:13px;color:var(--ink-2)}
+.hl{display:flex;align-items:center;gap:11px;min-width:0}
+.track{padding:3px 9px;border-radius:6px;background:var(--sunken);font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.hl h1{font-size:15.5px;font-weight:700;letter-spacing:-.025em;white-space:nowrap}
+.hr{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.clock{display:flex;align-items:center;gap:6px;margin-right:8px;font-size:13px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock svg{color:var(--ink-3)}
+.hbtn{height:32px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hbtn:hover{background:var(--sunken);color:var(--ink)}
+.cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--cobalt-soft);color:var(--cobalt-ink);font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.pager{display:flex;align-items:center;gap:2px}
+.pg{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2)}
+.pg:hover{background:var(--cobalt-soft);color:var(--cobalt-ink)}
+.pg[aria-disabled=true]{color:#c9c8c1;cursor:default;background:none}
+.pg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.where{width:236px;margin:0 8px;display:grid;gap:7px}
+.where-t{display:flex;align-items:center;height:16px;font-size:13px;line-height:16px;white-space:nowrap}
+.where-t b{font-weight:700;color:var(--cobalt-ink);margin-right:7px}.where-t span{font-weight:600}
+.dots{margin-left:auto;display:flex}
+.dots button{width:14px;height:16px;display:grid;place-items:center}
+.dots button::before{content:"";width:5px;height:5px;border-radius:5px;background:#cfcdc4;transition:width .18s var(--ease),background-color .18s}
+.dots button.done::before{background:#9db1ef}
+.dots button[aria-current]{width:21px}.dots button[aria-current]::before{width:14px;background:var(--cobalt)}
+.bars{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.bars i{height:3px;border-radius:3px;background:#e4e2d9}.bars i.partial{background:#c5d0f6}.bars i.done{background:#8fa6ee}.bars i.cur{background:var(--cobalt)}
+.side{min-height:0;padding:16px 0 16px 18px;display:flex;flex-direction:column}
+.card{min-height:0;max-height:100%;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-1)}
+.body{min-height:0;overflow:auto;padding:20px 20px 4px;display:flex;flex-direction:column;gap:14px}
+.context{font-size:12.5px;line-height:1.5;color:var(--ink-3);font-weight:500}.context:empty{display:none}
+#live{display:flex;flex-direction:column;gap:14px}
+.body h2{font-size:20px;line-height:1.35;font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+.coach{padding:13px 15px;border-radius:10px;background:var(--cobalt-soft);font-size:14px;line-height:1.62;color:#2d3445}
+.coach b{font-weight:700;color:var(--ink)}.coach.sunk{background:var(--sunken)}.coach.tpl{background:var(--tpl-soft)}.coach.res{background:var(--res-soft)}.coach.warn{background:var(--warn-soft)}
+.mine{margin:0;padding:11px 14px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);font-size:14px;line-height:1.6;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;max-height:14vh;min-height:64px;overflow:auto;scrollbar-width:thin}
+.mine b{display:block;margin-bottom:4px;font-size:12px;font-weight:700;color:var(--ink-3)}.mine.mine-none{color:var(--ink-3)}
+.quote{margin:0;padding:11px 14px;border-left:3px solid var(--cobalt-line);font-size:14px;line-height:1.6;font-weight:600}
+.fb{padding:10px 13px;border-radius:10px;font-size:13.5px;line-height:1.5;font-weight:600}
+.fb.ok{background:var(--ok-soft);color:var(--ok)}.fb.no{background:var(--warn-soft);color:var(--warn)}
+.foot{padding:14px 20px 18px;display:flex;flex-direction:column;gap:6px}
+.cta{height:46px;flex:none;border-radius:10px;background:var(--cobalt);color:#fff;font-size:15px;font-weight:700;box-shadow:0 1px 2px rgba(35,67,179,.25)}
+.cta:hover{background:var(--cobalt-ink)}.cta:disabled{background:#eceae3;color:var(--ink-3);box-shadow:none;cursor:default}
+.sub{height:32px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-2)}.sub:hover{background:var(--sunken);color:var(--ink)}
+.board{min-width:0;min-height:0;margin:16px 18px 16px 16px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-radius:16px;border:1px solid var(--line);background:#fbfaf7 radial-gradient(var(--dot) 1px,transparent 1.2px) 0 0/22px 22px;overflow:hidden}
+.meta{display:flex;align-items:center;gap:8px;padding:11px 14px 0 16px;font-size:12px;font-weight:600;color:var(--ink-3);white-space:nowrap}
+.meta b{color:var(--ink-2);font-weight:700;margin-right:4px}
+.meta .t{padding:2px 8px;border-radius:5px;background:var(--surface);border:1px solid var(--line)}
+.tools{margin-left:auto;display:flex;gap:6px}
+.tools button{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:5px}
+.tools button:hover:not(:disabled){border-color:#b9b6aa;color:var(--ink)}
+.tools button:disabled{opacity:.45;cursor:default}
+.tools svg{width:14px;height:14px}
+.canvas{container-type:size;display:grid;place-items:center;min-height:0;margin:8px 14px 10px}
+.dg{--u:min(calc(100cqw / 960),calc(100cqh / 500),1.4px);position:relative;width:calc(960*var(--u));height:calc(500*var(--u))}
+.dg svg.lay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.n{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u))}
+.f12{font-size:max(12px,calc(12.5*var(--u)))}.f13{font-size:max(12px,calc(13.5*var(--u)))}.f15{font-size:max(13px,calc(15.5*var(--u)))}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:calc(14*var(--u));box-shadow:var(--shadow-1)}
+.mono{font-family:var(--mono);letter-spacing:-.05em}
+.dock{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,640px);align-items:end;gap:20px;padding:0 14px 14px 18px}
+.key{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--ink-3);padding-bottom:4px;white-space:nowrap}
+.key div{display:flex;align-items:center;gap:8px}.key svg{width:22px;height:14px;flex:none}
+.log{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-1);padding:9px 6px 6px;font-size:12.5px;min-width:0}
+.lh{display:flex;align-items:baseline;gap:8px;padding:0 10px 5px}.lh b{font-weight:700}.lh span{color:var(--ink-3)}.lh .r{margin-left:auto}
+.rows{height:81px;overflow:auto;scrollbar-width:thin}
+.row{display:grid;grid-template-columns:62px 104px minmax(0,1fr) auto;gap:8px;align-items:center;height:27px;padding:0 10px;border-radius:7px;white-space:nowrap;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.row.now{background:#f6f7fb;color:var(--ink)}.row>span:nth-child(3){overflow:hidden;text-overflow:ellipsis}
+.row em{font-style:normal;font-weight:600;color:var(--stk-ink)}.row em.no{color:var(--warn)}
+.chip{padding:3px 9px;border-radius:6px;font-size:12px;font-weight:700;background:var(--cobalt-soft);color:var(--cobalt-ink);white-space:nowrap}.chip.done{background:var(--ok-soft);color:var(--ok)}
+.status p{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status .skip{font-weight:700;color:var(--warn);margin-right:8px}
+.keys{margin-left:auto;display:flex;gap:14px;font-size:12px;color:var(--ink-3);white-space:nowrap}.keys span{display:flex;align-items:center;gap:4px}
+kbd{min-width:18px;height:18px;padding:0 4px;border:1px solid var(--line-strong);border-radius:4px;background:var(--canvas);font:600 11px/16px var(--sans);color:var(--ink-2);text-align:center}
+.drawer{position:fixed;top:52px;bottom:42px;right:0;width:360px;z-index:20;background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow-2);display:flex;flex-direction:column}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px}.dh b{font-size:16px}
+.x{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2)}.x:hover{background:var(--sunken)}
+.dsub{padding:0 18px 10px;font-size:13px;color:var(--ink-3)}
+#drawerBody{overflow:auto;padding:0 18px 18px;display:grid;gap:10px;align-content:start}
+.cn1{padding:11px 13px;border:1px solid var(--line);border-radius:10px}.cn1 b{display:block;font-size:14px}.cn1 p{margin:3px 0 0;font-size:13px;line-height:1.55;color:var(--ink-2)}
+.cn1 p b{display:inline;font-size:inherit}.cn1 h3{margin:0;font-size:12.5px;color:var(--ink-3)}
+.paper{filter:drop-shadow(0 1px 1px rgba(15,23,42,.05)) drop-shadow(0 5px 12px rgba(15,23,42,.06))}
+.paper>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.paper .hd{position:absolute;left:calc(16*var(--u));top:calc(12*var(--u));white-space:nowrap}
+.paper .hd b{display:block;color:var(--tpl-ink);line-height:1.25}.paper .hd small{display:flex;align-items:center;gap:6px;color:var(--ink-2);margin-top:calc(3*var(--u))}
+.ver{display:inline-block;padding:0 .45em;border-radius:4px;font-weight:700;font-family:var(--sans);letter-spacing:0;line-height:1.5;color:var(--tpl-ink);background:#ece4fc}.ver.v2{color:#fff;background:var(--tpl)}
+.yaml{position:absolute;left:0;right:0;top:calc(58*var(--u));font-family:var(--mono);letter-spacing:-.06em;font-size:max(11.5px,calc(12.5*var(--u)));color:#3d4354}
+.yl{height:calc(22*var(--u));display:flex;align-items:center;padding-left:calc((14 + var(--d)*9)*var(--u));white-space:pre}
+.yl b{color:var(--ink)}.yl i{font-style:normal;color:var(--tpl-ink)}.yl.gap{height:calc(8*var(--u))}
+.yl.hot.chg{background:#ece4fc;box-shadow:inset 3px 0 0 var(--tpl)}
+.paper .ft{position:absolute;left:calc(16*var(--u));right:calc(12*var(--u));bottom:calc(12*var(--u));padding-top:calc(9*var(--u));border-top:1px solid var(--line);color:var(--ink-2);font-weight:500;white-space:nowrap}
+.stack{border:1.5px dashed var(--stk-line);border-radius:calc(18*var(--u));background:rgba(228,246,249,.62)}
+.stack .hd{position:absolute;left:calc(16*var(--u));right:calc(14*var(--u));top:calc(10*var(--u));display:flex;align-items:center;gap:calc(9*var(--u));white-space:nowrap}
+.stack .hd svg{flex:none;width:calc(28*var(--u));height:calc(28*var(--u))}
+.stack .hd b{display:block;color:var(--stk-ink);line-height:1.25}.stack .hd small{display:flex;align-items:center;gap:5px;color:var(--ink-2);font-weight:500}
+.sst{padding:.25em .6em;border-radius:6px;font-family:var(--mono);font-weight:600;letter-spacing:-.05em;background:var(--stk);color:#fff;margin-left:auto}
+@media (max-width:1360px){.hbtn{padding:0 8px}}
+@media (max-height:760px){.side{padding-block:12px}.board{margin-block:12px}.body{padding-top:18px;gap:11px}#live{gap:11px}.foot{padding:12px 20px 14px}.dock{padding-bottom:11px}.rows{height:54px}}
+
+/* ══ 13-07 전용 ══ */
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(3*var(--u));width:100%;height:100%;background:#fff;border:1.5px solid var(--stk);color:var(--stk-ink);border-radius:calc(11*var(--u));font-weight:700;line-height:1.3;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.act.go:not(:disabled){background:var(--stk);color:#fff;animation:call 1.7s ease-in-out infinite}
+.act:disabled{cursor:default;border-color:var(--line-strong);color:var(--ink-3);background:rgba(255,255,255,.75);box-shadow:none}
+@keyframes call{50%{box-shadow:0 0 0 calc(6*var(--u)) rgba(14,127,150,.18)}}
+.val{display:inline-block;padding:0 .35em;border-radius:5px;border:1px solid var(--tpl-line);background:#fff;font-weight:700;color:var(--tpl-ink);line-height:1.4}
+.opt{padding:calc(10*var(--u)) calc(9*var(--u));display:flex;flex-direction:column;gap:calc(6*var(--u))}
+.opt>b{display:flex;justify-content:space-between;padding:0 calc(4*var(--u))}
+.opt button{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:calc(8*var(--u));padding:0 calc(9*var(--u));border:1.5px solid var(--line);border-radius:calc(9*var(--u));text-align:left;line-height:1.35;font-weight:600;color:var(--ink-2);background:#fff}
+.opt button svg{width:calc(24*var(--u));height:calc(24*var(--u));flex:none}
+.opt button small{display:block;font-size:inherit;font-weight:500;color:var(--ink-3)}
+.opt button[aria-checked=true]{border-color:var(--cobalt);background:var(--cobalt-soft);color:var(--cobalt-ink)}
+.opt button:hover:not(:disabled):not([aria-checked=true]){border-color:#aebdf2}
+.opt button:disabled{cursor:default}.opt button:disabled:not([aria-checked=true]){opacity:.5}
+.opt.lock button[aria-checked=true]{border-color:var(--line-strong);background:var(--sunken);color:var(--ink)}
+.opt p{line-height:1.35;color:var(--ink-3);font-weight:500;text-align:center;white-space:nowrap}
+.sst.bad{background:var(--amber)}.sst.off{background:#8a8f9a}
+.stack.void{background:rgba(255,255,255,.4);border-color:var(--line-strong)}
+.lb{position:absolute;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.45;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u))}
+.lb b{color:var(--res-ink)}.lb .st{display:block;font-weight:600;color:var(--ok)}.lb .st.bad{color:var(--warn)}.lb .st.off{color:var(--ink-3)}.lb.off b{color:var(--ink-3)}
+.why{position:absolute;transform:translateX(-50%);left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));padding:.3em .75em;border:1.2px solid var(--amber);border-radius:8px;background:var(--warn-soft);color:var(--warn);font-weight:700;white-space:nowrap}
+.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--ink-3);font-weight:500;line-height:1.6}
+.snap{background:var(--surface);border:1px solid var(--line);border-radius:calc(13*var(--u))}
+.snap.on{border-color:var(--cobalt);box-shadow:0 0 0 1px var(--cobalt)}
+.snap.guess{border:1.5px dashed var(--cobalt);background:var(--cobalt-soft)}
+.snap.wait{background:rgba(255,255,255,.45)}
+.snap.look{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.snap .sh{position:absolute;left:calc(13*var(--u));right:calc(10*var(--u));top:calc(8*var(--u));display:flex;justify-content:space-between;white-space:nowrap}
+.snap .sh span{color:var(--ink-3);font-weight:500}.snap .sh .no{color:var(--warn);font-weight:700}.snap .sh .ok{color:var(--ok);font-weight:700}
+.snap .it{position:absolute;top:calc(46*var(--u));line-height:1.4;white-space:nowrap}
+.snap .it b{display:block}.snap .it span{color:var(--ink-3);font-weight:500}.snap .it .no{color:var(--warn)}
+.snap .none{position:absolute;inset:calc(26*var(--u)) 0 0;display:grid;place-items:center;color:var(--ink-3);font-weight:500}
+.gs{position:absolute;top:calc(31*var(--u));height:calc(72*var(--u));width:calc(141*var(--u));border-radius:calc(9*var(--u));border:1.5px solid #aebdf2;background:#fff;text-align:left;line-height:1.35;white-space:nowrap;padding-left:calc(66*var(--u))}
+.gs.blank{padding-left:calc(20*var(--u))}
+.gs:hover{border-color:var(--cobalt)}.gs b{display:block}.gs span{color:var(--cobalt-ink);font-weight:700}
+.cmp{background:var(--surface);border:1px solid var(--line);border-radius:calc(13*var(--u))}
+.cmp.base{border-color:var(--stk-line);background:var(--stk-soft)}
+.cmp.hid{border-style:dashed;background:rgba(255,255,255,.5);display:grid;place-content:center;text-align:center;color:var(--ink-3);line-height:1.6;font-weight:500}
+.cmp .cap{position:absolute;left:0;right:0;bottom:calc(11*var(--u));text-align:center;line-height:1.5;white-space:nowrap}
+.cmp .cap b{display:block}.cmp .cap code{font-size:max(11.5px,calc(12*var(--u)));color:var(--ink-3);letter-spacing:-.07em}
+.ch0{display:grid;place-content:center;text-align:center;line-height:1.35;color:var(--ink-2);font-weight:700;white-space:nowrap}.ch0 small{font-size:inherit;font-weight:500;color:var(--ink-3)}
+.rh{display:grid;place-content:center start;line-height:1.45;font-weight:700;white-space:nowrap}.rh small{font-size:inherit;color:var(--ink-3);font-weight:500}
+.fb.ok{display:flex;align-items:center;gap:8px}.fb.ok svg,.goals svg{width:18px;height:18px;flex:none}
+.goals{display:grid;gap:7px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.goals .now{padding-bottom:9px;margin-bottom:2px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5;font-weight:500;color:var(--ink)}
+.goals .now>b:first-child{display:block;font-size:12.5px;color:var(--cobalt-ink)}
+.goals>b{font-size:12.5px;color:var(--ink-3)}.goals div{display:flex;align-items:center;gap:8px}.goals .ok{color:var(--ok)}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:11px;background:var(--sunken)}
+.tabs button{height:32px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--cobalt-ink);font-weight:700;box-shadow:0 1px 3px rgba(15,23,42,.12)}.tabs button:disabled{cursor:default;opacity:.5}.tabs svg{width:14px;height:14px}
+.fld{display:grid;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink-3)}
+.say{width:100%;height:76px;flex:none;resize:none;padding:11px 13px;border:1px solid var(--line-strong);border-radius:10px;font:inherit;font-size:14px;line-height:1.55;color:var(--ink);background:#fff}
+.say:focus{outline:2px solid var(--cobalt);outline-offset:1px}
+.mark{display:grid;gap:5px}
+.mark button{display:grid;grid-template-columns:20px 1fr;gap:9px;align-items:center;text-align:left;padding:6px 12px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;line-height:1.45;color:var(--ink-2)}
+.mark button:hover{border-color:var(--line-strong)}
+.mark i{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line-strong);display:grid;place-items:center}
+.mark [aria-pressed=true]{border-color:#a9d8b8;background:var(--ok-soft)}.mark [aria-pressed=true] i{background:var(--ok);border-color:var(--ok)}
+.mark svg{width:11px;height:11px;opacity:0}.mark [aria-pressed=true] svg{opacity:1}
+.tools button[aria-pressed=true]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.board.free{border-color:var(--cobalt);box-shadow:0 0 0 1px var(--cobalt)}
+@media (max-height:760px){.goals{gap:5px;padding:9px 14px}.goals .now{padding-bottom:7px}.coach{padding:10px 13px;line-height:1.55}.quote{padding-block:6px}.say-open .coach{padding:8px 13px;line-height:1.5}.say-open .mine{padding-block:7px;min-height:52px;max-height:11vh}.say-open .mark button{padding-block:4px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="hdr">
+    <div class="hl"><span class="track">aws-reps · SAA</span><h1>13-07 실패하면 어디로 돌아갈까</h1></div>
+    <nav class="pager" id="pager" aria-label="수업 이동">
+      <button type="button" class="pg" data-go="pc"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.5 3 8l4.5 4.5M13 3.5 8.5 8l4.5 4.5"/></svg></button>
+      <button type="button" class="pg" data-go="ps"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+      <div class="where"><div class="where-t"><b id="wN"></b><span id="wT"></span><div class="dots" id="dots"></div></div><div class="bars" id="bars" role="img"></div></div>
+      <button type="button" class="pg" data-go="ns"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+      <button type="button" class="pg" data-go="nc"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button>
+    </nav>
+    <div class="hr">
+      <span class="clock" title="수업 속 가상 시각"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.700V8l2.200 1.400"/></svg><span id="clock"></span></span>
+      <button type="button" class="hbtn" id="btnNote" aria-haspopup="dialog" aria-keyshortcuts="N">개념 노트 <span class="cnt" id="cnt">0</span></button>
+      <button type="button" class="hbtn" id="btnRestart">처음부터</button>
+    </div>
+  </header>
+  <main class="main">
+    <section class="side" aria-label="설명과 조작"><div class="card"><div class="body" id="body"><p class="context" id="ctx"></p><div id="live" aria-live="polite"><h2 id="ttl"></h2><div id="txt" style="display:contents"></div></div></div><div class="foot" id="foot"></div></div></section>
+    <section class="board" aria-label="화이트보드">
+      <div class="meta"><b>WHITEBOARD · AWS CloudFormation</b><span class="t">교육용 모형</span><span class="t">시각은 가상 값</span>
+        <div class="tools"><button type="button" id="btnFree" data-fk="free" aria-pressed="false" aria-keyshortcuts="F">자유 실험</button><button type="button" id="undo" data-fk="undo" aria-keyshortcuts="Z"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3 2.500 6.500 6 10M3 6.500h6.500a3.500 3.500 0 0 1 0 7H7"/></svg>직전으로</button><button type="button" id="redo" data-fk="redo">이 단계 다시</button></div></div>
+      <div class="canvas"><div class="dg" id="dg"></div></div>
+      <div class="dock">
+        <div class="key" aria-label="그림 읽는 법">
+          <div><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M5 1h8l4 4v8H5z" fill="#fff" stroke="#6b46c1" stroke-width="1.250" stroke-linejoin="round"/></svg>템플릿 (점선은 예정)</div>
+          <div><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1" y="1.500" width="20" height="11" rx="3" fill="#eef9fb" stroke="#0e7f96" stroke-width="1.250" stroke-dasharray="3 2"/></svg>스택 · 관리 묶음</div>
+          <div><svg viewBox="0 0 22 14" aria-hidden="true"><path d="m11 1 7 3v6l-7 3-7-3V4z" fill="#d8f0e4" stroke="#1f7a58" stroke-width="1.250" stroke-linejoin="round"/></svg>실제 리소스</div>
+        </div>
+        <div class="log"><div class="lh"><b>무슨 일이 있었나</b><span id="logN"></span><span class="r">결과</span></div><div class="rows" id="rows"></div></div>
+      </div>
+    </section>
+  </main>
+  <footer class="status"><span class="chip" id="chip"></span><p id="hint"></p>
+    <div class="keys"><span><kbd>←</kbd><kbd>→</kbd>단계</span><span><kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd>챕터</span><span id="kS" hidden><kbd>S</kbd>건너뛰기</span><span><kbd>Z</kbd>직전으로</span><span><kbd>F</kbd>자유 실험</span><span><kbd>N</kbd>개념 노트</span></div></footer>
+  <aside id="drawer" class="drawer" role="dialog" aria-label="개념 노트" hidden>
+    <div class="dh"><b>개념 노트</b><button type="button" id="drawerClose" class="x" aria-label="닫기"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.750" stroke-linecap="round" aria-hidden="true"><path d="m2.500 2.500 9 9m0-9-9 9"/></svg></button></div>
+    <p class="dsub">지금까지 배운 개념만 쌓여요.</p><div id="drawerBody"></div>
+  </aside>
+</div>
+<noscript><p style="padding:20px">이 수업은 JavaScript가 필요해요.</p></noscript>
+<script id="logic">
+/* 순수 로직: DOM을 쓰지 않는다. tests/ 에서 이 블록만 꺼내 실행한다. */
+const Logic = (() => {
+  const SIZE = { s: 't3.small', l: 't3.large' }, DBS = { s: 'db.t3.micro', l: 'db.t3.small' };
+  const cp = o => JSON.parse(JSON.stringify(o));
+
+  /* 상황표: kind(create·update) × opt(back·keep) × mo(before·fail·end·done·reverted) */
+  function world(kind, opt, mo) {
+    const c = kind === 'create', w = { kind, opt, mo };
+    if (mo === 'before') return c ? { ...w, st: null, ko: '아직 스택이 없어요', sv: null, db: null } : { ...w, st: 'CREATE_COMPLETE', ko: '정상 운영 중', ver: 1, sv: 's', db: 's' };
+    if (mo === 'done') return { ...w, st: '정상 완료', plain: 1, ko: '서버와 DB가 모두 준비됨', ver: c ? 1 : 2, sv: c ? 's' : 'l', db: c ? 's' : 'l' };
+    if (mo === 'reverted') return c ? { ...w, st: null, ko: '돌아갈 곳이 없어 스택까지 지움', sv: null, db: null }
+      : { ...w, st: '예전 모습', plain: 1, ko: '마지막 정상 상태로 돌아옴, v1', ver: 1, sv: 's', db: 's', back: 1 };
+    const keep = opt === 'keep', stop = c ? 'CREATE_FAILED' : 'UPDATE_FAILED';
+    const failed = { sv: c ? 's' : 'l', db: c ? null : 's', x: 1, bad: 1, ver: 0 };
+    if (mo === 'fail') return { ...w, ...failed, st: keep ? stop : c ? 'ROLLBACK_IN_PROGRESS' : 'UPDATE_ROLLBACK_IN_PROGRESS', ko: keep ? '실패한 곳에서 멈춤' : '실패해서 되돌리기 시작', want: c ? 's' : 'l' };
+    if (keep) return { ...w, ...failed, st: stop, ko: '실패한 곳에서 멈춤', want: c ? 's' : null };
+    return c ? { ...w, st: 'ROLLBACK_COMPLETE', ko: '비어 있음 · 지우기만 할 수 있음', off: 1, sv: null, db: null, gone: 1 }
+      : { ...w, st: 'UPDATE_ROLLBACK_COMPLETE', ko: '업데이트 전으로 돌아옴', ver: 1, sv: 's', db: 's', back: 1 };
+  }
+
+  /* 기록 */
+  const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const CFN = 'CloudFormation';
+  const add = (s, plus, who, what, res) => { s.clk += plus; s.log.push({ t: s.day + ' ' + hhmm(s.clk), who, what, res }); };
+  function fresh(kind, day, clk, opt = 'back') {
+    const s = { kind, opt, mo: 'before', room: false, day, clk, log: [], note: '', guess: { sv: null, db: null }, miss: '' };
+    if (kind === 'update') s.log.push({ t: '일 11:00', who: CFN, what: '빈 스택을 지우고 다시 만듦 · v1', res: '성공' });
+    return s;
+  }
+  /* 첫 실행은 항상 DB에서 실패 */
+  function run(s0) {
+    const s = cp(s0), c = s.kind === 'create'; s.mo = 'fail'; s.note = ''; s.room = false;
+    add(s, 2, CFN, c ? '서버 만들기' : '서버를 t3.large로 바꾸기', '성공');
+    add(s, 6, 'Amazon RDS', c ? 'DB 만들기 · 자리가 부족함' : 'DB를 db.t3.small로 바꾸기 · 자리가 부족함', '실패');
+    return s;
+  }
+  /* 실패 뒤: 모두 되돌리기는 롤백, 성공한 것 남기기는 멈춤(자리가 다시 생김) */
+  function settleFail(s0) {
+    const s = cp(s0), c = s.kind === 'create'; s.mo = 'end';
+    if (s.opt === 'keep') { s.room = true; add(s, 1, CFN, '멈춤 · 성공한 서버는 그대로 둠', '멈춤'); }
+    else add(s, 3, CFN, c ? '롤백 · 만든 서버를 지움' : '롤백 · 서버를 t3.small로 되돌림', '되돌림');
+    return s;
+  }
+  function retry(s0) {
+    if (!(s0.mo === 'end' && s0.opt === 'keep' && s0.room)) return s0;
+    const s = cp(s0); s.mo = 'done'; add(s, 16, CFN, '다시 시도 · DB까지 완료', '성공'); return s;
+  }
+  function rollback(s0) {
+    if (!(s0.mo === 'end' && s0.opt === 'keep')) return s0;
+    const s = cp(s0); s.mo = 'reverted';
+    add(s, 16, CFN, s.kind === 'create' ? '롤백하기 · 남은 서버와 스택을 지움' : '롤백하기 · 서버를 t3.small로 되돌림', '되돌림');
+    return s;
+  }
+
+  /* 2단계 예상 판정 */
+  const MISS = {
+    gone: '아직 달라요. 이번에는 시작 전에도 서버가 있었어요. 첫 번째 칸을 보세요.',
+    big: '아직 달라요. 큰 서버는 이번 업데이트로 바뀐 모습이에요. 성공한 것도 함께 되돌려요.',
+    db: '서버는 맞아요. DB도 첫 번째 칸의 모습과 비교해 보세요.' };
+  function judge(g) { // 둘 다 고르기 전 null, 정답 '', 오답은 문구 하나
+    if (!g.sv || !g.db) return null;
+    if (g.sv === 'no') return MISS.gone;
+    if (g.sv === 'l') return MISS.big;
+    return g.db === 's' ? '' : MISS.db;
+  }
+  const cycle = v => ({ no: 's', s: 'l', l: 'no' }[v] || 'no');
+
+  /* 3단계 요청 판정: req 0 = 처음 만들기, 1 = 업데이트 */
+  function outcome(req, s) {
+    if (req === 0) {
+      if (s.mo === 'done') return 'ok';
+      if (s.mo === 'end') return s.opt === 'keep' ? 'kept' : 'wrong';
+      return s.note === 'gone' ? 'gone' : 'open';
+    }
+    if (s.mo === 'end') return s.opt === 'back' ? 'ok' : 'wrong';
+    if (s.mo === 'done') return 'retried';
+    return s.mo === 'reverted' ? 'byHand' : 'open';
+  }
+
+  /* 4단계 내가 쓴 답 */
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const mine = t => t.trim() ? `<div class="mine"><b>내가 쓴 답</b>${esc(t.trim())}</div>` : '<div class="mine mine-none"><b>내가 쓴 답</b>적은 답이 없어요.</div>';
+
+  /* 진도·직전으로·자유 실험 */
+  const STEPS = [{ id: 'create', ch: 1, name: '처음 만들다 실패' }, { id: 'update', ch: 1, name: '업데이트하다 실패' }, { id: 'flip', ch: 2, name: '조건 뒤집기' }, { id: 'say', ch: 3, name: '내 말로 정리' }];
+  class Session {
+    constructor() { this.say = { text: '', open: false, marks: {} }; this.reset(); }
+    reset() { // 처음부터. 적은 글은 새로고침에서만 비운다
+      this.cur = 0; this.req = 0; this.free = false; this.freeSel = { kind: 'create', opt: 'back' }; this.hist = {};
+      this.done = { create: false, update: false, flip: { r1: false, r2: false }, say: false };
+      this.notes = { stack: true, roll: false, empty: false, option: false, except: false };
+      this.say.open = false; this.say.marks = {};
+    }
+    get step() { return STEPS[this.cur].id; }
+    key() { return this.free ? 'free' : this.step === 'flip' ? 'flip' + this.req : this.step; }
+    initial(k) {
+      if (k === 'create') return fresh('create', '토', 630);
+      if (k === 'update') return run(fresh('update', '월', 870));
+      if (k === 'flip0') return fresh('create', '화', 690);
+      if (k === 'flip1') return fresh('update', '화', 690);
+      if (k === 'say') return settleFail(run(fresh('update', '월', 870)));
+      const f = this.freeSel; return fresh(f.kind, f.kind === 'create' ? '토' : '월', f.kind === 'create' ? 630 : 870, f.opt);
+    }
+    H() { const k = this.key(); return this.hist[k] || (this.hist[k] = [this.initial(k)]); }
+    state() { const h = this.H(); return h[h.length - 1]; }
+    push(s) { if (s !== this.state()) this.H().push(s); this.mark(); return s; }
+    canUndo() { return !this.free && this.step === 'say' ? this.say.open : this.H().length > 1; }
+    undo() { // 완료 표시는 지우지 않는다. 4단계의 직전 조작은 모범 답 열기
+      if (!this.canUndo()) return;
+      if (!this.free && this.step === 'say') this.say.open = false; else this.H().pop();
+    }
+    redo() { if (!this.free && this.step === 'say') { this.say.open = false; return; } delete this.hist[this.key()]; }
+    mark() { // 진도·개념 노트. 자유 실험은 읽지도 쓰지도 않는다
+      if (this.free) return;
+      const s = this.state(), id = this.step, d = this.done, n = this.notes;
+      if (s.mo !== 'before' && (id === 'create' || id === 'update' || id === 'flip')) n.roll = true;
+      if (id === 'create' && s.mo === 'end') { d.create = true; n.empty = true; }
+      if (id === 'update' && s.mo === 'end') d.update = true;
+      if (id === 'flip') {
+        n.option = true;
+        if (outcome(this.req, s) === 'ok') d.flip[this.req ? 'r2' : 'r1'] = true;
+        if (d.flip.r1 && d.flip.r2) n.except = true;
+      }
+      if (id === 'say' && this.say.open) d.say = true;
+    }
+    stepDone(id) { return id === 'flip' ? this.done.flip.r1 && this.done.flip.r2 : this.done[id]; }
+    /* 조작. 바뀌지 않으면 null */
+    act(name, arg) {
+      const s = this.state(), flip = !this.free && this.step === 'flip';
+      let n = s;
+      if (name === 'run') {
+        if (!(s.mo === 'before' || (this.free && s.mo === 'reverted'))) return null;
+        n = run(s);
+        if (n.opt === 'keep' || flip) n = settleFail(n); // 3단계와 남기기는 멈추지 않고 이어진다
+      } else if (name === 'play') { if (s.mo !== 'fail' || (!this.free && this.step !== 'create')) return null; n = settleFail(s); }
+      else if (name === 'retry') { if (!this.free && !(flip && this.req === 0)) return null; n = retry(s); }
+      else if (name === 'rollback') {
+        if (!this.free && !flip) return null;
+        n = rollback(s);
+        if (n !== s && flip && this.req === 0) { n.mo = 'before'; n.note = 'gone'; } // 스택까지 지워졌으니 처음부터
+      } else if (name === 'opt') {
+        if (arg === s.opt || !(this.free || flip) || !this.optionOpen(s)) return null;
+        n = cp(s); n.opt = arg;
+        if (s.mo === 'end') { n.mo = 'before'; if (n.kind === 'create') add(n, 2, CFN, '빈 스택을 지우고 새로 시작', '성공'); }
+        else if (s.mo === 'reverted') n.mo = 'before';
+        if (this.free) this.freeSel.opt = arg;
+      } else if (name === 'guess') {
+        if (this.free || this.step !== 'update' || s.mo !== 'fail') return null;
+        n = cp(s); n.guess[arg] = cycle(n.guess[arg]); n.miss = '';
+      } else if (name === 'check') {
+        if (this.free || this.step !== 'update' || s.mo !== 'fail') return null;
+        const m = judge(s.guess);
+        if (m === null) return null;
+        if (m) { s.miss = m; return { prev: s, next: s }; }
+        n = settleFail(s); n.miss = '';
+      }
+      if (n === s) return null;
+      this.push(n);
+      return { prev: s, next: n };
+    }
+    optionOpen(s) { // before·reverted, 그리고 3단계에서 아직 못 푼 요청 1의 end+back
+      if (!this.free && this.step !== 'flip') return false;
+      if (s.mo === 'before' || s.mo === 'reverted') return true;
+      return !this.free && s.mo === 'end' && s.opt === 'back' && outcome(this.req, s) !== 'ok';
+    }
+    setFreeSel(k, v) { this.freeSel[k] = v; delete this.hist.free; }
+  }
+  return { SIZE, DBS, world, fresh, run, settleFail, retry, rollback, judge, cycle, MISS, outcome, esc, mine, STEPS, Session, hhmm };
+})();
+</script>
+<script id="app">
+(() => {
+const { SIZE, DBS, world, outcome, judge, mine, esc, STEPS, Session } = Logic;
+const $ = q => document.querySelector(q);
+const FAST = /[?&]fast=1/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const L = new Session();
+const ui = { busy: false, prev: null, anim: null, flush: null, skip: false, fk: null };
+let run_ = 0, lastKey = null;
+const CH = ['기본은 되돌리기', '조건 뒤집기', '내 말로 정리'];
+
+/* ── 그림 도구 ── */
+const at = (x, y, w, h) => `--x:${x};--y:${y};--w:${w};--h:${h}`, r1 = v => Math.round(v * 10) / 10, pts = a => a.map(p => r1(p[0]) + ',' + r1(p[1])).join(' '), lerp = (a, b, t) => a + (b - a) * t;
+const PLAN = 'fill="rgba(107,70,193,.10)" stroke="#6b46c1" stroke-dasharray="6 4" stroke-linejoin="round"', MINE = 'fill="rgba(47,86,217,.10)" stroke="#2f56d9" stroke-dasharray="5 3.500" stroke-linejoin="round"';
+const sizeK = v => v === 'l' ? 1 : v === 's' ? 0 : v; // 숫자면 크기 바뀌는 중
+function corners(x, y, z, k) { const a = lerp(44, 72, k) * z, h = lerp(58, 144, k) * z, b = a * .5; return { a, b, h, F: [x, y + b], L: [x - a, y], R: [x + a, y], B: [x, y - b], up: p => [p[0], p[1] - h] }; }
+function server(x, y, z, size, line) {
+  const c = corners(x, y, z, sizeK(size)), f = [[c.up(c.L), c.up(c.F), c.up(c.R), c.up(c.B)], [c.F, c.R, c.up(c.R), c.up(c.F)], [c.L, c.F, c.up(c.F), c.up(c.L)]], C = ['#f3fbf7', '#a9d9c4', '#d8f0e4'], q = Math.max(.55, z);
+  if (line) return `<g ${line} stroke-width="${z > .7 ? 2.3 : 1.8}">${f.map(p => `<polygon points="${pts(p)}"/>`).join('')}</g>`;
+  let g = `<ellipse cx="${x}" cy="${r1(y + c.b * .5)}" rx="${r1(c.a * 1.18)}" ry="${r1(c.b * .95)}" fill="rgba(15,60,45,.10)"/><g stroke="#1f7a58" stroke-width="${1.6 * q}" stroke-linejoin="round">${f.map((p, i) => `<polygon fill="${C[i]}" points="${pts(p)}"/>`).join('')}</g>`;
+  const n = Math.max(2, Math.round(c.h / z / 24)), step = c.h / n;
+  for (let i = 0; i < n; i++) { const p = t => [lerp(c.L[0], c.F[0], t), lerp(c.L[1], c.F[1], t) - (i + .5) * step], A = p(.14), B = p(.62), D = p(.82);
+    if (i) g += `<path d="M${r1(c.L[0])},${r1(c.L[1] - i * step)}L${r1(c.F[0])},${r1(c.F[1] - i * step)}" stroke="#1f7a58" stroke-width="${q}" opacity=".45"/>`;
+    g += `<path d="M${r1(A[0])},${r1(A[1])}L${r1(B[0])},${r1(B[1])}" stroke="#1f7a58" stroke-width="${2.6 * q}" stroke-linecap="round" opacity=".75"/><circle cx="${r1(D[0])}" cy="${r1(D[1])}" r="${2.7 * q}" fill="#1fb573"/>`; }
+  return g;
+}
+function db(x, y, z, size, line) {
+  const W = 46, R = 15, h = 74, k = r1(z * (size === 'l' ? 1.3 : .85) * 100) / 100, a = `M${-W} ${-h}V0c0 8 20 ${R} ${W} ${R}s${W}-7 ${W}-${R}V${-h}`;
+  return `<g transform="translate(${x} ${y}) scale(${k})">${line ? '' : '<ellipse cy="8" rx="58" ry="17" fill="rgba(15,60,45,.10)"/>'}<g ${line ? line + ' stroke-width="2.300"' : 'fill="#d8f0e4" stroke="#1f7a58" stroke-width="1.600"'}><path d="${a}"/><ellipse cy="${-h}" rx="${W}" ry="${R}" ${line ? '' : 'fill="#f3fbf7"'}/>${line ? '' : [1, 2].map(i => `<path fill="none" d="M${-W} ${-h + i * 25}c0 8 20 ${R} ${W} ${R}s${W}-7 ${W}-${R}"/>`).join('')}</g></g>`;
+}
+const cross = (x, y, r) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#c2770c" stroke="#fff" stroke-width="${r * .16}"/><path d="M${-r * .36} ${-r * .36}L${r * .36} ${r * .36}M${r * .36} ${-r * .36}L${-r * .36} ${r * .36}" stroke="#fff" stroke-width="${r * .2}" stroke-linecap="round"/></g>`;
+const plot = (x, y, a) => `<polygon points="${pts([[x - a, y], [x, y + a / 2], [x + a, y], [x, y - a / 2]])}" fill="rgba(107,114,128,.05)" stroke="#a9adb7" stroke-width="1.500" stroke-dasharray="4 4"/>`;
+const fade = (a, dy, body) => a >= 1 && !dy ? body : `<g opacity="${r1(Math.max(0, a) * 100) / 100}" transform="translate(0 ${r1(dy)})">${body}</g>`;
+function both(w, X, Y, y, z, a = {}) {
+  let g = '';
+  if (w.sv) g += fade(a.svA ?? 1, a.svDy ?? 0, server(X, y, z, a.svK ?? w.sv));
+  if (w.gone || (a.plot ?? 0)) g += w.sv ? '' : plot(X, y, 44 * z);
+  if (w.db) g += fade(a.dbA ?? 1, 0, db(Y, y, z, w.db)); else if (w.gone) g += plot(Y, y, 44 * z);
+  if (w.want) g += fade(a.wantA ?? 1, 0, db(Y, y, z, w.want, PLAN));
+  if (w.x) g += fade(a.xA ?? 1, 0, cross(r1(Y + 45 * z), r1(y - 84 * z), z > .7 ? 15 : 8.5));
+  return g;
+}
+const OK = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#15803d"/><path d="m5 8.200 2.100 2.100L11 6.200" stroke="#fff" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const NA = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.300" stroke="#b9b6aa" stroke-width="1.400"/></svg>';
+const TICK = '<svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.500 6.300 2.400 2.400L9.500 3.700"/></svg>';
+const I_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5 3.500 9.500 8 14M4 9.500h10a5 5 0 0 1 0 10h-3"/></svg>', I_KEEP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9z"/><path d="M10 10v4.500M14 10v4.500"/></svg>';
+
+/* ── 화이트보드 ── */
+const stackName = () => !L.free && L.step === 'flip' && L.req === 0 ? 'hall-live' : 'ticket-live';
+function paper(s) {
+  const c = s.kind === 'create', v = c ? 's' : 'l', row = (d, t, hot) => `<div class="yl${hot ? ' hot chg' : ''}" style="--d:${d}">${t}</div>`;
+  const foot = s.mo === 'before' ? (c ? '아직 만들지 않았어요' : '스택은 v1, 이 파일은 v2예요') : s.mo === 'done' ? '이 내용대로 만들어졌어요' : !c && ((s.opt === 'back' && s.mo === 'end') || s.mo === 'reverted') ? '파일은 v2 그대로, 스택은 v1' : '이 내용대로 끝내지 못했어요';
+  return `<div class="n paper" style="${at(0, 0, 246, 372)}"><svg viewBox="0 0 246 372" preserveAspectRatio="none" aria-hidden="true"><path d="M12 .7h204L245.300 30v329.300a12 12 0 0 1-12 12H12.700a12 12 0 0 1-12-12V12.700A12 12 0 0 1 12.700.7z" fill="#fff" stroke="#d8cbf5" stroke-width="1.400"/><path d="M216 .7V21a9 9 0 0 0 9 9h20.300z" fill="#ece4fc" stroke="#d8cbf5" stroke-width="1.400"/></svg>
+  <div class="hd"><b class="f15">템플릿 · 설계도</b><small class="f12"><span class="mono">${stackName().split('-')[0]}.yaml</span><span class="ver ${c ? '' : 'v2'}">${c ? 'v1' : 'v2'}</span></small></div>
+  <div class="yaml">${row(0, 'Resources:')}${row(1, '<b>WebServer</b>:')}${row(2, 'Type: <i>AWS::EC2::Instance</i>')}${row(2, 'Properties:')}${row(3, `InstanceType: <span class="val">${SIZE[v]}</span>`, !c)}<div class="yl gap"></div>${row(1, '<b>TicketDB</b>:')}${row(2, 'Type: <i>AWS::RDS::DBInstance</i>')}${row(2, 'DependsOn: <i>WebServer</i>')}${row(2, 'Properties:')}${row(3, 'DBInstanceClass:', !c)}${row(4, `<span class="val">${DBS[v]}</span>`, !c)}</div>
+  <div class="ft f12">${foot}</div></div>`;
+}
+function optionBox(s) {
+  const open = L.optionOpen(s) && !ui.busy, fixed = !L.free && L.step !== 'flip';
+  const one = (k, ic, t, d) => `<button type="button" role="radio" class="f12" data-opt="${k}" data-fk="opt${k}" aria-checked="${s.opt === k}" tabindex="${s.opt === k ? 0 : -1}" ${open ? '' : 'disabled'}>${ic}<span>${t}<small>${d}</small></span></button>`;
+  const why = fixed ? '3단계에서 직접 골라요' : L.optionOpen(s) ? '시작하기 전에 골라요' : '시작한 뒤에는 못 바꿔요';
+  return `<div class="n box opt ${open ? '' : 'lock'}" role="radiogroup" aria-label="실패하면 어떻게 할지" style="${at(260, 0, 176, 206)}"><b class="f13">실패하면?</b>${one('back', I_BACK, '모두 되돌리기', '기본값')}${one('keep', I_KEEP, '성공한 것 남기기', '멈춰서 기다리기')}<p class="f12">${why}</p></div>`;
+}
+/* 상황마다 보이는 실행 버튼: [조작, 이름, 설명, 잠금] */
+function buttons(s) {
+  const c = s.kind === 'create', start = dis => ['run', c ? '스택 만들기' : 'v2로 업데이트', '서버 → DB 순서', dis];
+  const play = ['play', '되돌리는 모습 보기', '수업에서 잠깐 멈춤'], again = ['retry', '다시 시도', 'DB부터 이어서'], stopped = s.mo === 'end' && s.opt === 'keep';
+  if (L.free) return { main: s.mo === 'before' || s.mo === 'reverted' ? start() : s.mo === 'fail' ? play : stopped ? again : null, alt: stopped };
+  if (L.step === 'create') return { main: s.mo === 'before' ? start() : s.mo === 'fail' ? play : null };
+  if (L.step !== 'flip') return {};
+  if (s.mo === 'before') return { main: start() };
+  if (stopped) return { main: L.req === 0 ? again : null, alt: true };
+  if (L.req === 0 && s.mo === 'end') return { main: start(true) };
+  if (L.req === 1 && s.mo === 'reverted') return { main: start(true) };
+  return {};
+}
+function middle(s) {
+  const b = buttons(s);
+  let h = optionBox(s);
+  if (b.main) { const [a, t, d, dis] = b.main; h += `<div class="n" style="${at(260, 220, 176, 66)}"><button type="button" class="act f13 go" id="act" data-do="${a}" data-fk="act" ${dis || ui.busy ? 'disabled' : ''}>${t}<span class="f12" style="font-weight:500">${d}</span></button></div>`; }
+  if (b.alt) h += `<div class="n" style="${at(260, 298, 176, 44)}"><button type="button" class="act f13" id="alt" data-do="rollback" data-fk="alt" ${ui.busy ? 'disabled' : ''}>롤백하기</button></div>`;
+  return h;
+}
+const svName = v => v === 'l' ? '큰 크기' : '작은 크기';
+function describe(w) {
+  if (!w.st && !w.sv) return w.ko;
+  return `${stackName()} ${w.ko || ''}. 서버 ${w.sv ? svName(w.sv) : '없음'}, DB ${w.x ? '실패' : w.db ? svName(w.db) : '없음'}`;
+}
+function stack(w, a = {}) {
+  const X = 590, Y = 826, G = 268;
+  if (!w.st && !w.moving) return `<div class="n stack void" style="${at(450, 0, 510, 372)}" role="img" aria-label="${w.ko}"><div class="empty f13">${w.mo === 'before' ? '아직 스택이 없어요<br>만들면 여기에 서버와 DB가 생겨요' : w.ko}</div></div>`;
+  const badge = w.moving ? '' : `<span class="sst f12 ${w.bad ? 'bad' : w.off ? 'off' : ''}" style="${w.plain ? 'font-family:var(--sans)' : ''}">${w.st}</span>`;
+  let h = `<div class="n stack" style="${at(450, 0, 510, 372)}"><div class="hd"><svg viewBox="0 0 28 28" fill="none" stroke="#0e7f96" stroke-width="1.700" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="5" stroke-dasharray="4 3"/><rect x="7" y="8" width="6" height="12" rx="1.500"/><rect x="16" y="8" width="5" height="5" rx="1.500"/><rect x="16" y="15.500" width="5" height="4.500" rx="1.500"/></svg><div><b class="f15">스택 ${stackName()}${w.ver ? ` <span class="ver ${w.ver === 2 ? 'v2' : ''} f12">v${w.ver}</span>` : ''}</b><small class="f12">${w.moving ? '작업하는 중' : w.ko}</small></div>${badge}</div></div>`;
+  h += `<svg class="lay" viewBox="0 0 960 500" role="img" aria-label="${w.moving ? stackName() + ' 작업하는 중' : describe(w)}">${w.x ? `<path d="M868 132V176" stroke="#c2770c" stroke-width="1.600" opacity="${a.xA ?? 1}"/>` : ''}${both(w, X, Y, G, .95, a)}</svg>`;
+  if (w.moving) return h;
+  const lb = (x, n, t, c, off) => `<div class="lb f13 ${off ? 'off' : ''}" style="--x:${x};--y:318"><b>${n}</b><span class="st f12 ${c}">${t}</span></div>`;
+  const c = w.kind === 'create';
+  h += !w.sv ? lb(X, '판매 서버', '지워졌어요', 'off', 1) : lb(X, `판매 서버 <span class="mono">${SIZE[w.sv]}</span>`, w.back ? '예전 크기로 돌아왔어요' : w.mo === 'before' || w.mo === 'done' ? '정상' : c ? '만들기 성공' : '크기 바꾸기 성공', '');
+  h += w.gone ? lb(Y, '구매 내역 DB', '만들어지지 않았어요', 'off', 1) : lb(Y, `구매 내역 DB${w.db ? ` <span class="mono">${DBS[w.db]}</span>` : ''}`, w.x ? (w.db ? (w.want ? '크기 바꾸기 실패' : '실패 · 예전 크기 그대로') : '만들기 실패') : w.back ? '예전 크기로 남았어요' : '정상', w.x ? 'bad' : '');
+  if (w.x) h += `<div class="why f12" style="--x:826;--y:106">AWS에 DB 자리가 부족해요</div>`;
+  return h;
+}
+const GUESS = { no: '지워짐', s: '작은 크기', l: '큰 크기' };
+function snaps(s) {
+  const i = { before: 0, fail: 1, end: 2, done: 2, reverted: 2 }[s.mo], T = ['시작 전', '실패한 순간', '끝난 뒤'], z = .31;
+  const quiz = !L.free && L.step === 'update';
+  let h = '', art = '';
+  ['before', 'fail', 'end'].forEach((m, k) => {
+    const x = k * 326, a = world(s.kind, s.opt, k === 2 && s.mo !== 'fail' && s.mo !== 'before' ? s.mo : m), show = k <= i, g = quiz && k === 2 && s.mo === 'fail';
+    if (k) art += `<path d="M${x - 14} 444h9m-4-4 4 4-4 4" fill="none" stroke="#8a8f9a" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const head = g ? '<span>내 예상 · 눌러서 바꾸기</span>' : show && a.x ? '<span class="no">DB 실패</span>' : show && k === 2 ? `<span class="${a.sv ? 'ok' : ''}">${!a.sv ? '비었음' : a.mo === 'done' ? '모두 완료' : '시작 전과 같음'}</span>` : '';
+    h += `<div class="n snap ${g ? 'guess' : s.miss && !k ? 'look' : k === i ? 'on' : show ? '' : 'wait'}" data-snap="${k}" style="${at(x, 388, 308, 112)}"><div class="sh f12"><b>${T[k]}</b>${head}</div>`;
+    if (g) h += guessBtn(s, 'sv', 13) + guessBtn(s, 'db', 158);
+    else if (!show) h += '<div class="none f12">아직이에요</div>';
+    else if (!a.sv && !a.db && !a.want) h += '<div class="none f12">서버도 DB도 없어요</div>';
+    else h += `<div class="it f12" style="left:calc(84*var(--u))"><b>서버</b><span>${svName(a.sv)}</span></div><div class="it f12" style="left:calc(226*var(--u))"><b>DB</b><span class="${a.x ? 'no' : ''}">${a.x ? (a.db ? '예전 크기' : '없음') : svName(a.db)}</span></div>`;
+    h += '</div>';
+    if (show && !g) art += both({ ...a, gone: 0 }, x + 48, x + 190, 482, z);
+    const p = s.guess, no = px => plot(px, 474, 15).replace('#a9adb7', '#2f56d9');
+    if (g) { if (p.sv === 'no') art += no(x + 48); if (p.db === 'no') art += no(x + 191); }
+    // 확인 뒤에는 예상 점선을 실제 그림 위에 겹쳐 보인다
+    if (g || (quiz && k === 2 && s.mo === 'end')) { if (p.sv === 's' || p.sv === 'l') art += server(x + 48, 482, z * .92, p.sv, MINE); if (p.db === 's' || p.db === 'l') art += db(x + 191, 484, z * .92, p.db, MINE); }
+  });
+  return h + `<svg class="lay" viewBox="0 0 960 500" aria-hidden="true" style="z-index:2">${art}</svg>`;
+}
+function guessBtn(s, k, x) {
+  const v = s.guess[k], name = k === 'sv' ? '서버' : 'DB';
+  return `<button type="button" class="gs f12${v ? '' : ' blank'}" data-g="${k}" data-fk="g${k}" style="left:calc(${x}*var(--u))" aria-label="끝난 뒤 ${name}: ${GUESS[v] || '아직 고르지 않음'}. 눌러서 바꾸기" ${ui.busy ? 'disabled' : ''}><b>${name}</b><span>${GUESS[v] || '골라 보세요'} ⇄</span></button>`;
+}
+function compare(open) {
+  const X = [112, 326, 540, 754], W = 206; let h = '', art = '';
+  [['시작 전', ''], ['실패한 순간', ''], ['기본', '모두 되돌리기'], ['옵션', '성공한 것 남기기']].forEach((t, i) => h += `<div class="n ch0 f13" style="${at(X[i], 0, W, 40)}"><span>${t[0]}${t[1] ? ` <small>· ${t[1]}</small>` : ''}</span></div>`);
+  [['create', '처음<br>만들기', '돌아갈 곳 없음'], ['update', '운영 중<br>업데이트', '돌아갈 곳 v1']].forEach(([k, t, d], j) => {
+    const y = 44 + j * 232; h += `<div class="n rh f13" style="${at(0, y, 106, 220)}"><span>${t}</span><small class="f12">${d}</small></div>`;
+    [world(k, 'back', 'before'), world(k, 'back', 'fail'), world(k, 'back', 'end'), world(k, 'keep', 'end')].forEach((w, i) => {
+      if (i > 1 && !open) { h += `<div class="n cmp hid f12" style="${at(X[i], y, W, 220)}">내 말로 적으면<br>열려요</div>`; return; }
+      const cap = [['', k === 'create' ? '아무것도 없음' : 'v1 운영 중'], ['', '서버 성공 · DB 실패'], [w.st, k === 'create' ? '서버도 지워짐' : 'v1로 돌아옴'], [w.st, k === 'create' ? '성공한 서버는 남음' : '바뀐 서버는 남음']][i];
+      h += `<div class="n cmp ${i === 2 ? 'base' : ''}" style="${at(X[i], y, W, 220)}"><div class="cap f13"><b>${cap[1]}</b>${cap[0] ? `<code>${cap[0]}</code>` : ''}</div></div>`;
+      if (w.sv || w.db || w.want || w.gone) art += both(w, X[i] + 60, X[i] + 150, y + 128, .6); else art += plot(X[i] + 60, y + 128, 27) + plot(X[i] + 150, y + 128, 27);
+    });
+  });
+  return h + `<svg class="lay" viewBox="0 0 960 500" role="img" aria-label="처음 만들기와 운영 중 업데이트가 실패했을 때를 비교한 표${open ? '' : '. 결과 두 열은 모범 답을 열면 보여요'}">${art}</svg>`;
+}
+function board() {
+  const s = L.state();
+  if (!L.free && L.step === 'say') return compare(L.say.open);
+  const shown = ui.busy ? ui.prev : s, w = ui.busy && ui.anim ? ui.anim.w : world(s.kind, s.opt, s.mo);
+  return paper(shown) + middle(shown) + stack(w, ui.busy && ui.anim ? ui.anim.a : {}) + snaps(shown);
+}
+
+/* ── 왼쪽 설명 ── */
+const coach = (t, c = '') => `<p class="coach ${c}">${t}</p>`, good = t => `<div class="fb ok">${OK}<span>${t}</span></div>`, no = t => `<div class="fb no">${t}</div>`, note = t => coach('<b>참고:</b> ' + t, 'sunk');
+const todo = (now, g) => `<div class="goals">${now ? `<p class="now"><b>지금 할 일</b>${now}</p><b>이렇게 되면 완료</b>` : '<b>모두 끝냈어요</b>'}${g.map(([t, ok]) => `<div class="${ok ? 'ok' : ''}">${ok ? OK : NA}<span>${t}</span></div>`).join('')}</div>`;
+const WAIT = '오른쪽 그림에서 해 보세요';
+/* 각 카드: { ctx, title, body, now(지금 할 일), goals, cta, on(누르면), dis, ok(완료 상태), hint } */
+function cardCreate(s) {
+  const G = ['실패한 순간 보기', '끝난 뒤 무엇이 남는지 보기'], was = L.done.create;
+  const c = { ctx: '토요일 · 티켓 서비스를 처음 여는 날', cta: was ? '다음: 운영 중에 실패하면?' : WAIT, on: () => go(1), dis: !was };
+  if (s.mo === 'before') return { ...c, title: '스택을 처음 만들어 볼까요?', body: coach('<b>스택</b>은 템플릿에 적은 서버와 DB를 한 묶음으로 만들고 관리하는 단위예요. 이 템플릿은 <b>서버를 먼저</b>, 그다음 <b>DB</b>를 만들어요.'), now: '오른쪽에서 <b>스택 만들기</b>를 누르세요.', goals: [[G[0], was], [G[1], was]] };
+  if (s.mo === 'fail') return { ...c, title: '서버는 됐는데, DB가 실패했어요', body: coach('이 크기의 DB를 놓을 자리가 AWS에 잠시 부족했어요. 템플릿을 잘못 쓴 건 아니에요.', 'warn') + coach('이제 <b>롤백</b>이 시작돼요. 롤백은 실패한 작업을 <b>시작하기 전으로 되돌리는 일</b>이에요.'), now: '<b>되돌리는 모습 보기</b>를 누르고 서버를 지켜보세요.', goals: [[G[0], true], [G[1], was]] };
+  return { ...c, ok: true, title: '1단계 완료!', body: good('실패가 어떻게 끝나는지 확인했어요.') + coach('시작하기 전에는 <b>아무것도 없었죠?</b> 그래서 잘 만들어진 서버도 함께 <b>지워졌어요</b>.', 'res') + note('빈 스택은 남지만 <b>지우기만</b> 할 수 있어요. 다시 만들려면 이 스택을 지우고 새로 만들어요.'), now: '', goals: [[G[0], true], [G[1], true]] };
+}
+function cardUpdate(s) {
+  const G = '서버와 DB의 끝난 뒤 모습 맞히기', ctx = '월요일 · 어제 다시 만들어 손님이 쓰는 서비스';
+  if (s.mo === 'end') return { ctx, ok: true, title: '2단계 완료!', body: good('맞게 예상했어요. 둘 다 v1 모습이에요.') + coach('이번에는 돌아갈 <b>v1</b>이 있었어요. 그래서 지우지 않고 <b>예전 모습으로</b> 되돌렸어요. 성공했던 서버 변경도 함께요.', 'res') + note('템플릿 파일은 v2 그대로예요. v1로 돌아온 것은 스택이에요.'), now: '', goals: [[G, true]], cta: '다음: 조건을 바꾸면?', on: () => go(2) };
+  const ready = judge(s.guess) !== null;
+  return { ctx, title: '이번에는 무엇이 남을까요?', body: (s.miss ? no(s.miss) : '') + coach('<b>v1</b>을 쓰다가 서버와 DB를 키운 <b>v2</b>로 업데이트했어요. 서버는 커졌는데 DB에서 또 실패했어요.') + coach('롤백은 <b>시작하기 전</b>으로 되돌려요. 이번에는 시작하기 전에 무엇이 있었나요?', 'sunk'), now: '<b>끝난 뒤</b> 칸에서 서버와 DB를 눌러 예상을 정하세요.', goals: [[G, L.done.update]], cta: ready ? '확인하기' : '서버와 DB를 모두 골라 주세요', on: () => perform('check'), dis: !ready };
+}
+function cardFlip(s) {
+  const q = L.req, d = L.done.flip, o = outcome(q, s), n = (d.r1 ? 1 : 0) + (d.r2 ? 1 : 0), was = q ? d.r2 : d.r1;
+  const tabs = `<div class="tabs" role="group" aria-label="요청 고르기">${[0, 1].map(i => `<button type="button" data-req="${i}" data-fk="req${i}" aria-pressed="${i === q}" ${(i === 1 && !d.r1) || ui.busy ? 'disabled' : ''}>${(i ? d.r2 : d.r1) ? OK : ''}요청 ${i + 1}</button>`).join('')}</div>`;
+  const c = { ctx: `화요일 · 요청 2개를 하나씩 해결해요 (${n}/2 완료)`, cta: was ? (q ? '다음: 내 말로 정리하기' : '다음: 요청 2 풀기') : WAIT, on: q ? () => go(3) : () => setReq(1), dis: !was, ok: o === 'ok' };
+  const R = [{ quote: '“새 공연장용으로 처음 만들어요. DB가 실패해도 서버부터 다시 만들기는 싫어요.”', title: '“서버는 두고 DB만 이어서 할래요”', run: '스택 만들기' },
+    { quote: '“손님이 쓰는 서비스예요. 업데이트가 실패하면 기다리지 말고 예전 모습으로 돌아가야 해요.”', title: '“실패하면 바로 예전 모습으로 돌려 주세요”', run: 'v2로 업데이트' }][q];
+  const goals = q ? [['실패하면 사람이 누르지 않아도 v1으로 돌아가기', was || o === 'ok']]
+    : [['DB가 실패해도 서버가 남기', was || o === 'kept' || o === 'ok'], ['DB까지 이어서 완성하기', was || o === 'ok']];
+  const rest = `<p class="quote">${R.quote}</p>` + coach('실패했을 때 어떻게 할지는 <b>시작하기 전에</b> 골라요. 아무것도 고르지 않으면 <b>모두 되돌리기</b>예요.' + (q ? ' 이번에는 바꾸지 않아도 되는지 먼저 생각해 보세요.' : ''));
+  const pick = `요청에 맞는 옵션을 고르고 <b>${R.run}</b>를 누르세요.`, other = `<b>다른 옵션</b>을 고른 뒤 <b>${R.run}</b>를 다시 누르세요.`;
+  if (o === 'ok') return { ...c, title: `요청 ${q + 1} 해결!`, now: '', goals, body: tabs + (q ? good('맞게 골랐어요. 누르지 않아도 v1으로 돌아왔어요.') : good('맞게 만들었어요. DB부터 이어서 끝냈어요.') + coach('<b>성공한 것 남기기</b>를 골라 두면, 원인을 해결하고 멈춘 곳부터 이어 갈 수 있어요.', 'res') + note('멈춘 동안에도 남은 서버는 켜져 있어요. 그만큼 요금이 나와요.')) };
+  if (o === 'kept') return { ...c, title: '서버가 남았어요', goals, now: 'DB 자리가 다시 생겼어요. <b>다시 시도</b>를 누르세요.', body: tabs + good('옵션을 맞게 골랐어요.') + coach('성공한 서버는 그대로 있고, 스택은 <b>실패한 곳에서 멈췄어요</b>. 처음부터 다시 만들 필요가 없어요.') };
+  if (o === 'wrong' && !q) return { ...c, title: '아직이에요. 서버도 지워졌어요', goals, now: other, body: tabs + no('모두 되돌리면 성공한 서버도 지워져요. 다른 옵션을 고르면 빈 스택을 지우고 다시 시작해요.') + rest };
+  if (o === 'wrong') return { ...c, title: '아직이에요. 반쯤 바뀐 채 멈췄어요', goals, now: '<b>롤백하기</b>를 누르세요.', body: tabs + no('서버는 커졌는데 DB는 예전 크기예요. <b>롤백하기</b>를 눌러 v1으로 돌린 뒤, 다른 옵션으로 다시 해 보세요.') + rest };
+  if (o === 'byHand') return { ...c, title: '아직이에요. 사람이 눌러서 돌아왔어요', goals, now: other, body: tabs + no('롤백하기로 v1이 됐어요. 사람이 눌렀으니 완료로 치지 않아요.') + rest };
+  return { ...c, title: R.title, goals, now: pick, body: tabs + (o === 'gone' ? no('돌아갈 정상 상태가 없어서 스택까지 지웠어요. 다시 만들어 보세요.') : '') + rest };
+}
+const MARKS = [['back', '시작하기 전으로 돌아간다'], ['split', '처음 만들기와 업데이트를 나눠 말했다'], ['pick', '남기려면 미리 고른다']];
+function cardSay() {
+  const y = L.say, ctx = '수요일 · 동료에게 설명하기';
+  if (!y.open) return { ctx, title: '무엇이 남는지 내 말로 정리해요', body: coach('동료가 물었어요. “스택이 실패하면 서버는 지워져요, 남아요?”') + `<textarea class="say" id="say" data-fk="say" aria-label="내 말로 정리" placeholder="처음 만들 때는… 업데이트할 때는…">${esc(y.text)}</textarea>`, hint: '적고 나서 모범 답과 비교해 보세요.', cta: '모범 답과 비교하기', on: () => { y.open = true; L.mark(); render(); } };
+  return { ctx, ok: true, title: '이렇게 말하면 충분해요', body: mine(y.text) + coach('<b>모범 답</b><br>“기본은 <b>시작하기 전으로</b> 되돌려요. 처음 만들 때는 아무것도 없었으니 지우고, 업데이트할 때는 예전 모습으로 돌아가요. 성공한 것을 남기고 싶으면 <b>시작하기 전에</b> 옵션을 골라요.”', 'res') + `<div class="mark" role="group" aria-label="내 답에 들어 있었는지 확인">${MARKS.map(m => `<button type="button" data-mark="${m[0]}" data-fk="m${m[0]}" aria-pressed="${!!y.marks[m[0]]}"><i>${TICK}</i><span>${m[1]}</span></button>`).join('')}</div>` + note('표에서 옅은 청록색 칸이 기본 동작이에요.'), cta: '마지막: 조건 바꿔 보기', on: () => setFree(true) };
+}
+const FREE = { create: { back: '시작 전에는 아무것도 없었어요. 그래서 성공한 서버까지 <b>지우고</b> 빈 스택만 남겨요.', keep: '성공한 서버는 <b>남고</b>, DB는 실패한 채 멈춰요. 다시 시도하면 DB부터 이어서 만들어요.' }, update: { back: '시작 전 모습은 <b>v1</b>이에요. 성공했던 서버 변경까지 되돌려서 v1로 돌아가요.', keep: '커진 서버는 <b>남고</b>, 실패한 DB는 예전 크기 그대로예요. 스택은 v1과 v2가 섞인 채 멈춰 있어요.' } };
+function cardFree(s) {
+  const seg = (k, l, o) => `<div class="fld">${l}<div class="tabs" role="group" aria-label="${l}">${o.map(([v, t]) => `<button type="button" data-set="${k}:${v}" data-fk="${k}${v}" aria-pressed="${s[k] === v}" ${ui.busy ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>`;
+  const text = s.mo === 'end' ? FREE[s.kind][s.opt] : s.mo === 'fail' ? '서버는 성공했고 DB가 실패했어요. 아래 버튼을 눌러 결과를 보세요.' : s.mo === 'done' ? '다시 시도가 끝났어요. 서버와 DB가 모두 준비됐어요.' : s.mo === 'reverted' ? world(s.kind, s.opt, s.mo).ko : s.kind === 'create' ? '아직 아무것도 없어요. 돌아갈 곳이 없는 상태예요.' : 'v1이 잘 돌아가고 있어요. 돌아갈 곳이 있는 상태예요.';
+  return { ctx: '자유 실험 · 진도에는 들어가지 않아요', title: '조건을 바꿔서 비교해 보세요', body: seg('kind', '무엇을 하다가', [['create', '처음 만들기'], ['update', '운영 중 업데이트']]) + seg('opt', '실패하면', [['back', '모두 되돌리기'], ['keep', '성공한 것 남기기']]) + coach(text, s.mo === 'end' ? 'res' : 'sunk'), cta: '수업으로 돌아가기', on: () => setFree(false) };
+}
+
+/* ── 개념 노트 ── */
+const NOTES = [['stack', '스택', '템플릿 하나로 만든 리소스(서버, DB 등)를 한 묶음으로 관리하는 단위예요.'], ['roll', '롤백', '실패한 작업을 시작하기 전 상태로 되돌리는 일이에요. 처음 만들 때는 만든 것을 지우고, 업데이트할 때는 예전 모습으로 돌아가요.'], ['empty', '빈 스택 (ROLLBACK_COMPLETE)', '빈 스택은 남지만 <b>지우기만</b> 할 수 있어요. 다시 만들려면 이 스택을 지우고 새로 만들어요.'], ['option', '실패 옵션', '콘솔 이름은 <b>Roll back all stack resources</b>(모두 되돌리기)와 <b>Preserve successfully provisioned resources</b>(성공한 것 남기기)예요. 작업을 시작하기 전에 골라요.']];
+const EXC = [['삭제 정책이 있으면', '템플릿에 <b>DeletionPolicy: Retain</b>(지우지 말기)이 적힌 리소스는 롤백 뒤에도 남을 수 있어요.'], ['빠른 배포(express) 모드라면', '이 모드에서는 롤백이 <b>꺼진 상태가 기본</b>이에요. 이 수업은 일반(standard) 모드 이야기예요.'], ['StackSets로 만들다 실패하면', '스택 껍데기까지 지우는 것이 기본이에요.'], ['되돌리기도 실패할 수 있어요', '예를 들어 예전 DB를 누가 직접 지웠다면 <b>UPDATE_ROLLBACK_FAILED</b>에서 멈춰요. 원인을 고치고 롤백을 계속해요.'], ['교체가 필요한 업데이트라면', '리소스를 새것으로 바꿔야 하는 변경은 실패한 상태로 남겨 둘 수 없어요.']];
+const noteCard = (t, d) => `<div class="cn1"><b>${t}</b><p>${d}</p></div>`;
+
+/* ── 그리기 ── */
+const strip = h => h.replace(/<[^>]+>/g, '');
+function render(o = {}) {
+  const act0 = document.activeElement, fk = act0 && act0 !== document.body ? act0.dataset.fk || null : ui.fk;
+  if (fk) ui.fk = fk;
+  const view = ui.busy ? ui.prev : L.state(), id = L.step;
+  if (!ui.busy) L.mark();
+  const c = L.free ? cardFree(view) : id === 'create' ? cardCreate(view) : id === 'update' ? cardUpdate(view) : id === 'flip' ? cardFlip(view) : cardSay();
+  $('#ctx').textContent = c.ctx; $('#ttl').textContent = c.title;
+  $('#txt').innerHTML = c.body + (c.goals ? todo(c.now, c.goals) : '');
+  $('#body').classList.toggle('say-open', !L.free && id === 'say' && L.say.open);
+  $('#foot').innerHTML = `<button type="button" class="cta" id="cta" data-fk="cta" ${ui.busy || c.dis ? 'disabled' : ''}>${ui.busy ? '재생 중' : c.cta}</button>` + (ui.busy ? '<button type="button" class="sub" id="sub" data-fk="sub">재생 건너뛰기</button>' : '');
+  $('#cta').onclick = c.on; if (ui.busy) $('#sub').onclick = () => ui.flush && ui.flush();
+  $('#dg').innerHTML = board();
+
+  $('.board').classList.toggle('free', L.free); $('#btnFree').setAttribute('aria-pressed', L.free); $('#btnFree').textContent = L.free ? '수업으로 돌아가기' : '자유 실험';
+  const logs = view.log;
+  $('#logN').textContent = logs.length ? logs.length + '건' : '';
+  $('#rows').innerHTML = logs.length ? logs.map((e, i) => `<div class="row${i === logs.length - 1 ? ' now' : ''}"><span>${e.t}</span><span>${e.who}</span><span title="${e.what}">${e.what}</span><em class="${/실패|멈춤/.test(e.res) ? 'no' : ''}">${e.res}</em></div>`).join('') : '<div class="row"><span style="grid-column:1/-1">아직 아무 일도 없었어요</span></div>';
+  $('#rows').scrollTop = 1e5;
+  $('#undo').disabled = ui.busy || !L.canUndo();
+  $('#redo').disabled = ui.busy || (!L.free && id === 'say' ? !L.say.open : !L.canUndo());
+  $('#clock').textContent = !L.free && id === 'say' ? '수 10:00' : logs.length && logs[logs.length - 1].t[0] === view.day ? logs[logs.length - 1].t : view.day + ' ' + Logic.hhmm(view.clk);
+
+  const chip = ui.busy ? '재생 중' : L.free ? '자유 실험' : c.ok ? '성공' : '해 보기';
+  $('#chip').textContent = chip; $('#chip').className = 'chip' + (chip === '성공' ? ' done' : '');
+  const skipped = L.free ? 0 : STEPS.slice(0, L.cur).filter(n => !L.stepDone(n.id)).length;
+  const hint = ui.busy ? 'S를 누르면 결과로 건너뛰어요' : L.free ? '진도에는 들어가지 않아요. F를 누르면 돌아가요' : c.ok ? '"이 단계 다시"로 다시 해 봐도 완료 표시는 남아요' : c.hint || strip(c.now || '');
+  $('#hint').innerHTML = (skipped ? `<span class="skip">안 해 본 앞 단계 ${skipped}개</span>` : '') + hint; $('#hint').title = $('#hint').textContent;
+  $('#kS').hidden = !ui.busy;
+
+  const ch = STEPS[L.cur].ch, tg = targets(), nm = { pc: '이전 챕터', ps: '이전 단계', ns: '다음 단계', nc: '다음 챕터' };
+  $('#wN').textContent = ch + '/3'; $('#wT').textContent = CH[ch - 1];
+  const own = STEPS.map((n, i) => [n, i]).filter(x => x[0].ch === ch);
+  $('#dots').innerHTML = own.length < 2 ? '' : own.map(([n, i]) => `<button type="button" data-i="${i}" data-fk="dot${i}" class="${L.stepDone(n.id) ? 'done' : ''}" ${i === L.cur ? 'aria-current="step"' : ''} aria-label="${n.name}" title="${n.name}"></button>`).join('');
+  $('#bars').innerHTML = CH.map((_, i) => { const l = STEPS.filter(n => n.ch === i + 1); return `<i class="${i + 1 === ch ? 'cur' : l.every(n => L.stepDone(n.id)) ? 'done' : l.some(n => L.stepDone(n.id)) || (i === 1 && L.done.flip.r1) ? 'partial' : ''}"></i>`; }).join('');
+  $('#bars').setAttribute('aria-label', `3개 챕터 중 ${ch}번째`);
+  document.querySelectorAll('.pg').forEach(b => { const k = tg[b.dataset.go], l = nm[b.dataset.go] + (k === null ? '' : ': ' + STEPS[k].name); b.setAttribute('aria-disabled', k === null); b.setAttribute('aria-label', l); b.title = l; });
+  const on = NOTES.filter(n => L.notes[n[0]]);
+  $('#cnt').textContent = on.length + (L.notes.except ? EXC.length : 0);
+  $('#drawerBody').innerHTML = on.map(n => noteCard(n[1], n[2])).join('') + (L.notes.except ? '<div class="cn1" style="border:0;padding:6px 2px 0"><h3>기본과 다르게 움직이는 경우</h3></div>' + EXC.map(e => noteCard(e[0], e[1])).join('') : '');
+
+  // 초점: 같은 버튼 → 그림의 실행 버튼 → 아래 큰 버튼
+  const key = L.key(), usable = e => e && !e.disabled && e.getAttribute('aria-disabled') !== 'true', focus = e => e.focus({ preventScroll: true });
+  if (key !== lastKey) { $('#body').scrollTop = 0; const e = [$('#act'), $('#dg [data-g]'), $('#say'), $('#cta')].find(usable); if (e && !o.pager) focus(e); }
+  else if (fk) {
+    const e = document.querySelector(`[data-fk="${fk}"]`);
+    if (usable(e)) focus(e);
+    else if (!ui.busy) { const n = [$('#act'), $('#alt'), $('#cta'), $('#dg [aria-checked=true]'), $('#redo')].find(usable); if (n) focus(n); }
+  }
+  lastKey = key;
+}
+
+/* ── 재생 ── */
+const ease = t => 1 - Math.pow(1 - t, 3);
+function tween(ms, f) {
+  return new Promise(res => {
+    if (FAST || ui.skip) { f(1); return res(); }
+    const t0 = performance.now(); let finished = false;
+    const finish = () => { if (finished) return; finished = true; res(); };
+    ui.flush = () => { ui.skip = true; f(1); finish(); };
+    (function fr(now) { if (finished) return; const t = ui.skip ? 1 : Math.min(1, Math.max(0, (now - t0) / ms)); f(t); t < 1 ? requestAnimationFrame(fr) : finish(); })(t0);
+  });
+}
+/* 장면: [그릴 상황, 걸리는 시간, t → 그림 값] */
+function scenes(op, p, n) {
+  const c = n.kind === 'create', f = world(n.kind, n.opt, 'fail'), moving = { ...f, moving: 1, want: null, x: 0, ver: 0 };
+  const rise = [moving, 700, t => c ? { svA: t, svDy: 40 * (1 - t) } : { svK: t }];
+  const fail = [rise, [{ ...moving, want: f.want }, 400, t => ({ wantA: t })], [f, 300, t => ({ xA: t })]];
+  const back = [c ? { ...f, want: null, moving: 1 } : { ...f, want: null, x: 0, moving: 1, sv: 'l' }, 700, t => c ? { svA: 1 - t, svDy: 40 * t } : { svK: 1 - t }];
+  if (op === 'intro') return fail;
+  if (op === 'run') return n.mo === 'end' && n.opt === 'back' ? [...fail, back] : fail;
+  if (op === 'play' || op === 'check' || op === 'rollback') return [back];
+  if (op === 'retry') return [[{ ...world(n.kind, n.opt, 'done'), moving: 1 }, 700, t => ({ dbA: t })]];
+  return [];
+}
+async function replay(list, prev, o) {
+  if (FAST || !list.length) return render(o);
+  const my = ++run_, alive = () => my === run_;
+  Object.assign(ui, { busy: true, skip: false, prev, anim: { w: list[0][0], a: list[0][2](0) } });
+  render(o);
+  for (const [w, ms, f] of list) {
+    ui.anim = { w, a: f(0) };
+    if (!ui.skip) $('#dg').innerHTML = board();
+    await tween(ms, t => { if (alive() && t > 0) { ui.anim = { w, a: f(ease(t)) }; $('#dg').innerHTML = board(); } });
+    if (!alive()) return;
+  }
+  cancel(); render();
+}
+function cancel() { if (ui.busy) L.mark(); run_++; Object.assign(ui, { busy: false, skip: false, prev: null, anim: null, flush: null }); }
+
+/* ── 이동과 조작 ── */
+function perform(name, arg) {
+  if (ui.busy) return;
+  const r = L.act(name, arg);
+  if (!r) return;
+  if (r.prev === r.next || name === 'opt' || name === 'guess') return render();
+  replay(scenes(name, r.prev, r.next), r.prev);
+}
+/* 2단계에 들어오면 v2 업데이트를 재생 */
+function enter(o) {
+  const s = L.state();
+  if (!L.free && L.step === 'update' && s.mo === 'fail' && !s.guess.sv && !s.guess.db && !FAST) return replay(scenes('intro', s, s), Logic.fresh('update', '월', 870), o);
+  render(o);
+}
+function targets() { const i = L.cur, ch = STEPS[i].ch, head = c => STEPS.findIndex(n => n.ch === c); return { pc: ch > 1 ? head(ch - 1) : null, ps: i > 0 ? i - 1 : null, ns: i < STEPS.length - 1 ? i + 1 : null, nc: ch < 3 ? head(ch + 1) : null }; }
+function go(i, pager) { if (i === null || i === undefined || !STEPS[i]) return; cancel(); ui.fk = null; L.free = false; L.cur = i; enter({ pager }); }
+function setReq(i) { cancel(); ui.fk = null; L.req = i; render(); }
+function setFree(on) { cancel(); L.free = on; render({ pager: true }); }
+function undo() { if (ui.busy || !L.canUndo()) return; cancel(); L.undo(); render(); }
+function redo() { if (ui.busy) return; cancel(); L.redo(); enter(); }
+function restart() { cancel(); L.reset(); ui.fk = null; lastKey = null; render(); }
+function drawer(on) { $('#drawer').hidden = !on; (on ? $('#drawerClose') : $('#btnNote')).focus(); }
+$('#pager').addEventListener('click', e => { const b = e.target.closest('[data-go]'), d = e.target.closest('[data-i]'); if (b) go(targets()[b.dataset.go], true); else if (d) go(+d.dataset.i, true); });
+$('#undo').onclick = undo; $('#redo').onclick = redo; $('#btnRestart').onclick = restart; $('#btnFree').onclick = () => setFree(!L.free);
+$('#btnNote').onclick = () => drawer($('#drawer').hidden); $('#drawerClose').onclick = () => drawer(false);
+$('#dg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.do) perform(b.dataset.do); else if (b.dataset.opt) perform('opt', b.dataset.opt); else if (b.dataset.g) perform('guess', b.dataset.g);
+});
+$('#dg').addEventListener('keydown', e => { // 실패 옵션 라디오: 위아래 화살표
+  if (!e.target.dataset.opt || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  e.preventDefault(); const k = e.target.dataset.opt === 'back' ? 'keep' : 'back';
+  perform('opt', k); const n = $(`[data-opt="${k}"]`); if (n && !n.disabled) n.focus();
+});
+$('#body').addEventListener('input', e => { if (e.target.id === 'say') L.say.text = e.target.value; });
+$('#body').addEventListener('click', e => {
+  const m = e.target.closest('[data-mark]'), r = e.target.closest('[data-req]'), k = e.target.closest('[data-set]');
+  if (m) { L.say.marks[m.dataset.mark] = !L.say.marks[m.dataset.mark]; render(); }
+  else if (r && !r.disabled) setReq(+r.dataset.req);
+  else if (k && !k.disabled) { const [a, b] = k.dataset.set.split(':'); if (L.state()[a] !== b) { L.setFreeSel(a, b); render(); } }
+});
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA') { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.key === 'Escape') { if (!$('#drawer').hidden) return drawer(false); if (L.free) return setFree(false); return; }
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.code === 'KeyN') { e.preventDefault(); return drawer($('#drawer').hidden); }
+  if (!$('#drawer').hidden) return;
+  if (e.code === 'KeyS') { if (ui.busy && ui.flush) ui.flush(); return; }
+  if (e.code === 'KeyF') { e.preventDefault(); return setFree(!L.free); }
+  if (e.code === 'KeyZ') { e.preventDefault(); return undo(); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const t = targets(); go(t[(e.key === 'ArrowLeft' ? 'p' : 'n') + (e.shiftKey ? 'c' : 's')], true); }
+});
+render();
+})();
+</script>
+</body>
+</html>

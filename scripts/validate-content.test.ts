@@ -10,9 +10,13 @@ import {
   validateChapterIndex,
   validateChapters,
   validateGlossary,
+  validateLabs,
   validateTermRefs,
+  validateTracks,
   type Problem,
 } from "./validate-content.ts";
+import { inlineLabHtml } from "../lib/labs.ts";
+import { mixedScopeChapterIds, type TrackDef } from "../content/tracks.ts";
 import type {
   ChapterData,
   ChapterMeta,
@@ -743,6 +747,240 @@ if (indexClean.length === 0) {
   failures++;
   console.error(`  ✗ 일치하는 색인: 통과 기대했으나 위반 ${indexClean.length}건`);
 }
+
+// ── 트랙 설정 정합성 & 혼합 복습 스코프 (validateTracks / mixedScopeChapterIds) ──
+
+const TRACK_CHAPTERS = [
+  { chapterMeta: { id: "ch0-1" } },
+  { chapterMeta: { id: "ch0-2" } },
+  { chapterMeta: { id: "saa-1-1" } },
+];
+
+const VALID_TRACKS: TrackDef[] = [
+  {
+    id: "saa-c03",
+    queryAlias: "saa",
+    shortLabel: "SAA-C03",
+    title: "SAA",
+    subtitle: "SAA",
+    description: "SAA",
+    domains: {},
+    chapterIds: ["saa-1-1"],
+  },
+  {
+    id: "dva-c03",
+    queryAlias: "dva",
+    shortLabel: "DVA-C03",
+    title: "DVA",
+    subtitle: "DVA",
+    description: "DVA",
+    domains: {},
+    chapterIds: ["ch0-2"],
+  },
+  {
+    id: "foundation",
+    queryAlias: "foundation",
+    shortLabel: "AWS 기초",
+    title: "기초",
+    subtitle: "기초",
+    description: "기초",
+    domains: {},
+    chapterIds: ["ch0-1"],
+  },
+];
+
+function expectTrackCaught(
+  label: string,
+  trackList: { id: string; queryAlias: string; chapterIds: string[] }[],
+  code: string
+) {
+  const found = codes(validateTracks(TRACK_CHAPTERS, trackList));
+  if (found.has(code)) {
+    console.log(`  ✓ ${label} → ${code}`);
+  } else {
+    failures++;
+    console.error(`  ✗ ${label}: ${code} 기대했으나 미검출 (검출: ${[...found].join(", ") || "없음"})`);
+  }
+}
+
+console.log("\n── 트랙 설정: 검출되어야 하는 위반 ──");
+
+expectTrackCaught(
+  "없는 챕터 참조",
+  [{ id: "saa-c03", queryAlias: "saa", chapterIds: ["saa-1-1", "ghost"] }, VALID_TRACKS[1], VALID_TRACKS[2]],
+  "TRACK_CHAPTER_UNKNOWN"
+);
+expectTrackCaught(
+  "두 트랙 중복 소속",
+  [{ id: "saa-c03", queryAlias: "saa", chapterIds: ["saa-1-1", "ch0-2"] }, VALID_TRACKS[1], VALID_TRACKS[2]],
+  "TRACK_CHAPTER_DUPLICATE"
+);
+expectTrackCaught(
+  "어느 트랙에도 없는 고아 챕터",
+  [{ id: "saa-c03", queryAlias: "saa", chapterIds: [] }, VALID_TRACKS[1], VALID_TRACKS[2]],
+  "TRACK_CHAPTER_UNASSIGNED"
+);
+expectTrackCaught(
+  "중복 queryAlias",
+  [
+    VALID_TRACKS[0],
+    { id: "dva-c03", queryAlias: "saa", chapterIds: ["ch0-2"] },
+    VALID_TRACKS[2],
+  ],
+  "TRACK_ID_DUPLICATE"
+);
+expectTrackCaught(
+  "queryAlias 가 다른 트랙의 id 를 가림 (이름공간 충돌)",
+  [
+    { id: "saa-c03", queryAlias: " dva-c03 ", chapterIds: ["saa-1-1"] },
+    VALID_TRACKS[1],
+    VALID_TRACKS[2],
+  ],
+  "TRACK_ID_DUPLICATE"
+);
+expectTrackCaught(
+  "빈 queryAlias",
+  [
+    { id: "saa-c03", queryAlias: "   ", chapterIds: ["saa-1-1"] },
+    VALID_TRACKS[1],
+    VALID_TRACKS[2],
+  ],
+  "TRACK_ID_INVALID"
+);
+
+console.log("\n── 트랙 설정 & 혼합 복습 스코프: 통과해야 하는 케이스 ──");
+
+const tracksClean = validateTracks(TRACK_CHAPTERS, VALID_TRACKS);
+if (tracksClean.length === 0) {
+  console.log("  ✓ 레지스트리와 일치하는 트랙 설정 → 통과");
+} else {
+  failures++;
+  console.error(`  ✗ 일치하는 트랙 설정: 통과 기대했으나 위반 ${tracksClean.length}건`);
+}
+
+// 빈 트랙 허용 (SAA 초기 상태) — 레지스트리에 있는 챕터만 빠짐없이 소속되면 적법
+const emptyTrackOk = validateTracks(
+  [{ chapterMeta: { id: "ch0-1" } }, { chapterMeta: { id: "ch0-2" } }],
+  [{ ...VALID_TRACKS[0], chapterIds: [] }, VALID_TRACKS[1], VALID_TRACKS[2]]
+);
+if (emptyTrackOk.length === 0) {
+  console.log("  ✓ 빈 트랙 포함 적법 설정 → 통과");
+} else {
+  failures++;
+  console.error(`  ✗ 빈 트랙 설정: 통과 기대했으나 위반 ${emptyTrackOk.length}건`);
+}
+
+// mixedScopeChapterIds: 다중 챕터 트랙에서 컷오프(뒤 챕터 제외) + 타 트랙 격리 + foundation 상속 확인
+const MULTI_CHAPTER_TRACKS: TrackDef[] = [
+  { ...VALID_TRACKS[0], chapterIds: ["saa-1-1", "saa-1-2"] },
+  { ...VALID_TRACKS[1], chapterIds: ["ch0-2", "ch1-1"] },
+  { ...VALID_TRACKS[2], chapterIds: ["ch0-1", "ch0-0"] },
+];
+const saa1Scope = mixedScopeChapterIds("saa-1-1", MULTI_CHAPTER_TRACKS).join(",");
+const saa2Scope = mixedScopeChapterIds("saa-1-2", MULTI_CHAPTER_TRACKS).join(",");
+const dva1Scope = mixedScopeChapterIds("ch0-2", MULTI_CHAPTER_TRACKS).join(",");
+const dva2Scope = mixedScopeChapterIds("ch1-1", MULTI_CHAPTER_TRACKS).join(",");
+const fnd1Scope = mixedScopeChapterIds("ch0-1", MULTI_CHAPTER_TRACKS).join(",");
+const fnd2Scope = mixedScopeChapterIds("ch0-0", MULTI_CHAPTER_TRACKS).join(",");
+if (
+  saa1Scope === "ch0-1,ch0-0,saa-1-1" &&
+  saa2Scope === "ch0-1,ch0-0,saa-1-1,saa-1-2" &&
+  dva1Scope === "ch0-1,ch0-0,ch0-2" &&
+  dva2Scope === "ch0-1,ch0-0,ch0-2,ch1-1" &&
+  fnd1Scope === "ch0-1" &&
+  fnd2Scope === "ch0-1,ch0-0"
+) {
+  console.log("  ✓ mixedScopeChapterIds 다중 챕터 컷오프·트랙 격리 → 통과");
+} else {
+  failures++;
+  console.error(
+    `  ✗ mixedScopeChapterIds 어긋남: saa1=[${saa1Scope}] saa2=[${saa2Scope}] dva1=[${dva1Scope}] dva2=[${dva2Scope}] fnd1=[${fnd1Scope}] fnd2=[${fnd2Scope}]`
+  );
+}
+
+// ── 실습 (validateLabs) ─────────────────────────────────────────────────────
+const LAB = { id: "lab-a", trackId: "saa-c03" };
+const LAB_FILES: Record<string, string> = {
+  "index.html":
+    '<link rel="stylesheet" href="s.css"><link rel="icon" href="data:,">' +
+    '<a href="https://docs.aws.amazon.com/">d</a><script src="a.js"></script>',
+  "s.css": "a{marker-end:url(#ah)}",
+  "a.js": "localStorage.setItem('lab.v1', '$&'); const t = `<a href=\"x\">`;",
+};
+
+/** 파일 일부를 바꿔 끼운 실습 하나를 검사한다. null = 파일 삭제. */
+function labCodes(files: Record<string, string | null> = {}, defs = [LAB]): Set<string> {
+  const all: Record<string, string | null> = { ...LAB_FILES, ...files };
+  return codes(
+    validateLabs(defs, [{ id: "saa-c03" }], (_id, file) => {
+      const body = all[file];
+      if (body == null) throw new Error(`없는 파일 ${file}`);
+      return body;
+    }),
+  );
+}
+
+function expectLab(label: string, found: Set<string>, code: string | null) {
+  const ok = code === null ? found.size === 0 : found.has(code);
+  if (ok) console.log(`  ✓ ${label}`);
+  else {
+    failures++;
+    console.error(`  ✗ ${label}: 기대 ${code ?? "통과"}, 실제 [${[...found].join(", ")}]`);
+  }
+}
+
+console.log("\n── 실습 ──");
+expectLab("정상 실습 → 통과", labCodes(), null);
+// 함수형 replacer — 코드 속 `$&` 가 치환되지 않고 그대로 실려야 한다
+expectLab(
+  "인라인이 $& 를 보존",
+  inlineLabHtml(LAB_FILES["index.html"], (n) => LAB_FILES[n]).includes("'$&'") ? new Set() : new Set(["MANGLED"]),
+  null,
+);
+expectLab("id 형식", labCodes({}, [{ ...LAB, id: "Lab_A" }]), "LAB_ID_INVALID");
+expectLab("id 중복", labCodes({}, [LAB, LAB]), "LAB_ID_DUPLICATE");
+expectLab("없는 트랙", labCodes({}, [{ ...LAB, trackId: "nope" }]), "LAB_TRACK_UNKNOWN");
+expectLab("없는 파일", labCodes({ "a.js": null }), "LAB_LOAD");
+expectLab("JS 속 </script", labCodes({ "a.js": "x='</SCRIPT>'" }), "LAB_LOAD");
+expectLab("CSS 속 </style", labCodes({ "s.css": "/* </style> */" }), "LAB_LOAD");
+expectLab("상대 이미지 참조", labCodes({ "index.html": '<img src="a.png">' }), "LAB_LOAD");
+expectLab("외부 스크립트", labCodes({ "index.html": '<script src="https://x.example/a.js"></script>' }), "LAB_LOAD");
+expectLab("외부 스타일", labCodes({ "index.html": '<link rel="stylesheet" href="https://x.example/a.css">' }), "LAB_LOAD");
+expectLab("CSS 외부 url()", labCodes({ "s.css": "a{background:url(https://x.example/a.png)}" }), "LAB_LOAD");
+expectLab("DVA 저장 키", labCodes({ "a.js": "localStorage.getItem('dva.progress.v1')" }), "LAB_STORAGE_FORBIDDEN");
+expectLab("localStorage.clear", labCodes({ "a.js": "localStorage.clear()" }), "LAB_STORAGE_FORBIDDEN");
+expectLab("테마 키", labCodes({ "a.js": "localStorage.setItem('theme','dark')" }), "LAB_STORAGE_FORBIDDEN");
+
+// ── 복습 (kind "review") — HTML 대신 문제 데이터를 본다 ─────────────────────
+const REVIEW_LAB = { id: "review-a", trackId: "saa-c03", kind: "review" as const };
+const reviewCase = (over: Record<string, unknown> = {}) => ({
+  answer: "a",
+  text: "[[말|k]] 를 {핵심} 적는다",
+  why: { b: "아니다" },
+  doc: "x.html",
+  ...over,
+});
+const reviewData = (over: Record<string, unknown> = {}, ids = ["q1"]) => ({
+  terms: { k: ["말", "뜻"] },
+  questions: ids.map((id) => ({ id, choices: { a: [], b: [] }, base: reviewCase(over), flip: reviewCase() })),
+});
+const reviewCodes = (data?: ReturnType<typeof reviewData>) =>
+  codes(
+    validateLabs([REVIEW_LAB], [{ id: "saa-c03" }], () => {
+      throw new Error("복습은 HTML 을 읽지 않는다");
+    }, data ? { "review-a": data } : {}),
+  );
+
+expectLab("정상 복습 → 통과 (HTML 안 읽음)", reviewCodes(reviewData()), null);
+expectLab("복습 데이터 없음", reviewCodes(), "REVIEW_DATA_MISSING");
+expectLab("문제 id 중복", reviewCodes(reviewData({}, ["q1", "q1"])), "REVIEW_ID_DUPLICATE");
+expectLab("선택지에 없는 정답", reviewCodes(reviewData({ answer: "z" })), "REVIEW_ANSWER_UNKNOWN");
+expectLab("why 누락", reviewCodes(reviewData({ why: {} })), "REVIEW_WHY_MISMATCH");
+expectLab("why 에 정답 포함", reviewCodes(reviewData({ why: { a: "x", b: "y" } })), "REVIEW_WHY_MISMATCH");
+expectLab("없는 용어 키", reviewCodes(reviewData({ text: "[[말|zz]] {핵심}" })), "REVIEW_TERM_UNKNOWN");
+expectLab("핵심 구절 없음", reviewCodes(reviewData({ text: "[[말|k]]" })), "REVIEW_KEY_PHRASE");
+expectLab("핵심 구절 둘", reviewCodes(reviewData({ text: "{a} {b}" })), "REVIEW_KEY_PHRASE");
+expectLab("doc 비어 있음", reviewCodes(reviewData({ doc: "" })), "REVIEW_DOC_MISSING");
 
 console.log("");
 if (failures === 0) {

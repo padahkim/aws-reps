@@ -1,6 +1,6 @@
-# aws-reps — AWS DVA-C02 학습 사이트
+# aws-reps — AWS DVA-C03 학습 사이트
 
-AWS Certified Developer – Associate(DVA-C02) 시험을 **한국어로, 읽기가 아니라 인출(retrieval)로** 준비하는 정적 학습 사이트. 개인 프로젝트다.
+AWS Certified Developer – Associate(DVA-C03) 시험을 **한국어로, 읽기가 아니라 인출(retrieval)로** 준비하는 정적 학습 사이트. 개인 프로젝트다.
 
 **▶ 라이브: <https://aws-reps.vercel.app>**
 
@@ -48,7 +48,6 @@ v1이 공개한 챕터는 **4개**였다. `ch0-1 AWS 기초` · `ch0-2 IAM` · `
 | **상태는 `localStorage`뿐, 로그인 없음** | 첫 화면에서 바로 공부를 시작할 수 있다. 회원가입은 학습앱에서 가장 큰 이탈 지점이고, 기기 간 동기화는 v1에 필요한 기능이 아니었다 |
 | **콘텐츠 ↔ 앱 분리** | 앱(`app/`)은 셸이고 학습 내용은 `content/`의 챕터 모듈이다. 데이터 통로는 `lib/content.ts` 하나이고, MDX 렌더 팔레트만 루트 `mdx-components.tsx`가 챕터 UI를 직접 연결한다. 앱은 본문의 내부 표현을 모른 채 규약이 내보내는 것만 소비한다 |
 | **콘텐츠 규약 + 검증기** | 챕터가 지켜야 할 계약을 [`content/schema.ts`](content/schema.ts)에 정본으로 두고, [`scripts/validate-content.ts`](scripts/validate-content.ts)(약 950줄, 검사 코드 60여 종)가 **빌드 전에** 값 수준까지 막는다. 챕터가 늘어도 앱이 조용히 깨지지 않는 유일한 방법이었다 |
-| **문서의 "사실 층"은 자동 생성** | `docs/ARCHITECTURE.md`의 챕터 인벤토리·스택 버전은 손으로 안 쓴다. `scripts/gen-arch-facts.ts`가 코드에서 뽑고 `--check`가 **CI 게이트**로 붙어, 문서가 코드와 어긋나면 PR이 깨진다. 문서를 두 번 낡히고 나서 넣은 장치다 |
 | **순수 로직 분리 + 회귀 테스트** | 진도·오답 노트의 계산은 `window`를 모르는 `*-core.ts`로 떼어 CI에서 픽스처로 돌린다. 이 층의 결함은 타입도 화면도 멀쩡한데 **며칠 뒤 복습 큐가 이상해지는** 모양으로 나와서, 눈으로는 못 잡는다 |
 | **상태관리·CSS 프레임워크 없음** | 인라인 스타일 + `globals.css`로 끝냈다. 이 규모에서 라이브러리는 문제를 풀어 주기보다 번들과 학습 비용을 늘린다 |
 
@@ -60,11 +59,11 @@ AWS 서비스 한도·동작은 틀리기 쉽고 틀리면 학습앱으로서 �
 
 ## 품질 게이트
 
-`develop` 대상 PR과 `develop` push마다 [CI](.github/workflows/ci.yml)가 돌린다:
+`main` 대상 PR과 `main` push마다 [CI](.github/workflows/ci.yml)가 돌린다:
 
 ```
-typecheck  →  validate  →  validate:test  →  progress:test  →  sw:test  →  docs:facts --check
-   타입        콘텐츠 계약    검증기 자체      진도·복습 로직     오프라인      문서 신선도
+typecheck  →  validate  →  validate:test  →  progress:test  →  sw:test
+   타입        콘텐츠 계약    검증기 자체      진도·복습 로직     오프라인
                                               회귀 픽스처       프리캐시
 ```
 
@@ -82,7 +81,7 @@ npm run build   # prebuild가 validate + 라우트 생성을 선행
 
 Node 버전은 `.nvmrc`(**24**)가 정본이다 — 로컬과 CI가 이 파일을 함께 읽는다. 실질 하한은 **22.18+**로, 검증·빌드 스크립트를 Node가 TS 그대로 실행하기 때문에 네이티브 타입 스트리핑이 안정화된 버전이 필요하다. Node 20에서는 `dev`는 떠도 `validate`·`build`가 깨진다. 패키지 매니저는 **npm 고정**.
 
-**구조를 자세히 보려면 → [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** (디렉터리 지도·콘텐츠 파이프라인·빌드 게이트·다이어그램). 문서 전체 지도는 [`docs/README.md`](docs/README.md), 프로젝트 규칙은 [`CLAUDE.md`](CLAUDE.md).
+**구조를 자세히 보려면 → [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** (디렉터리 지도·콘텐츠 파이프라인·빌드 게이트·다이어그램). 문서 전체 지도는 [`docs/README.md`](docs/README.md), 프로젝트 규칙은 [`AGENTS.md`](AGENTS.md)(Claude Code 메모는 [`CLAUDE.md`](CLAUDE.md)).
 
 ---
 

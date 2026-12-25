@@ -4,6 +4,15 @@
  */
 import { registry, type ChapterEntry } from "@/content/registry";
 import { glossary } from "@/content/glossary";
+import {
+  DEFAULT_TRACK_ID,
+  resolveTrack,
+  trackForChapter,
+  tracks,
+  type TrackDef,
+  type TrackDomainInfo,
+  type TrackId,
+} from "@/content/tracks";
 import type { GlossaryTerm, SelfQuizEntry, SessionConcept, SessionMixedItem } from "@/content/schema";
 
 export type {
@@ -21,12 +30,17 @@ export type {
   SessionDiagramNode,
   SessionMixedItem,
 } from "@/content/schema";
-export type { ChapterEntry };
+export type { ChapterEntry, TrackDef, TrackDomainInfo, TrackId };
+export { DEFAULT_TRACK_ID, resolveTrack, trackForChapter, tracks };
 
 // 예상 소요 (규약 v3.1, #161) — 서버 전용 모듈이다 (node:fs). 이 파일을 값으로 import 하는
 // 곳은 서버 컴포넌트뿐이라 통로를 여기로 통일한다 (앱은 content/ 를 직접 안 본다는 원칙).
 export { estimateChapter } from "./reading-time";
 export type { ChapterEstimate } from "./reading-time";
+
+// 실습 — 정의(content/labs.ts)와 HTML 로더(서버 전용, node:fs)도 같은 통로로 본다.
+export { labs, LAB_SECTION_TITLE, type LabDef } from "@/content/labs";
+export { loadLabHtml } from "./labs";
 
 // 셀프 퀴즈 렌더 컴포넌트 (#98) — 앱은 content/ 를 직접 import 하지 않는다는 이 파일의
 // 원칙을 지키기 위한 통로 re-export ("use client" 경계는 원 모듈에 있어 그대로 보존된다).
@@ -51,6 +65,15 @@ export function getAllChapters(): ChapterEntry[] {
 
 export function getChapter(id: string): ChapterEntry | undefined {
   return registry.find((entry) => entry.data.chapterMeta.id === id);
+}
+
+/** 특정 트랙에 속한 챕터 목록 — tracks.ts 의 chapterIds 순서를 따른다. */
+export function getChaptersForTrack(track: TrackDef): ChapterEntry[] {
+  const byId = new Map(registry.map((entry) => [entry.data.chapterMeta.id, entry]));
+  return track.chapterIds.flatMap((id) => {
+    const entry = byId.get(id);
+    return entry ? [entry] : [];
+  });
 }
 
 // 섹션 페이지 수 규칙 (#59) 과 그로부터 나오는 라우트 목록 — 이 파일이 소유하지 않는다.

@@ -60,7 +60,7 @@ export function AppBar() {
           안 그러면 넓은 화면에서 뒤로·홈만 뷰포트 양끝으로 날아가 본문과 어긋난다 */}
       <div className="app-bar-inner">
         {isHome ? (
-          <span className="app-bar-brand">DVA 학습</span>
+          <span className="app-bar-brand">AWS 학습</span>
         ) : (
           <button type="button" className="app-bar-btn" onClick={back}>
             <Chevron />
@@ -88,11 +88,13 @@ export function AppBar() {
  *   /chapters/{id}        →  /               홈(= 챕터 목록)
  *   /glossary             →  /
  *   /review               →  /
+ *   /labs/{id}            →  /?track=saa    실습 목록이 있는 SAA 홈
  *
- * 섹션 페이지만 예외이고 나머지는 전부 홈이다 — 이 앱의 계층이 2단이라 그렇다.
+ * 섹션·실습 페이지만 예외이고 나머지는 전부 홈이다 — 이 앱의 계층이 2단이라 그렇다.
  * 라우트가 늘면 여기에 줄을 추가한다 (라우트 정본은 app/ 디렉터리 구조다).
  */
 function parentOf(pathname: string): string {
+  if (pathname.startsWith("/labs/")) return "/?track=saa";
   const sec = /^\/chapters\/([^/]+)\/[^/]+\/?$/.exec(pathname);
   return sec ? `/chapters/${sec[1]}` : "/";
 }

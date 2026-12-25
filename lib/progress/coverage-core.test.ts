@@ -34,7 +34,7 @@ function eq(label: string, actual: unknown, expected: unknown): void {
 console.log("countsAsDone — 진행률 분자 (§3-1)");
 {
   eq("정식 완료는 센다", countsAsDone("완료"), true);
-  // D4·D6 의 요점 — 퀴즈 없는 챕터가 열람만으로 닫힌 것도 진행률에 들어가야
+  // D4·D6 의 요점 — 퀴즈 없는 챕터가 전 섹션 열람으로 닫힌 것도 진행률에 들어가야
   // #29 레거시 유입 기간 내내 진행률이 눌리지 않는다
   eq('"열람 완료"도 센다 (D4·D6)', countsAsDone("열람 완료"), true);
   eq("미완료는 안 센다", countsAsDone("미완료"), false);

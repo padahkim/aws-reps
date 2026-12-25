@@ -895,7 +895,7 @@ export const glossary: GlossaryTerm[] = [
     id: "dva",
     term: "DVA",
     full: "AWS Certified Developer - Associate",
-    short: "이 사이트가 준비하는 시험 — 개발자 관점의 AWS 어소시에이트 자격시험이다(코드 DVA-C02).",
+    short: "이 사이트가 준비하는 시험 — 개발자 관점의 AWS 어소시에이트 자격시험이다(코드 DVA-C03).",
     chapterId: "ch0-1",
   },
   {

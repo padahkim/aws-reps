@@ -12,9 +12,9 @@ export const dynamic = "force-static";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "AWS DVA-C02 학습",
-    short_name: "DVA 학습",
-    description: "AWS Certified Developer – Associate 시험 대비 학습 사이트",
+    name: "AWS 자격증 학습",
+    short_name: "AWS 학습",
+    description: "AWS SAA-C03 · DVA-C03 자격증 대비 학습 사이트",
     lang: "ko",
     start_url: "/",
     scope: "/",
