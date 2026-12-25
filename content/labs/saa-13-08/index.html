@@ -274,18 +274,23 @@ const Sim = (() => {
     return { s, op: 'stack', up, rep };
   }
   function spread(s0) {
-    if (!s0.pick.length) return { s: s0, op: 'none' };
     const s = cp(s0), d = s.depl; s.now += 4;
-    const rep = !!d && d.by === 'one', first = !d || rep, old = first ? [] : d.cells, adds = s.pick.filter(c => !old.includes(c)), dels = old.filter(c => !s.pick.includes(c)), chg = !first && !same(s);
-    if (!first && !adds.length && !dels.length && !chg) { log(s, '바뀐 내용 없이 다시 펼침 · 변경 없음', 0); return { s, op: 'same' }; }
+    const rep = !!d && d.by === 'one', first = !d || rep, old = first ? [] : d.cells, adds = s.pick.filter(c => !old.includes(c)), chg = !first && !same(s);
+    if (!s.pick.length && !chg) return { s: s0, op: 'none' };
+    if (!first && !adds.length && !chg) { log(s, '바뀐 내용 없이 다시 펼침 · 변경 없음', 0); return { s, op: 'same' }; }
     if (rep) { log(s, '스택 하나로 만든 것을 지움', 1); s.depl = null; }
-    if (dels.length) log(s, '고르지 않은 곳의 스택을 지움', dels.length);
-    const mv = moved(s), keep = old.length - dels.length; put(s, s.pick.slice(), 'set');
-    if (chg && keep) log(s, 'StackSet 업데이트' + (mv ? ' · 서버를 새로 만들고 옛 서버는 지움' : ' · 템플릿 v' + s.depl.ver), keep);
+    const mv = moved(s); put(s, ORDER.filter(c => old.includes(c) || adds.includes(c)), 'set'); // 업데이트는 고르지 않은 곳의 스택을 지우지 않는다
+    if (chg) log(s, 'StackSet 업데이트' + (mv ? ' · 서버를 새로 만들고 옛 서버는 지움' : ' · 템플릿 v' + s.depl.ver), old.length);
     if (adds.length) log(s, first ? 'StackSet으로 한 번에 만듦' : 'StackSet에 스택 추가', adds.length);
-    return { s, op: 'spread', first, rep, adds, dels, chg };
+    return { s, op: 'spread', first, rep, adds, chg };
   }
-  return { fmt, cp, start, same, ver, edit, split, join, pick, stack, spread };
+  const unpicked = s => s.depl && s.depl.by === 'set' ? s.depl.cells.filter(c => !s.pick.includes(c)) : [];
+  function drop(s0) { // StackSet에서 스택 삭제: 업데이트와 별개인 작업
+    const s = cp(s0), dels = unpicked(s); if (!dels.length) return { s: s0, op: 'none' };
+    s.now += 3; s.depl.cells = s.depl.cells.filter(c => !dels.includes(c)); if (!s.depl.cells.length) s.depl = null;
+    log(s, 'StackSet에서 고르지 않은 곳의 스택을 삭제', dels.length); return { s, op: 'drop', dels };
+  }
+  return { fmt, cp, start, same, ver, edit, split, join, pick, stack, spread, unpicked, drop };
 })();
 
 /* ── 2. 단계 ─────────────────────────────────────────────── */
@@ -301,10 +306,10 @@ const NOTES = [
   { t: '템플릿과 스택', on: null, b: '템플릿은 만들 것을 적은 설계도 파일이고, 스택은 그 설계도로 실제로 만든 묶음이에요.' },
   { t: '중첩 스택 (Nested Stacks)', on: 'parts', b: '반복되는 구성을 별도 템플릿으로 떼어 내고, 다른 템플릿에서 AWS::CloudFormation::Stack으로 불러 써요. 맨 바깥 스택을 루트 스택이라고 해요. 업데이트는 루트 스택에서 시작해요.' },
   { t: '계정과 리전', on: 'places', b: 'AWS 계정은 리소스, 권한, 요금이 나뉘는 공간이에요. 리전은 AWS 서버 시설이 모여 있는 지역이에요. 같은 계정 안에서도 리전마다 따로 만들어요.' },
-  { t: 'StackSets', on: 'places', b: '템플릿 하나로 여러 계정과 리전에 스택을 만들고, 업데이트하고, 지워요. 관리하는 쪽이 관리자 계정, 만들어지는 쪽이 대상 계정이에요. 먼저 두 계정 사이에 권한을 연결해 둬야 해요.' },
+  { t: 'StackSets', on: 'places', b: '템플릿 하나로 여러 계정과 리전에 스택을 만들고, 업데이트하고, 지워요. 업데이트는 고르지 않은 곳의 스택을 지우지 않아요. 빼려면 <b>스택 삭제</b>를 따로 해야 해요. 관리하는 쪽이 관리자 계정, 만들어지는 쪽이 대상 계정이에요. 먼저 두 계정 사이에 권한을 연결해 둬야 해요.' },
   { t: '무엇을 고를까', on: 'flip', b: '템플릿 안에 같은 부품이 반복되면 중첩 스택, 같은 것을 여러 계정·리전에 두려면 StackSets, 두 문제가 함께 있으면 둘 다 써요.' },
   { t: '모형 전제 · 함께 쓸 때의 권한', on: 'both', b: '이 실습은 <b>자체 관리형 권한</b>을 미리 준비해 둔 예시예요. 관리자 계정과 대상 계정에 필요한 IAM 역할(권한을 담아 두는 것)을 직접 만들어 서로 연결해 두는 방식이에요.<br>AWS Organizations에 맡기는 <b>서비스 관리형 권한</b>에서 중첩 스택을 함께 쓸 수 있는지는 공식 문서끼리 설명이 달라요. 실제로 쓰기 전에 최신 문서와 내 설정을 확인하세요.' },
-  { t: '이 모형의 단순화', on: null, b: '리소스를 몇 개만 그리고 시각은 가상이에요. 부품 파일은 실제로는 S3에 올려 그 주소를 적어요. 서버 이미지 ID처럼 리전마다 다른 값은 매개변수 등으로 맞춰야 해요. StackSet이 한 번에 처리하는 계정 수는 설정에 따라 달라요. 한 칸에 한 벌만 두려고, 만드는 방법을 바꾸면 앞의 스택을 지우고 새로 만들어요.' }];
+  { t: '이 모형의 단순화', on: null, b: '리소스를 몇 개만 그리고 시각은 가상이에요. 부품 파일은 실제로는 S3에 올려 그 주소를 적어요. 서버 이미지 ID처럼 리전마다 다른 값은 매개변수 등으로 맞춰야 해요. StackSet이 한 번에 처리하는 계정 수는 설정에 따라 달라요. 실제로는 스택 추가와 업데이트가 따로 있는 작업이지만 버튼 하나로 합쳤어요. 일부 계정·리전만 골라 업데이트할 수도 있는데, 그러면 나머지는 <code>OUTDATED</code>(최신이 아님)로 남아요. 한 칸에 한 벌만 두려고, 만드는 방법을 바꾸면 앞의 스택을 지우고 새로 만들어요.' }];
 
 /* ── 3. 화면 상태 ────────────────────────────────────────── */
 const $ = q => document.querySelector(q);
@@ -452,9 +457,10 @@ function board() {
   }
   // 만드는 방법 두 가지
   const up1 = d && d.by === 'one', upS = d && d.by === 'set', dirty = d && !Sim.same(s), r1_ = C.one && up1 && dirty, same = top_().op === 'same';
-  const setNew = upS && (dirty || !eq(s.pick, d.cells));
+  const setNew = upS && (dirty || s.pick.some(c => !d.cells.includes(c))), setOff = !s.pick.length && !(upS && dirty), un = Sim.unpicked(s);
   h += `<button type="button" class="n act tp upd f12${r1_ ? ' solid call' : nx === 'stack' ? ' call' : ''}" style="${at(276, big() ? 150 : 74, 98, 70)}" data-do="stack" data-fk="stack" ${b ? 'disabled' : ''}><span>${up1 ? '스택<br>업데이트' : '스택 하나<br>만들기'}</span>${ONE}</button>`;
-  if (C.set) h += `<button type="button" class="n act st upd f12${s.pick.length && (!upS || setNew) ? ' solid call' : ''}" style="${at(276, 213, 98, 74)}" data-do="spread" data-fk="spread" ${b || !s.pick.length ? 'disabled' : ''}><span>${!s.pick.length ? '펼칠 곳을<br>먼저 골라요' : upS ? 'StackSet<br>업데이트' : 'StackSet<br>' + s.pick.length + '곳에 펼치기'}</span>${FAN}</button>`;
+  if (C.set) h += `<button type="button" class="n act st upd f12${(upS ? setNew : s.pick.length) ? ' solid call' : ''}" style="${at(276, 213, 98, 74)}" data-do="spread" data-fk="spread" ${b || setOff ? 'disabled' : ''}><span>${setOff ? '펼칠 곳을<br>먼저 골라요' : upS ? 'StackSet<br>업데이트' : 'StackSet<br>' + s.pick.length + '곳에 펼치기'}</span>${FAN}</button>`;
+  if (C.set && un.length) h += `<button type="button" class="n act st upd f12${nx === 'drop' ? ' solid call' : ''}" style="${at(276, 342, 98, 74)}" data-do="drop" data-fk="drop" ${b ? 'disabled' : ''}><span>안 고른 ${un.length}곳<br>스택 삭제</span></button>`;
   if (same) h += `<div class="n f12" style="${at(276, big() ? 226 : 294, 98, 40)};display:grid;place-items:center;text-align:center;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-weight:700;line-height:1.35">바뀐 내용<br>없음</div>`;
   if (ui.drag) h += `<div class="ghost f13" id="ghost">판매 창구 부품</div>`;
   return h + '<svg class="lay" id="fly" viewBox="0 0 960 500" aria-hidden="true"></svg>';
@@ -470,9 +476,10 @@ function next(s) {
   if (free || node() === 'say' || met(s)) return null;
   const four = s.pick.length === 4, set = s.depl && s.depl.by === 'set', dirty = s.depl && !Sim.same(s);
   if (node() === 'parts') return !s.split ? ['grip', '템플릿에서 창구 하나를 아래 보라색 칸으로 끌어 오세요.'] : !s.vals.every(v => v) ? ['edit', '부품에 적힌 <b>t3.small</b>을 눌러 t3.large로 바꾸세요.'] : ['stack', `가운데 <b>${s.depl ? '스택 업데이트' : '스택 하나 만들기'}</b>를 누르세요.`];
-  if (node() === 'places') return !s.depl && !s.pick.length ? ['stack', '가운데 <b>스택 하나 만들기</b>를 누르고, 몇 칸에 생기는지 보세요.'] : !four ? ['pick', `오른쪽 칸을 눌러 네 곳을 모두 고르세요. (${s.pick.length}/4)`] : cells(s).length < 4 ? ['spread', `가운데 <b>${set ? 'StackSet 업데이트' : 'StackSet 4곳에 펼치기'}</b>를 누르세요.`] : !s.vals[0] ? ['edit', '템플릿의 <b>30</b>을 눌러 90으로 바꾸세요.'] : ['spread', '가운데 <b>StackSet 업데이트</b>를 누르세요.'];
+  if (node() === 'places') return !s.depl && !s.pick.length ? ['stack', '가운데 <b>스택 하나 만들기</b>를 누르고, 몇 칸에 생기는지 보세요.'] : !four && cells(s).length < 4 ? ['pick', `오른쪽 칸을 눌러 네 곳을 모두 고르세요. (${s.pick.length}/4)`] : cells(s).length < 4 ? ['spread', `가운데 <b>${set ? 'StackSet 업데이트' : 'StackSet 4곳에 펼치기'}</b>를 누르세요.`] : !s.vals[0] ? ['edit', '템플릿의 <b>30</b>을 눌러 90으로 바꾸세요.'] : ['spread', '가운데 <b>StackSet 업데이트</b>를 누르세요.'];
   const q = REQ[req], count = ['', '만들 곳을 세어 보세요. 한 곳이면 <b>스택 하나</b>, 여러 곳이면 칸을 고르고 <b>StackSet</b>이에요.'], extra = s.pick.filter(c => !q.cells.includes(c));
   if (extra.length) return ['', `요청에 없는 칸(${extra.map(c => CELL[c].join('·')).join(', ')})을 다시 눌러 빼세요.`];
+  if (set && eq(s.pick, q.cells) && Sim.unpicked(s).length) return ['drop', '칸을 빼도 만든 스택은 남아 있어요. 가운데 <b>스택 삭제</b>를 누르세요.'];
   if (s.depl && !dirty && !eq(s.pick, q.cells) && q.cells.some(c => !cells(s).includes(c))) return count; // 방금 빈 곳이 생겼으면 장소부터
   if (q.split && !s.split) return ['', '템플릿을 보세요. 똑같은 창구가 반복되면 하나를 떼어 내세요.'];
   if (dirty && eq(cells(s), q.cells)) return ['', '설계도가 바뀌었어요. 가운데 <b>업데이트</b>를 눌러 반영하세요.'];
@@ -482,6 +489,7 @@ function next(s) {
 const goalBox = s => `<div class="goals">${next(s) ? `<p class="now"><b>지금 할 일</b>${next(s)[1]}</p>` : ''}<b>${met(s) ? '모두 끝냈어요' : '이렇게 되면 완료'}</b>${goals(s).map(g => `<div class="${g[1] ? 'ok' : ''}">${g[1] ? OK : NA}<span>${g[0]}</span></div>`).join('')}</div>`;
 const PREMISE = '<p class="premise"><b>모형 전제</b><span>자체 관리형 권한을 준비해 둔 예시예요.</span><button type="button" data-note data-fk="premise">노트 보기</button></p>';
 const SAME = '템플릿도, 만들 곳도 지난번과 같아서 바꿀 것이 없었어요.';
+const KEPT = 'StackSet 업데이트는 고르지 않은 곳의 스택을 <b>지우지 않아요.</b> 빼려면 <b>스택 삭제</b>를 따로 눌러야 해요.';
 const V = {
   parts(s, T) {
     const ok = met(s), all = s.vals.every(v => v), any = s.vals.some(v => v), dep = Sim.same(s);
@@ -504,10 +512,11 @@ const V = {
       tip: four ? ['템플릿 맨 아래 숫자가 보관 기간이에요.', '템플릿의 30을 눌러 90으로 바꾸고, 네 칸이 모두 골라진 채로 StackSet 업데이트를 누르세요.'] : ['칸 네 개를 모두 눌러 고른 다음, 가운데 청록색 버튼을 눌러 보세요.', '운영·서울, 운영·도쿄, 개발·서울, 개발·도쿄를 고르고 “StackSet 4곳에 펼치기”를 누르세요.'] };
     let t = '네 곳 모두에 기록 보관함을 두래요', x = coach('회사 규칙이 생겼어요. <b>계정 2개 × 리전 2개</b>, 모두 네 곳에 접속 기록 보관함을 똑같이 둬야 해요.') + coach('먼저 <b>스택 하나 만들기</b>를 눌러 어디에 생기는지 보세요. 그다음 칸을 골라 <b>StackSet</b>으로 펼쳐 보세요.', 'sunk');
     if (ok) { t = '2단계 완료!'; x = win('한 번 고쳐서 네 곳이 함께 바뀌었어요.') + coach('<b>StackSets</b>는 템플릿 하나로 여러 계정·리전의 스택을 만들고 함께 바꿔요. 지금 본 것처럼 기본 설정에서는 리전을 하나씩 차례로 처리해요.', 'res') + coach('관리하는 쪽을 <b>관리자 계정</b>, 스택이 생기는 쪽을 <b>대상 계정</b>이라고 불러요.', 'sunk'); v.hint = '서울 두 곳이 먼저, 도쿄 두 곳이 그다음에 바뀌었어요.'; }
-    else if (T.op === 'same') { t = '아무 일도 일어나지 않았어요'; x = coach(SAME, 'warn'); }
+    else if (T.op === 'same') { t = '아무 일도 일어나지 않았어요'; x = coach(Sim.unpicked(s).length ? KEPT : SAME, 'warn'); }
+    else if (T.op === 'drop') { t = '안 고른 곳의 스택만 지웠어요'; x = coach('이렇게 빼는 일은 업데이트와 <b>따로</b> 하는 작업이에요. 규칙은 네 곳 모두이니, 빠진 칸을 다시 골라 펼쳐 보세요.', 'warn'); }
     else if (T.op === 'stack' && !T.up) { t = '한 곳에만 생겼어요'; x = coach('스택 하나는 <b>만든 계정과 리전 안에만</b> 있어요. 나머지 세 곳은 비어 있죠. 곳마다 들어가 되풀이할 수도 있지만, 한 번에 펼쳐 볼까요?', 'warn'); }
     else if (T.op === 'edit') { t = '설계도만 ' + KIND.log.v[s.vals[0]] + '일이 됐어요'; x = coach(up ? '아직 네 곳은 그대로예요. 점선이 바뀔 모습이에요. <b>StackSet 업데이트</b>를 한 번 눌러 보세요.' : '만든 것에는 아직 반영되지 않았어요.', 'tpl'); }
-    else if (four) { t = '한 번에 네 곳에 생겼어요'; x = coach('설계도 하나를 네 곳에 펼쳤어요. 이렇게 연결해서 관리하는 틀이 <b>StackSet</b>이에요.', 'res') + `<blockquote class="quote">“기록은 90일 동안 보관해 주세요.”<br><span style="font-weight:500;color:var(--ink-3)">감사팀에서 온 메시지</span></blockquote>` + (s.pick.length < 4 ? coach('고르지 않은 곳은 업데이트할 때 지워져요.', 'warn') : ''); }
+    else if (four) { t = '한 번에 네 곳에 생겼어요'; x = coach('설계도 하나를 네 곳에 펼쳤어요. 이렇게 연결해서 관리하는 틀이 <b>StackSet</b>이에요.', 'res') + `<blockquote class="quote">“기록은 90일 동안 보관해 주세요.”<br><span style="font-weight:500;color:var(--ink-3)">감사팀에서 온 메시지</span></blockquote>` + (s.pick.length < 4 ? coach(KEPT, 'warn') : ''); }
     else if (T.op === 'pick') { t = s.pick.length ? s.pick.length + '곳을 골랐어요' : '아직 고른 곳이 없어요'; x = coach(s.pick.length === 4 ? '네 곳을 다 골랐어요. 가운데 <b>StackSet 4곳에 펼치기</b>를 누르고 무엇이 지나가는지 보세요.' : '보라 점선이 새로 만들어질 모습이에요. 규칙은 네 곳 모두예요.'); }
     else if (up) { t = n + '곳에 똑같이 생겼어요'; x = coach('아직 빠진 곳이 있어요. 칸을 더 고르고 다시 펼치면 <b>빠진 곳에만</b> 더해져요.', 'warn'); }
     return Object.assign(v, { ctx: T.op ? '' : '월요일 10:00 · 이번엔 다른 설계도예요', title: t, text: x });
@@ -522,10 +531,10 @@ const V = {
       x = win(['맞게 만들었어요. 부품만 나누면 되는 요청이었어요.', '맞게 만들었어요. 만들 곳만 늘리면 되는 요청이었어요.', '맞게 만들었어요. 두 도구를 함께 쓰는 요청이었어요.'][req]) + coach(['창구를 부품으로 떼어 냈으니, 다음에는 <b>한 번만</b> 고치면 돼요. 이 방법이 <b>중첩 스택</b>이에요.', '설계도 하나를 서울과 도쿄에 똑같이 펼쳤어요. 이 방법이 <b>StackSet</b>이에요.', '각 칸 <b>안</b>은 중첩 스택으로 조립했고, 칸 <b>사이</b>는 StackSet으로 펼쳤어요. 두 조건이 모두 필요하면 이렇게 함께 쓸 수 있어요.'][req], 'res')
         + (req === 0 && d.by === 'set' ? coach('<b>참고:</b> 이번에는 StackSet 버튼으로 만들었어요. 결과는 맞으니 다시 하지 않아도 돼요. 만들 곳이 한 곳뿐이면 <b>스택 하나 만들기</b>가 더 간단해요.', 'sunk') : '');
     }
-    else if (T.op === 'same') { t = '아무 일도 일어나지 않았어요'; x = coach(SAME, 'warn') + coach(r.b, 'sunk'); }
-    else if ((T.op === 'stack' || T.op === 'spread') && dep) {
+    else if (T.op === 'same') { t = '아무 일도 일어나지 않았어요'; x = coach(Sim.unpicked(s).length ? KEPT : SAME, 'warn') + coach(r.b, 'sunk'); }
+    else if (['stack', 'spread', 'drop'].includes(T.op) && dep) {
       if (miss.length) { t = nm(miss) + '가 비어 있어요'; x = coach(d.by === 'one' && s.split ? '부품으로 나눠도 <b>여전히 한 곳 안</b>이에요. 중첩 스택은 장소를 늘려 주지 않아요.' : d.by === 'one' ? '스택 하나는 만든 곳에만 있어요. 만들 곳을 골라서 펼쳐 보세요.' : '펼칠 곳을 더 고르고 업데이트해 보세요.', 'warn'); }
-      else if (extra.length) { t = '필요 없는 곳에도 생겼어요'; x = coach(`${nm(extra)}에도 서버가 생겼어요. 안 쓰는 서버도 켜져 있으면 요금이 나와요. 고른 칸을 다시 눌러 빼 보세요.`, 'warn'); }
+      else if (extra.length) { t = '필요 없는 곳에도 생겼어요'; x = coach(`${nm(extra)}에도 서버가 생겼어요. 안 쓰는 서버도 켜져 있으면 요금이 나와요. 고른 칸을 다시 눌러 뺀 다음 <b>스택 삭제</b>를 눌러 보세요.`, 'warn'); }
       else { t = '생기긴 했는데 세 번 적혀 있어요'; x = coach('다음에 창구를 고치려면 설계도를 <b>세 번</b> 고쳐야 해요. 장소를 늘려도 이 문제는 그대로예요. 반복되는 창구를 떼어 내 보세요.', 'warn'); }
     } else if (T.op === 'split') { t = '창구 설계도가 하나로 모였어요'; x = coach('이제 어디에 만들지 생각해 보세요. 요청에 나온 곳은 ' + (r.cells.length > 1 ? '<b>두 곳</b>이에요.' : '<b>한 곳</b>이에요.'), 'tpl'); }
     else if (d && !dep) { t = '설계도가 바뀌었어요'; x = coach('실제 스택은 아직 그대로예요. 업데이트로 반영해 보세요.', 'tpl'); }
@@ -545,7 +554,7 @@ const V = {
   free(s, T) {
     const n = cells(s).length, d = s.depl;
     return { title: '마음껏 만들어 보세요', text: coach('여기서 한 일은 <b>수업 진도에 기록되지 않아요</b>. 수업 화면도 그대로 남아 있어요.'),
-      more: `<div class="tabs" role="group" aria-label="설계도 고르기">${[['ticket', '티켓 서비스'], ['page', '안내 페이지'], ['log', '기록 보관함']].map(k => `<button type="button" data-kind="${k[0]}" data-fk="kind${k[0]}" aria-pressed="${free === k[0]}">${k[1]}</button>`).join('')}</div>` + coach(d ? `지금은 <b>${n}곳</b>에 ${d.by === 'set' ? 'StackSet으로' : '스택 하나로'} 만들었어요. 칸 안은 ${d.split ? '<b>부품으로 나뉘어</b> 있어요.' : '나뉘지 않은 한 덩어리예요.'}` : '아직 만든 것이 없어요. 이런 것도 해 보세요: 네 곳에 펼친 뒤 두 곳만 빼고 다시 펼치기.', 'sunk'),
+      more: `<div class="tabs" role="group" aria-label="설계도 고르기">${[['ticket', '티켓 서비스'], ['page', '안내 페이지'], ['log', '기록 보관함']].map(k => `<button type="button" data-kind="${k[0]}" data-fk="kind${k[0]}" aria-pressed="${free === k[0]}">${k[1]}</button>`).join('')}</div>` + coach(d ? `지금은 <b>${n}곳</b>에 ${d.by === 'set' ? 'StackSet으로' : '스택 하나로'} 만들었어요. 칸 안은 ${d.split ? '<b>부품으로 나뉘어</b> 있어요.' : '나뉘지 않은 한 덩어리예요.'}` : '아직 만든 것이 없어요. 이런 것도 해 보세요: 네 곳에 펼친 뒤 두 곳만 골라 스택 삭제하기.', 'sunk'),
       chip: '자유 실험', hint: 'F나 Esc를 누르면 수업으로 돌아가요.', cta: '수업으로 돌아가기', act: () => setFree(null) };
   }
 };
@@ -624,11 +633,12 @@ async function run(r) {
     await tween(360, t => { if (!alive()) return; ui.wk = r.s.vals.map((v, i) => lerp(w0[i], v, spring(t))); paint(); }); if (alive()) { ui.wk = r.s.vals.slice(); ui.skip = false; paint(); }
     return;
   }
-  if (r.op !== 'stack' && r.op !== 'spread') return end();
+  if (!['stack', 'spread', 'drop'].includes(r.op)) return end();
   const v1 = viewOf(r.s), by = v1.by, V = ui.view;
-  Object.assign(ui, { busy: true, skip: false, todo: Object.keys(v1.cells).filter(c => r.rep || !ui.view.cells[c] || !Sim.same(s0)), hintN: 0, label: by === 'set' ? '여러 곳에 펼치는 중' : r.up ? '스택에 반영하는 중' : '스택을 만드는 중' }); render();
+  Object.assign(ui, { busy: true, skip: false, todo: r.op === 'drop' ? [] : Object.keys(v1.cells).filter(c => r.rep || !ui.view.cells[c] || !Sim.same(s0)), hintN: 0, label: r.op === 'drop' ? '스택을 지우는 중' : by === 'set' ? '여러 곳에 펼치는 중' : r.up ? '스택에 반영하는 중' : '스택을 만드는 중' }); render();
   const gone = Object.keys(V.cells).filter(c => r.rep || !v1.cells[c]);
   if (gone.length) { await tween(300, t => { if (!alive()) return; gone.forEach(c => { V.cells[c].pop = 1 - t; }); paint(); }); if (!alive()) return; gone.forEach(c => delete V.cells[c]); }
+  if (r.op === 'drop') return end();
   V.by = by; $('#dg').innerHTML = board();
   const cs = Object.keys(v1.cells).filter(c => !V.cells[c] || !Sim.same(s0)), groups = by === 'set' ? [['ps', 'ds'], ['pt', 'dt']].map(g => g.filter(c => cs.includes(c))).filter(g => g.length) : [cs]; // 리전 하나씩
   for (const g of groups) {

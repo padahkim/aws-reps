@@ -309,10 +309,10 @@
     const sg = seg('data-dpol', ['없음', 'Retain'], p, false);
     let title, text;
     if (!done) { title = 'UpdateReplacePolicy를 어떻게 할까요?'; text = coach('업데이트로 DB가 교체될 때 <b>옛 DB</b>를 어떻게 할지 정하는 값이에요. 값을 고르고 변경 세트를 실행해 보세요.', 'tpl'); }
-    else if (!keep) { title = '새 DB는 비어 있고, 옛 DB는 삭제됐어요'; text = coach('정책을 안 적으면 교체된 옛 DB는 <b>삭제</b>돼요. 이미 <code>DeletionPolicy: Retain</code>을 적어 뒀지만 교체에는 적용되지 않았어요.', 'tpl') + coach('새 DB로 데이터가 저절로 옮겨 가지 않아요. 실무에서는 먼저 스냅샷을 만들고 복원 계획을 세워요.', 'sunk'); }
-    else { title = '새 DB는 비어 있고, 옛 DB는 스택 밖에 남았어요'; text = coach('<code>UpdateReplacePolicy: Retain</code> 덕분에 옛 DB가 지워지지 않고 <b>스택 밖</b>에 남았어요. 요금은 계속 나와요.', 'tpl') + coach('새 DB로 데이터가 저절로 옮겨 가지 않아요. 실무에서는 먼저 스냅샷을 만들고 복원 계획을 세워요.', 'sunk'); }
+    else if (!keep) { title = '새 DB는 비어 있고, 옛 DB는 삭제됐어요'; text = coach('정책을 안 적으면 교체된 옛 DB는 <b>삭제</b>돼요. 이미 <code>DeletionPolicy: Retain</code>을 적어 뒀지만 교체에는 적용되지 않았어요.', 'tpl') + coach('데이터는 새 DB로 저절로 옮겨 가지 않고, 스택 밖 앱의 <b>접속 주소</b>도 직접 바꿔야 해요. 실무에서는 먼저 스냅샷을 만들고 복원 계획을 세워요.', 'sunk'); }
+    else { title = '새 DB는 비어 있고, 옛 DB는 스택 밖에 남았어요'; text = coach('<code>UpdateReplacePolicy: Retain</code> 덕분에 옛 DB가 지워지지 않고 <b>스택 밖</b>에 남았어요. 요금은 계속 나와요.', 'tpl') + coach('데이터는 새 DB로 저절로 옮겨 가지 않고, 스택 밖 앱의 <b>접속 주소</b>도 직접 바꿔야 해요. 실무에서는 먼저 스냅샷을 만들고 복원 계획을 세워요.', 'sunk'); }
     return { title: title, text: text, after: '<div class="q">TicketDB의 UpdateReplacePolicy</div>' + sg + (done ? '' : polDesc(PD3[p], keep ? 'good' : '')), s: s, o: {}, logState: s, nowFrom: done ? nEv(a) : 99, clock: clk('', s),
-      state: done ? ['w', '새 DB는 비어 있음'] : ['w', '실행 전'], chip: '심화', hint: done ? '환불 창구는 새 DB를 조회하지만 구매 내역이 없어요.' : '값을 고르면 왼쪽 종이에 적혀요. 실행하기 전에는 스택이 바뀌지 않아요.',
+      state: done ? ['w', '새 DB는 비어 있음'] : ['w', '실행 전'], chip: '심화', hint: done ? (keep ? '환불 창구는 옛 DB의 주소를 그대로 써서 아직 조회할 수 있어요.' : '환불 창구가 쓰던 옛 DB의 주소에는 이제 연결할 DB가 없어요.') : '값을 고르면 왼쪽 종이에 적혀요. 실행하기 전에는 스택이 바뀌지 않아요.',
       act: !done, play: { a: a, b: b },
       cta: done ? { label: '두 정책 비교하기', fn: () => doNext(false) } : { label: '변경 세트 실행하기', fn: () => doAct() },
       subs: (done ? [{ label: '다른 값으로 다시 보기', fn: () => { ui.dpol = keep ? '없음' : 'Retain'; render({ keepFocus: true }); doAct(); } }] : []).concat([{ label: '심화 나가기 · ' + retName() + '으로', cls: 'deep', fn: exitDeepFn }]) };

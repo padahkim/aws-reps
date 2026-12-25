@@ -250,7 +250,8 @@ const Sim = (() => {
   function move(s0) {
     const s = cp(s0);
     if (used(s)) { s.tried = 1; log(s, '포스터 스택', '버킷 바꾸기 · 출력값이 바뀜', '막힘', 1); return { s, op: 'lock', x: '쓰는 중인 값이라 못 바꿔요' }; }
-    s.src.b = NEXT[s.src.b]; s.moved = 1; log(s, '포스터 스택', '새 버킷으로 바꿈 · poster-' + s.src.b, '성공'); return { s, op: 'move' };
+    // 받는 쪽이 아직 쓰는 옛 이름은 다시 쓰지 않는다 (값을 다시 읽지 않았는데 우연히 맞는 일을 막는다)
+    s.src.b = NEXT[s.src.b]; if (s.src.b === s.dst.val) s.src.b = NEXT[s.src.b]; s.moved = 1; log(s, '포스터 스택', '새 버킷으로 바꿈 · poster-' + s.src.b, '성공'); return { s, op: 'move' };
   }
   function kill(s0) {
     const s = cp(s0);
