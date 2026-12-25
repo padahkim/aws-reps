@@ -6,21 +6,23 @@
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { cardState, iso, when, type CardState } from "@/lib/review/commute-core";
+import { ALL_IDS, cardState, dueNote, iso, when, type CardState } from "@/lib/review/commute-core";
 import { KEY, loadSaved } from "@/lib/review/commute-store";
+
+const TOTAL = ALL_IDS.length;
 
 function copy(state: CardState, today: string): { title: string; body: string; action: string; quiet?: boolean } {
   switch (state.kind) {
     case "resume":
       return { title: "풀던 문제가 있어요", body: `${state.total}문제 중 ${state.at}번째에서 멈췄어요.`, action: "이어서 풀기" };
     case "due":
-      return { title: `출퇴근 복습 · 오늘 ${state.count}문제`, body: "복습 날이 된 문제만 모았어요.", action: `${state.count}문제 시작하기` };
+      return { title: `출퇴근 복습 · 오늘 ${state.count}문제`, body: dueNote(state.count, state.fresh), action: `${state.count}문제 시작하기` };
     case "none":
-      return { title: "오늘 볼 문제는 없어요", body: `다음 복습: ${when(state.due, today)}`, action: "3문제 미리 풀기", quiet: true };
+      return { title: "오늘 볼 문제는 없어요", body: `다음 복습: ${when(state.due, today)}`, action: `${TOTAL}문제 미리 풀기`, quiet: true };
     case "finished":
-      return { title: "정기 복습을 마쳤어요", body: "시험 전에 한 번 훑어보세요.", action: "3문제 미리 풀기", quiet: true };
+      return { title: "정기 복습을 마쳤어요", body: "시험 전에 한 번 훑어보세요.", action: `${TOTAL}문제 미리 풀기`, quiet: true };
     default:
-      return { title: "출퇴근 복습 · 3문제", body: "CloudFormation 상황을 휴대폰으로 풀어요.", action: "3문제 시작하기" };
+      return { title: `출퇴근 복습 · ${TOTAL}문제`, body: "CloudFormation 상황을 휴대폰으로 풀어요.", action: `${TOTAL}문제 시작하기` };
   }
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * 출퇴근 복습의 그림 셋. 조작은 전부 탭이다(끌기 없음 — 그림 위에서 스크롤이 먹어야 한다).
+ * 출퇴근 복습의 문제별 그림. 조작은 전부 탭이다(끌기 없음 — 그림 위에서 스크롤이 먹어야 한다).
  * `live=false` 는 답하기 전의 "지금 상황" 그림이라 컨트롤을 내지 않는다.
  * 내 상태만 갖고, 문제·단계가 바뀌면 부모가 `key` 로 새로 만든다.
  */
@@ -277,6 +277,452 @@ function Remove({ cond, live, picked }: { cond: Cond; live: boolean; picked: Cho
   );
 }
 
+/* ── q4~q8 공용 조각 ── */
+function Seg<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: Record<T, string>;
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="rv-seg" role="group" aria-label={label}>
+      {(Object.entries(options) as [T, string][]).map(([id, text]) => (
+        <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** 자원 한 칸 — [이름, 상태, 모양]. 모양은 review.css 의 `.rv-res[data-r]`. */
+type Res = readonly [name: string, note: string, look?: "dead" | "live" | "warn" | "bad"];
+type StackState = "on" | "gone" | "fail";
+
+function StackBox({ title, state = "on", items }: { title: string; state?: StackState; items: readonly Res[] }) {
+  return (
+    <div className="rv-stack" data-state={state}>
+      <span>{title}</span>
+      {items.map(([name, note, look]) => (
+        <div key={name} className="rv-res" data-r={look}>
+          {name}
+          <small>{note}</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 설정을 고르고 → 실행해 보는 그림(q4·q8)의 한 장면. */
+interface Scene {
+  title: string;
+  state?: StackState;
+  items: readonly Res[];
+  find: [title: string, body: string];
+}
+
+/** 설정 하나를 고르고 버튼으로 결과를 본다. `after` 에 없는 설정은 고를 수 없는 옵션이다. */
+function TryIt<T extends string>({
+  live,
+  hint,
+  options,
+  initial,
+  before,
+  after,
+  run,
+  undo,
+  ask,
+  blocked,
+}: {
+  live: boolean;
+  hint: string;
+  options: Record<T, string>;
+  initial: T;
+  before: Omit<Scene, "find">;
+  after: Partial<Record<T, Scene>>;
+  run: string;
+  undo: string;
+  ask: string;
+  blocked?: [string, string];
+}) {
+  const [setting, setSetting] = useState<T>(initial);
+  const [ran, setRan] = useState(false);
+  const result = after[setting];
+  const scene = ran && result ? result : before;
+  const find: [string, string] = !result && blocked ? blocked : ran && result ? result.find : [`설정: ${options[setting]}`, ask];
+  return (
+    <>
+      {live && (
+        <>
+          <p className="rv-do">{hint}</p>
+          <Seg
+            label="설정"
+            options={options}
+            value={setting}
+            onChange={(id) => {
+              setSetting(id);
+              setRan(false);
+            }}
+          />
+        </>
+      )}
+      <StackBox title={scene.title} state={scene.state} items={scene.items} />
+      {live && (
+        <>
+          <button type="button" className="rv-btn rv-gap" data-v="line" disabled={!result} onClick={() => setRan(!ran)}>
+            {ran ? undo : run}
+          </button>
+          <Find title={find[0]} body={find[1]} />
+        </>
+      )}
+    </>
+  );
+}
+
+/* ── q4: 실패한 뒤 남는 것 ── */
+const FAIL_OPTIONS = { back: "전체 롤백", keep: "성공한 것 유지", del: "스택까지 삭제" };
+type FailOption = keyof typeof FAIL_OPTIONS;
+const FAIL_BEFORE: Record<Cond, Omit<Scene, "find">> = {
+  base: { title: "새 공연장 스택 · 만들기 전", items: [["서버", "아직 없음", "dead"], ["DB", "아직 없음", "dead"]] },
+  flip: { title: "운영 스택 · v1", items: [["서버", "v1 · 켜져 있음"], ["DB", "v1 · 켜져 있음"]] },
+};
+const FAIL_AFTER: Record<Cond, Partial<Record<FailOption, Scene>>> = {
+  base: {
+    back: {
+      title: "빈 스택만 남음",
+      state: "gone",
+      items: [["서버", "만들었다가 삭제", "dead"], ["DB", "만들지 못함", "dead"]],
+      find: ["성공한 서버까지 지웠어요", "빈 스택을 지우고 처음부터 다시 만들어야 해요. 서버도 40분을 다시 기다려요."],
+    },
+    keep: {
+      title: "스택 · DB에서 멈춤",
+      state: "fail",
+      items: [["서버", "그대로 남음", "live"], ["DB", "실패", "bad"]],
+      find: ["DB부터 이어서 만들 수 있어요", "원인을 고치고 다시 시도하면 돼요. 서버는 다시 만들지 않아요."],
+    },
+    del: {
+      title: "스택도 삭제됨",
+      state: "gone",
+      items: [["서버", "만들었다가 삭제", "dead"], ["DB", "만들지 못함", "dead"]],
+      find: ["아무것도 남지 않았어요", "빈 스택을 따로 지울 일은 없지만, 이어서 만들 것도 없어요."],
+    },
+  },
+  flip: {
+    back: {
+      title: "운영 스택 · v1로 돌아옴",
+      items: [["서버", "v1 · 되돌림", "live"], ["DB", "v1 · 그대로", "live"]],
+      find: ["저절로 예전 모습이 됐어요", "먼저 v2로 바뀐 서버도 함께 되돌렸어요. 사람이 누를 일은 없어요."],
+    },
+    keep: {
+      title: "운영 스택 · 멈춤",
+      state: "fail",
+      items: [["서버", "v2 · 바뀐 채 남음", "warn"], ["DB", "v1 · 실패", "bad"]],
+      find: ["v1과 v2가 섞인 채 멈췄어요", "사람이 롤백을 눌러야 업데이트 전으로 돌아가요."],
+    },
+  },
+};
+
+function Rollback({ cond, live, picked }: { cond: Cond; live: boolean; picked: Choice | null }) {
+  return (
+    <TryIt
+      live={live}
+      hint="옵션을 고르고 DB를 실패시켜 보세요."
+      options={FAIL_OPTIONS}
+      initial={(picked as FailOption | null) ?? "back"}
+      before={FAIL_BEFORE[cond]}
+      after={FAIL_AFTER[cond]}
+      run={cond === "base" ? "만들다가 DB에서 실패" : "v2로 업데이트하다가 DB에서 실패"}
+      undo="시작 전으로 되돌리기"
+      ask="서버는 성공하고 DB에서 실패하면 무엇이 남을까요?"
+      blocked={["업데이트에는 없는 옵션이에요", "‘스택까지 삭제’는 스택을 처음 만들 때만 고를 수 있어요."]}
+    />
+  );
+}
+
+/* ── q5 처음: 리전으로 찾는 표 ── */
+const SIZE_BY_REGION = [
+  ["서울", "t3.large"],
+  ["도쿄", "t3.large"],
+  ["오사카", "t3.small"],
+  ["싱가포르", "t3.medium"],
+  ["시드니", "t3.small"],
+  ["뭄바이", "t3.medium"],
+] as const;
+
+function SizeTable({ live }: { live: boolean }) {
+  const [at, setAt] = useState(0);
+  const [region, size] = SIZE_BY_REGION[at];
+  return (
+    <>
+      {live ? (
+        <p className="rv-do">스택을 만들 리전을 눌러 보세요.</p>
+      ) : (
+        <p className="rv-do">리전마다 정해 둔 서버 크기</p>
+      )}
+      <div className="rv-pick">
+        {SIZE_BY_REGION.map(([name, value], n) =>
+          live ? (
+            <button key={name} type="button" className="rv-head" aria-pressed={n === at} onClick={() => setAt(n)}>
+              {name}
+              <small>{value}</small>
+            </button>
+          ) : (
+            <span key={name} className="rv-head">
+              {name}
+              <small>{value}</small>
+            </span>
+          ),
+        )}
+      </div>
+      {live && (
+        <Find
+          title={`${region}에 만들면 ${size}`}
+          body={`매핑 표에서 ‘${region}’ 줄을 찾아 크기를 꺼냈어요. 사람은 크기를 입력하지 않았어요.`}
+        />
+      )}
+    </>
+  );
+}
+
+/* ── q5 바뀐: 있고 없고 ── */
+const WHEN_OPTIONS = { none: "조건 없음", prod: "운영일 때만", dev: "개발일 때만" };
+type When = keyof typeof WHEN_OPTIONS;
+const WHEN_FIND: Record<When, [string, string]> = {
+  none: ["두 곳 모두 만들어졌어요", "템플릿에 적은 자원은 조건이 없으면 항상 만들어요."],
+  prod: ["운영에만 만들어졌어요", "‘운영인가요?’의 답이 개발에서는 ‘아니요’라서 만들지 않아요."],
+  dev: ["반대로 됐어요", "질문을 바꾸면 만들어지는 곳도 바뀌어요. 필요한 곳은 운영이에요."],
+};
+
+function OnlyWhen({ live }: { live: boolean }) {
+  const [when, setWhen] = useState<When>("none");
+  const archive = (env: "dev" | "prod"): Res => {
+    if (!live) return ["보관함", env === "prod" ? "필요함" : "없어야 함", env === "prod" ? undefined : "dead"];
+    const made = when === "none" || when === env;
+    if (!made) return ["보관함", "만들지 않음", "dead"];
+    return ["보관함", "만들어짐", env === "prod" ? "live" : "warn"];
+  };
+  return (
+    <>
+      {live && (
+        <>
+          <p className="rv-do">보관함에 조건을 붙여 보세요.</p>
+          <Seg label="보관함에 붙일 조건" options={WHEN_OPTIONS} value={when} onChange={setWhen} />
+        </>
+      )}
+      <div className="rv-two">
+        <StackBox title="개발 스택" items={[["서버", "켜져 있음"], archive("dev")]} />
+        <StackBox title="운영 스택" items={[["서버", "켜져 있음"], archive("prod")]} />
+      </div>
+      {live && <Find title={WHEN_FIND[when][0]} body={WHEN_FIND[when][1]} />}
+    </>
+  );
+}
+
+/* ── q6: 암호가 보이는 곳 ── */
+const SECRET_OPTIONS = { ref: "동적 참조", echo: "NoEcho", def: "기본값" };
+type SecretOption = keyof typeof SECRET_OPTIONS;
+const SECRET_PLACES = ["템플릿 파일", "입력칸", "콘솔"];
+const SECRET_WANT: Record<Cond, string[]> = {
+  base: ["적지 않기", "적지 않기", "안 보이기"],
+  flip: ["적지 않기", "직접 넣기", "안 보이기"],
+};
+const SECRET_CELLS: Record<SecretOption, string[]> = {
+  ref: ["꺼낼 곳만", "없음", "암호 없음"],
+  echo: ["암호 없음", "직접 넣음", "*****"],
+  def: ["암호 그대로", "채워져 있음", "암호 그대로"],
+};
+const SECRET_FIND: Record<Cond, Record<SecretOption, [string, string]>> = {
+  base: {
+    ref: ["세 곳 모두 암호가 없어요", "템플릿에는 꺼낼 곳만 적혀 있어요. DB를 만들 때 CloudFormation이 값을 꺼내 넣어요."],
+    echo: ["사람이 암호를 넣어야 해요", "콘솔에서는 별표로 가려지지만, 입력칸에는 누군가 암호를 적어야 해요."],
+    def: ["템플릿에 암호가 적혀요", "입력하지 않아도 되는 대신, 파일을 보는 사람은 암호도 봐요."],
+  },
+  flip: {
+    ref: ["꺼내 올 암호가 없어요", "보관 서비스에 암호를 먼저 넣어 뒀을 때 쓸 수 있어요."],
+    echo: ["넣은 암호를 콘솔에서 가려요", "만드는 사람이 정한 암호를 받고, 콘솔에는 별표로 보여 줘요."],
+    def: ["콘솔에 암호가 보여요", "미리 적어 둔 값이라 템플릿 파일에도 암호가 남아요."],
+  },
+};
+
+function Secret({ cond, live, picked }: { cond: Cond; live: boolean; picked: Choice | null }) {
+  const [way, setWay] = useState<SecretOption>((picked as SecretOption | null) ?? "ref");
+  const cells = live ? SECRET_CELLS[way] : SECRET_WANT[cond];
+  const find = SECRET_FIND[cond][way];
+  return (
+    <>
+      {live ? (
+        <>
+          <p className="rv-do">방법을 바꾸며 암호가 어디에 나타나는지 보세요.</p>
+          <Seg label="암호를 넣는 방법" options={SECRET_OPTIONS} value={way} onChange={setWay} />
+        </>
+      ) : (
+        <p className="rv-do">암호를 이렇게 다루고 싶어요</p>
+      )}
+      <div className="rv-grid3">
+        {SECRET_PLACES.map((place) => (
+          <b key={place}>{place}</b>
+        ))}
+        {cells.map((value, i) => (
+          <div key={SECRET_PLACES[i]} className="rv-cell rv-tall" data-d={(live && value === "암호 그대로") || undefined}>
+            <b>{value}</b>
+          </div>
+        ))}
+      </div>
+      {live && <Find title={find[0]} body={find[1]} />}
+    </>
+  );
+}
+
+/* ── q7 처음: 완료로 보는 때 ── */
+const SIGNAL_OPTIONS = { off: "CreationPolicy 없음", on: "있음" };
+const INSTALL_OPTIONS = { doing: "설치 중", ok: "설치 성공", bad: "설치 실패" };
+type Install = keyof typeof INSTALL_OPTIONS;
+const SIGNAL_VIEW: Record<keyof typeof SIGNAL_OPTIONS, Record<Install, { stack: Res; find: [string, string] }>> = {
+  off: {
+    doing: { stack: ["스택", "완료", "warn"], find: ["설치 중인데 벌써 완료예요", "서버가 켜지면 만들기가 끝났다고 봐요."] },
+    ok: { stack: ["스택", "완료", "live"], find: ["이번에는 맞았어요", "설치를 기다린 것은 아니에요. 서버가 켜졌을 때 이미 완료였어요."] },
+    bad: { stack: ["스택", "완료", "warn"], find: ["설치가 실패했는데 완료예요", "스택은 서버 안에서 무슨 일이 있었는지 몰라요."] },
+  },
+  on: {
+    doing: { stack: ["스택", "만드는 중"], find: ["신호를 기다리고 있어요", "성공 신호가 올 때까지 완료로 바꾸지 않아요."] },
+    ok: { stack: ["스택", "완료", "live"], find: ["신호를 받고 완료했어요", "설치가 끝난 뒤 cfn-signal이 성공 신호를 보냈어요."] },
+    bad: { stack: ["스택", "실패 · 롤백", "bad"], find: ["설치 실패를 스택도 알아요", "실패 신호를 받아서 만들기를 실패로 끝내고 롤백해요."] },
+  },
+};
+
+function Signal({ live }: { live: boolean }) {
+  const [policy, setPolicy] = useState<keyof typeof SIGNAL_OPTIONS>("off");
+  const [install, setInstall] = useState<Install>("bad");
+  const view = SIGNAL_VIEW[policy][install];
+  return (
+    <>
+      {live && (
+        <>
+          <p className="rv-do">두 줄을 바꿔 가며 스택 표시를 비교해 보세요.</p>
+          <Seg label="CreationPolicy" options={SIGNAL_OPTIONS} value={policy} onChange={setPolicy} />
+          <Seg label="예매 프로그램 설치" options={INSTALL_OPTIONS} value={install} onChange={setInstall} />
+        </>
+      )}
+      <div className="rv-two">
+        <div className="rv-res" data-r={install === "bad" ? "bad" : install === "ok" ? "live" : undefined}>
+          예매 프로그램<small>{INSTALL_OPTIONS[install]}</small>
+        </div>
+        <div className="rv-res" data-r={view.stack[2]}>
+          {view.stack[0]}
+          <small>{view.stack[1]}</small>
+        </div>
+      </div>
+      {live && <Find title={view.find[0]} body={view.find[1]} />}
+    </>
+  );
+}
+
+/* ── q7 바뀐: 만드는 순서 ── */
+const ORDER_OPTIONS = { off: "DependsOn 없음", on: "DependsOn 있음" };
+
+function Order({ live }: { live: boolean }) {
+  const [dep, setDep] = useState<keyof typeof ORDER_OPTIONS>("off");
+  const after = dep === "on";
+  return (
+    <>
+      {live && (
+        <>
+          <p className="rv-do">서버에 DependsOn을 붙여 언제 시작하는지 보세요.</p>
+          <Seg label="DependsOn" options={ORDER_OPTIONS} value={dep} onChange={setDep} />
+        </>
+      )}
+      <div className="rv-time">
+        <b>DB</b>
+        <div>
+          <span data-r="db">만드는 중</span>
+        </div>
+        <b>서버</b>
+        <div>
+          <span data-r={after ? "ok" : "early"}>{after ? "만들기" : "DB가 없음"}</span>
+        </div>
+        <small aria-hidden="true">시간 →</small>
+      </div>
+      {live &&
+        (after ? (
+          <Find title="DB 다음에 서버를 만들어요" body="DB가 다 만들어진 뒤에 시작해서, 서버가 켜질 때는 DB가 있어요." />
+        ) : (
+          <Find
+            title="서버가 먼저 켜졌어요"
+            body="서로 가리키지 않는 자원은 가능하면 동시에 만들어요. 서버가 DB를 찾지 못해요."
+          />
+        ))}
+    </>
+  );
+}
+
+/* ── q8: 무엇을 막는 자물쇠인가 ── */
+const GUARD_OPTIONS = { prot: "종료 방지", policy: "스택 정책", retain: "Retain" };
+type GuardOption = keyof typeof GUARD_OPTIONS;
+const GUARD_ON: readonly Res[] = [["서버", "켜져 있음"], ["DB", "켜져 있음"]];
+const GUARD_SAFE: readonly Res[] = [["서버", "켜져 있음", "live"], ["DB", "켜져 있음", "live"]];
+const GUARD_SWAP: readonly Res[] = [["서버", "켜져 있음"], ["DB", "새 DB로 교체됨", "warn"]];
+const GUARD_AFTER: Record<Cond, Record<GuardOption, Scene>> = {
+  base: {
+    prot: {
+      title: "운영 스택 · 삭제 실패",
+      state: "fail",
+      items: GUARD_SAFE,
+      find: ["하나도 지워지지 않았어요", "종료 방지를 끄기 전에는 스택을 지울 수 없어요."],
+    },
+    policy: {
+      title: "스택 삭제됨",
+      state: "gone",
+      items: [["서버", "삭제됨", "dead"], ["DB", "삭제됨", "dead"]],
+      find: ["통째로 지워졌어요", "스택 정책은 업데이트만 막아요. 스택 삭제는 그대로 진행돼요."],
+    },
+    retain: {
+      title: "스택 삭제됨",
+      state: "gone",
+      items: [["서버", "삭제됨", "dead"], ["DB", "켜진 채 남음", "live"]],
+      find: ["DB만 남았어요", "서버가 지워져서 서비스는 멈춰요."],
+    },
+  },
+  flip: {
+    prot: {
+      title: "운영 스택 · 업데이트됨",
+      items: GUARD_SWAP,
+      find: ["DB가 교체됐어요", "종료 방지는 스택 삭제만 막아요. 업데이트는 그대로 진행돼요."],
+    },
+    policy: {
+      title: "운영 스택 · 업데이트 거부됨",
+      state: "fail",
+      items: GUARD_SAFE,
+      find: ["DB를 지켰어요", "DB를 막아 둬서 교체하지 못해요. 서버만 고치는 업데이트는 할 수 있어요."],
+    },
+    retain: {
+      title: "운영 스택 · 업데이트됨",
+      items: GUARD_SWAP,
+      find: ["DB가 교체됐어요", "DeletionPolicy는 새 DB로 교체되면서 없어지는 옛 DB에는 적용되지 않아요."],
+    },
+  },
+};
+
+function Guard({ cond, live, picked }: { cond: Cond; live: boolean; picked: Choice | null }) {
+  return (
+    <TryIt
+      live={live}
+      hint={cond === "base" ? "설정을 고르고 운영 스택을 지워 보세요." : "설정을 고르고 DB가 바뀌는 업데이트를 해 보세요."}
+      options={GUARD_OPTIONS}
+      initial={(picked as GuardOption | null) ?? "prot"}
+      before={{ title: "운영 스택", items: GUARD_ON }}
+      after={GUARD_AFTER[cond]}
+      run={cond === "base" ? "스택 삭제" : "DB가 교체되는 업데이트"}
+      undo="실행 전으로 되돌리기"
+      ask={cond === "base" ? "스택을 지우면 어떻게 될까요?" : "업데이트하면 DB가 어떻게 될까요?"}
+    />
+  );
+}
+
 export function Figure({
   fig,
   cond,
@@ -290,5 +736,10 @@ export function Figure({
 }) {
   if (fig === "lens") return <Lens cond={cond} live={live} />;
   if (fig === "spread") return cond === "base" ? <AccountMap live={live} /> : <Cable live={live} />;
-  return <Remove cond={cond} live={live} picked={picked} />;
+  if (fig === "remove") return <Remove cond={cond} live={live} picked={picked} />;
+  if (fig === "rollback") return <Rollback cond={cond} live={live} picked={picked} />;
+  if (fig === "values") return cond === "base" ? <SizeTable live={live} /> : <OnlyWhen live={live} />;
+  if (fig === "secret") return <Secret cond={cond} live={live} picked={picked} />;
+  if (fig === "wait") return cond === "base" ? <Signal live={live} /> : <Order live={live} />;
+  return <Guard cond={cond} live={live} picked={picked} />;
 }

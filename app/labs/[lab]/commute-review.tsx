@@ -16,6 +16,8 @@ import {
   choose,
   DOC,
   dueIds,
+  dueNote,
+  freshCount,
   grade,
   iso,
   mark,
@@ -40,6 +42,7 @@ import { Figure } from "./commute-figs";
 import "./review.css";
 
 const HOME = "/?track=saa";
+const TOTAL = ALL_IDS.length;
 const GLYPH: Record<Mark, string> = { solid: "✓", guess: "?", wrong: "✕" };
 const LABEL: Record<Mark, string> = { solid: "이유까지 맞음", guess: "찍어서 맞음", wrong: "틀림" };
 const NO_SAVE =
@@ -152,7 +155,7 @@ export function CommuteReview() {
     <div className="review" data-view={view === "loading" ? undefined : view} aria-busy={!ready} ref={root}>
       {view === "loading" ? (
         <div className="rv-body">
-          <h1>출퇴근 복습 · 3문제</h1>
+          <h1>출퇴근 복습 · {TOTAL}문제</h1>
           <noscript>
             <p className="rv-fine">이 복습은 자바스크립트가 켜져 있어야 움직입니다.</p>
           </noscript>
@@ -271,10 +274,13 @@ function Intro({
   const any = Object.keys(data.recs).length > 0;
   const [title, sub] = resume
     ? ["풀던 문제가 있어요", `${resume.ids.length}문제 중 ${resume.i + 1}번째에서 멈췄어요.`]
-    : due.length === 3 && !any
-      ? ["3문제만 풀고 내려요", "답을 고르고, 그림을 눌러 이유를 확인하고, 조건을 바꿔 한 번 더 판단해요."]
+    : due.length === TOTAL && !any
+      ? [
+          `출퇴근길에 ${TOTAL}문제`,
+          "답을 고르고, 그림을 눌러 이유를 확인하고, 조건을 바꿔 한 번 더 판단해요. 풀다가 내려도 그 자리부터 이어서 풀 수 있어요.",
+        ]
       : due.length
-        ? [`오늘은 ${due.length}문제예요`, "복습 날이 된 문제만 모았어요."]
+        ? [`오늘은 ${due.length}문제예요`, dueNote(due.length, freshCount(data.recs, due))]
         : ["오늘 볼 문제는 없어요", "미리 풀어도 괜찮아요. 맞히면 복습 날짜는 그대로 두고, 틀리거나 찍으면 내일로 당겨요."];
 
   return (
@@ -333,7 +339,7 @@ function Intro({
               이어서 풀기
             </button>
             <button type="button" className="rv-btn" data-v="line" data-act="all" onClick={() => onStart(ALL_IDS)}>
-              3문제 처음부터
+              {TOTAL}문제 처음부터
             </button>
           </>
         ) : due.length ? (
@@ -341,15 +347,15 @@ function Intro({
             <button type="button" className="rv-btn" data-act="due" onClick={() => onStart(due)}>
               {due.length}문제 시작하기
             </button>
-            {due.length < 3 && (
+            {due.length < TOTAL && (
               <button type="button" className="rv-btn" data-v="line" data-act="all" onClick={() => onStart(ALL_IDS)}>
-                3문제 모두 풀기
+                {TOTAL}문제 모두 풀기
               </button>
             )}
           </>
         ) : (
           <button type="button" className="rv-btn" data-act="all" onClick={() => onStart(ALL_IDS)}>
-            3문제 미리 풀기
+            {TOTAL}문제 미리 풀기
           </button>
         )}
       </div>
@@ -657,7 +663,7 @@ function Result({
           })}
         </ol>
         <button type="button" className="rv-btn" data-v="line" data-act="all" onClick={() => onStart(ALL_IDS)}>
-          3문제 모두 다시 풀기
+          {TOTAL}문제 모두 다시 풀기
         </button>
         {weak.length > 0 && (
           <Link className="rv-link" href={HOME} prefetch={false}>

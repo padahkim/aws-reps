@@ -8,6 +8,8 @@ import {
   byId,
   cardState,
   choose,
+  dueIds,
+  dueNote,
   grade,
   isDue,
   mark,
@@ -49,8 +51,10 @@ function expectSame(label: string, actual: unknown, expected: unknown): void {
 const T = "2026-12-22";
 
 /* ── 옛 저장값 (d7a91c7 의 iframe 판이 쓰던 모양, pick 없음) ── */
+/** 3문제이던 때 저장된 문제 묶음 — 문제가 늘어도 이 기록은 그대로 읽혀야 한다. */
+const OLD_IDS = ["q1", "q2", "q3"];
 const order = Object.fromEntries(
-  ALL_IDS.map((id) => [id, { base: Object.keys(byId[id].choices), flip: Object.keys(byId[id].choices) }]),
+  OLD_IDS.map((id) => [id, { base: Object.keys(byId[id].choices), flip: Object.keys(byId[id].choices) }]),
 );
 const full = (id: string) => ({
   base: { pick: byId[id].base.answer, sure: true },
@@ -59,10 +63,10 @@ const full = (id: string) => ({
 const RECS: Record<string, Rec> = { q1: { stage: 4, due: null }, q2: { stage: 3, due: "2026-12-29" } };
 function legacyRun(phase: Phase, i: number) {
   const ans: Record<string, unknown> = {};
-  ALL_IDS.slice(0, i).forEach((id) => (ans[id] = full(id)));
-  if (phase === "why" || phase === "flip") ans[ALL_IDS[i]] = { base: full(ALL_IDS[i]).base };
-  if (phase === "flipWhy" || phase === "done") ans[ALL_IDS[i]] = full(ALL_IDS[i]);
-  return { ids: ALL_IDS, i, phase, ans, moved: i ? { q1: false } : {}, order };
+  OLD_IDS.slice(0, i).forEach((id) => (ans[id] = full(id)));
+  if (phase === "why" || phase === "flip") ans[OLD_IDS[i]] = { base: full(OLD_IDS[i]).base };
+  if (phase === "flipWhy" || phase === "done") ans[OLD_IDS[i]] = full(OLD_IDS[i]);
+  return { ids: OLD_IDS, i, phase, ans, moved: i ? { q1: false } : {}, order };
 }
 
 console.log("\n── 옛 저장값 ──");
@@ -132,7 +136,7 @@ expectSame("isDue 기록 없음·오늘·내일·4단계", [
 ], [true, true, false, false]);
 
 console.log("\n── 진행 ──");
-let s: Saved = startRun({ v: 1, recs: {}, run: null }, ALL_IDS, () => 0.5);
+let s: Saved = startRun({ v: 1, recs: {}, run: null }, OLD_IDS, () => 0.5);
 expectSame("고르기 전 채점은 무시", grade(s, true, T), s);
 s = choose(s, "cs");
 s = grade(s, true, T);
@@ -150,16 +154,46 @@ for (const id of ["q2", "q3"]) {
 expectSame("마지막 문제 뒤 done", [s.run!.i, s.run!.phase], [2, "done"]);
 expectSame("약한 문제만", weakIds(s.run!), ["q1"]);
 expectSame("진행 값이 다시 읽힌다", parseSaved(JSON.stringify(s)).data, s);
-expectSame("복습 날이 없으면 전체로 시작", startDueOrAll(s, T).run!.ids, ALL_IDS);
-expectSame("복습 날이 된 것만", startDueOrAll(s, "2026-12-23").run!.ids, ["q1"]);
+
+/** 모든 문제를 `rec` 로 채우고 일부만 바꾼 기록. */
+const recsOf = (rec: Rec, over: Record<string, Rec> = {}): Record<string, Rec> => ({
+  ...Object.fromEntries(ALL_IDS.map((id) => [id, rec])),
+  ...over,
+});
+const END: Rec = { stage: 4, due: null };
+const LATER: Rec = { stage: 3, due: "2026-12-29" };
+const withRecs = (recs: Record<string, Rec>): Saved => ({ v: 1, recs, run: null });
+expectSame("복습 날이 없으면 전체로 시작", startDueOrAll(withRecs(recsOf(LATER)), T).run!.ids, ALL_IDS);
+expectSame("복습 날이 된 것만", startDueOrAll(withRecs(recsOf(LATER, { q1: { stage: 1, due: T } })), T).run!.ids, ["q1"]);
+
+console.log("\n── 문제가 늘어난 뒤 ──");
+expectSame("기존 id 는 그대로 앞에 있다", ALL_IDS.slice(0, 3), OLD_IDS);
+expectSame("문제 수", ALL_IDS.length, 8);
+const NEW_IDS = ALL_IDS.slice(3);
+expectSame("옛 3문제를 끝낸 사람에게는 새 문제만", dueIds({ q1: END, q2: END, q3: LATER }, T), NEW_IDS);
+expectSame("옛 3문제 풀이를 이어 끝내면 3문제로 끝난다", [s.run!.ids, s.run!.phase], [OLD_IDS, "done"]);
+expectSame("안내 문구 — 모두 새 문제·섞임·복습만", [dueNote(5, 5), dueNote(6, 5), dueNote(2, 0)], [
+  "아직 풀지 않은 문제예요.",
+  "새 문제 5개와 복습 날이 된 문제예요.",
+  "복습 날이 된 문제만 모았어요.",
+]);
+let all: Saved = startRun(withRecs({}), ALL_IDS, () => 0.5);
+for (const id of ALL_IDS) {
+  all = grade(choose(all, byId[id].base.answer), true, T);
+  all = nextStop(grade(choose(toFlip(all), byId[id].flip.answer), true, T));
+}
+expectSame("전체를 풀면 모두 3일 뒤", [all.run!.phase, all.recs], ["done", recsOf({ stage: 2, due: "2026-12-25" })]);
+expectSame("전체 풀이도 다시 읽힌다", parseSaved(JSON.stringify(all)).data, all);
+for (const q of QUESTIONS) expectSame(`${q.id}: 조건을 바꾸면 답도 바뀐다`, q.base.answer !== q.flip.answer, true);
 
 console.log("\n── 홈 카드 5종 ──");
 const card = (recs: Record<string, Rec>, r: Saved["run"] = null) => cardState({ v: 1, recs, run: r }, T);
 expectSame("기록 없음", card({}), { kind: "fresh" });
 expectSame("풀던 문제", card(RECS, legacyRun("ask", 1) as never), { kind: "resume", total: 3, at: 2 });
-expectSame("복습 날", card({ q1: { stage: 1, due: T }, q2: { stage: 2, due: "2026-12-25" }, q3: { stage: 4, due: null } }), { kind: "due", count: 1 });
-expectSame("오늘은 없음 — 가장 이른 날", card({ q1: { stage: 3, due: "2026-12-29" }, q2: { stage: 2, due: "2026-12-25" }, q3: { stage: 4, due: null } }), { kind: "none", due: "2026-12-25" });
-expectSame("모두 4단계", card({ q1: { stage: 4, due: null }, q2: { stage: 4, due: null }, q3: { stage: 4, due: null } }), { kind: "finished" });
+expectSame("복습 날", card(recsOf(END, { q1: { stage: 1, due: T }, q2: { stage: 2, due: "2026-12-25" } })), { kind: "due", count: 1, fresh: 0 });
+expectSame("새 문제가 섞인 복습 날", card({ q1: { stage: 1, due: T }, q2: END, q3: END }), { kind: "due", count: 6, fresh: 5 });
+expectSame("오늘은 없음 — 가장 이른 날", card(recsOf(END, { q1: LATER, q2: { stage: 2, due: "2026-12-25" } })), { kind: "none", due: "2026-12-25" });
+expectSame("모두 4단계", card(recsOf(END)), { kind: "finished" });
 expectSame("done 풀이는 카드에 영향 없음", card({}, legacyRun("done", 2) as never), { kind: "fresh" });
 
 console.log("\n── 표시 문법 ──");
