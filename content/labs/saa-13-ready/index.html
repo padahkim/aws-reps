@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<link rel="icon" href="data:,">
+<title>13 초록불인데 왜 안 열릴까 · aws-reps SAA</title>
+<style>
+/* ══ 공통: saa-13-drift 에서 옮김 ══ */
+@property --u{syntax:'<length>';inherits:true;initial-value:1px}
+:root{
+  --canvas:#f7f6f1;--surface:#fff;--sunken:#f4f3ed;--line:#e6e4dc;--line-strong:#d6d3c8;--dot:#dcd9cd;
+  --ink:#1b1f2a;--ink-2:#4b5262;--ink-3:#6b7280;--ok:#15803d;--ok-soft:#eef8f1;--warn:#9a4a07;--warn-soft:#fdf5e6;--amber:#c2770c;
+  --cobalt:#2f56d9;--cobalt-ink:#2343b3;--cobalt-line:#cbd6fa;--cobalt-soft:#f1f4fe;
+  --tpl:#6b46c1;--tpl-ink:#5733a6;--tpl-line:#d8cbf5;--tpl-soft:#f6f2fe;
+  --stk:#0e7f96;--stk-ink:#0b6478;--stk-line:#6bbccb;--stk-soft:#eef9fb;
+  --res:#1f7a58;--res-ink:#1a6348;--res-line:#bfe0d0;--res-soft:#eff8f3;
+  --shadow-1:0 1px 2px rgba(15,23,42,.04),0 6px 20px rgba(15,23,42,.05);--shadow-2:0 1px 2px rgba(15,23,42,.05),0 14px 36px rgba(15,23,42,.09);
+  --sans:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",-apple-system,sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,"Apple SD Gothic Neo",monospace;--ease:cubic-bezier(.2,.7,.2,1)}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--canvas);color:var(--ink);font-family:var(--sans);letter-spacing:-.015em;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;padding:0;cursor:pointer}
+h1,h2,p{margin:0}[hidden]{display:none!important}
+code{font-family:var(--mono);font-size:.92em;letter-spacing:-.03em}
+:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+.shell{height:100vh;height:100dvh;min-width:1180px;display:flex;flex-direction:column}
+.hdr{flex:0 0 52px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 18px;background:var(--surface);border-bottom:1px solid var(--line);z-index:5}
+.main{flex:1 1 0;min-height:0;display:grid;grid-template-columns:clamp(350px,31vw,410px) minmax(0,1fr)}
+.status{flex:0 0 42px;display:flex;align-items:center;gap:12px;padding:0 18px;background:var(--surface);border-top:1px solid var(--line);font-size:13px;color:var(--ink-2)}
+.hl{display:flex;align-items:center;gap:11px;min-width:0}
+.track{padding:3px 9px;border-radius:6px;background:var(--sunken);font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.hl h1{font-size:15.5px;font-weight:700;letter-spacing:-.025em;white-space:nowrap}
+.hr{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.clock{display:flex;align-items:center;gap:6px;margin-right:8px;font-size:13px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock svg{color:var(--ink-3)}
+.hbtn{height:32px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hbtn:hover{background:var(--sunken);color:var(--ink)}
+.cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--cobalt-soft);color:var(--cobalt-ink);font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.pager{display:flex;align-items:center;gap:2px}
+.pg{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2)}
+.pg:hover{background:var(--cobalt-soft);color:var(--cobalt-ink)}
+.pg[aria-disabled=true]{color:#c9c8c1;cursor:default;background:none}
+.pg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.where{width:236px;margin:0 8px;display:grid;gap:7px}
+.where-t{display:flex;align-items:center;height:16px;font-size:13px;line-height:16px;white-space:nowrap}
+.where-t b{font-weight:700;color:var(--cobalt-ink);margin-right:7px}.where-t span{font-weight:600}
+.dots{margin-left:auto;display:flex}
+.dots button{width:14px;height:16px;display:grid;place-items:center}
+.dots button::before{content:"";width:5px;height:5px;border-radius:5px;background:#cfcdc4;transition:width .18s var(--ease),background-color .18s}
+.dots button.done::before{background:#9db1ef}
+.dots button[aria-current]{width:21px}.dots button[aria-current]::before{width:14px;background:var(--cobalt)}
+.bars{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.bars i{height:3px;border-radius:3px;background:#e4e2d9}.bars i.partial{background:#c5d0f6}.bars i.done{background:#8fa6ee}.bars i.cur{background:var(--cobalt)}
+.side{min-height:0;padding:16px 0 16px 18px;display:flex;flex-direction:column}
+.card{min-height:0;max-height:100%;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-1)}
+.body{min-height:0;overflow:auto;padding:20px 20px 4px;display:flex;flex-direction:column;gap:14px}
+.context{font-size:12.5px;line-height:1.5;color:var(--ink-3);font-weight:500}.context:empty{display:none}
+#live{display:flex;flex-direction:column;gap:14px}.context+#live{margin-top:-8px}
+.body h2{font-size:20px;line-height:1.35;font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+.coach{padding:13px 15px;border-radius:10px;background:var(--cobalt-soft);font-size:14px;line-height:1.62;color:#2d3445}
+.coach b{font-weight:700;color:var(--ink)}.coach.sunk{background:var(--sunken)}.coach.tpl{background:var(--tpl-soft)}.coach.res{background:var(--res-soft)}.coach.warn{background:var(--warn-soft)}
+.quote{margin:0;padding:11px 14px;border-left:3px solid var(--cobalt-line);font-size:14px;line-height:1.6;font-weight:600}
+.fb{padding:10px 13px;border-radius:10px;font-size:13.5px;line-height:1.5;font-weight:600}
+.fb.ok{background:var(--ok-soft);color:var(--ok)}.fb.no{background:var(--warn-soft);color:var(--warn)}
+.foot{padding:14px 20px 18px;display:flex;flex-direction:column;gap:6px}
+.cta{height:46px;border-radius:10px;background:var(--cobalt);color:#fff;font-size:15px;font-weight:700;box-shadow:0 1px 2px rgba(35,67,179,.25)}
+.cta:hover{background:var(--cobalt-ink)}.cta:disabled{background:#eceae3;color:var(--ink-3);box-shadow:none;cursor:default}
+.sub{height:32px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-2)}.sub:hover{background:var(--sunken);color:var(--ink)}
+.board{min-width:0;min-height:0;margin:16px 18px 16px 16px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-radius:16px;border:1px solid var(--line);background:#fbfaf7 radial-gradient(var(--dot) 1px,transparent 1.2px) 0 0/22px 22px;overflow:hidden}
+.meta{display:flex;align-items:center;gap:8px;padding:11px 14px 0 16px;font-size:12px;font-weight:600;color:var(--ink-3);white-space:nowrap}
+.meta b{color:var(--ink-2);font-weight:700;margin-right:4px}
+.meta .t{padding:2px 8px;border-radius:5px;background:var(--surface);border:1px solid var(--line)}
+.tools{margin-left:auto;display:flex;gap:6px}
+.tools button{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:5px}
+.tools button:hover:not(:disabled){border-color:#b9b6aa;color:var(--ink)}
+.tools button:disabled{opacity:.45;cursor:default}
+.tools svg{width:14px;height:14px}
+.canvas{container-type:size;display:grid;place-items:center;min-height:0;margin:8px 14px 10px}
+.dg{--u:min(calc(100cqw / 960),calc(100cqh / 500),1.4px);position:relative;width:calc(960*var(--u));height:calc(500*var(--u))}
+.dg svg.lay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.n{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u))}
+.f12{font-size:max(12px,calc(12.5*var(--u)))}.f13{font-size:max(12px,calc(13.5*var(--u)))}.f15{font-size:max(13px,calc(15.5*var(--u)))}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:calc(14*var(--u));box-shadow:var(--shadow-1)}
+.mono{font-family:var(--mono);letter-spacing:-.05em}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.dock{display:grid;grid-template-columns:auto minmax(0,640px);justify-content:space-between;align-items:end;gap:20px;padding:0 14px 14px 18px}
+.key{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--ink-3);padding-bottom:4px;white-space:nowrap}
+.key div{display:flex;align-items:center;gap:8px}.key svg{width:22px;height:14px;flex:none}
+.log{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-1);padding:9px 6px 6px;font-size:12.5px}
+.lh{display:flex;align-items:baseline;gap:8px;padding:0 10px 5px}.lh b{font-weight:700}.lh span{color:var(--ink-3)}.lh .r{margin-left:auto}
+.rows{height:81px;overflow:auto;scrollbar-width:thin}
+.row{display:grid;grid-template-columns:62px 104px minmax(0,1fr) auto;gap:8px;align-items:center;height:27px;padding:0 10px;border-radius:7px;white-space:nowrap;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.row.now{background:#f6f7fb;color:var(--ink)}.row>span:nth-child(3){overflow:hidden;text-overflow:ellipsis}
+.row em{font-style:normal;font-weight:600;color:var(--stk-ink)}.row em.no{color:var(--warn)}.row em.na{color:var(--ink-3);font-weight:500}
+.chip{padding:3px 9px;border-radius:6px;font-size:12px;font-weight:700;background:var(--cobalt-soft);color:var(--cobalt-ink);white-space:nowrap}.chip.done{background:var(--ok-soft);color:var(--ok)}
+.status p{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status .skip{font-weight:700;color:var(--warn);margin-right:8px}
+.keys{margin-left:auto;display:flex;gap:14px;font-size:12px;color:var(--ink-3);white-space:nowrap}.keys span{display:flex;align-items:center;gap:4px}
+kbd{min-width:18px;height:18px;padding:0 4px;border:1px solid var(--line-strong);border-radius:4px;background:var(--canvas);font:600 11px/16px var(--sans);color:var(--ink-2);text-align:center}
+.drawer{position:fixed;top:52px;bottom:42px;right:0;width:360px;z-index:20;background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow-2);display:flex;flex-direction:column}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px}.dh b{font-size:16px}
+.x{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2)}.x:hover{background:var(--sunken)}
+.dsub{padding:0 18px 10px;font-size:13px;color:var(--ink-3)}
+#drawerBody{overflow:auto;padding:0 18px 18px;display:grid;gap:10px;align-content:start}
+.cn1{padding:11px 13px;border:1px solid var(--line);border-radius:10px}.cn1 b{display:block;font-size:14px}.cn1 p{margin:3px 0 0;font-size:13px;line-height:1.55;color:var(--ink-2)}
+.paper{filter:drop-shadow(0 1px 1px rgba(15,23,42,.05)) drop-shadow(0 5px 12px rgba(15,23,42,.06))}
+.paper>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.paper .hd{position:absolute;left:calc(16*var(--u));top:calc(12*var(--u));white-space:nowrap}
+.paper .hd b{display:block;color:var(--tpl-ink);line-height:1.25}.paper .hd small{display:flex;align-items:center;gap:6px;color:var(--ink-2);margin-top:calc(3*var(--u))}
+.ver{display:inline-block;padding:0 .45em;border-radius:4px;font-weight:700;font-family:var(--sans);letter-spacing:0;line-height:1.5;color:var(--tpl-ink);background:#ece4fc}.ver.v2{color:#fff;background:var(--tpl)}
+.yaml{position:absolute;left:0;right:0;top:calc(66*var(--u));font-family:var(--mono);letter-spacing:-.06em;font-size:max(11.5px,calc(12.5*var(--u)));color:#3d4354}
+.yl{height:calc(24*var(--u));display:flex;align-items:center;padding-left:calc((16 + var(--d)*10)*var(--u));white-space:pre}
+.yl b{color:var(--ink)}.yl i{font-style:normal;color:var(--tpl-ink)}.yl.dim{color:var(--ink-3)}.yl.gap{height:calc(8*var(--u))}
+.yl.hot{background:var(--tpl-soft);box-shadow:inset 3px 0 0 var(--tpl-line)}.yl.hot.chg{background:#ece4fc;box-shadow:inset 3px 0 0 var(--tpl)}
+.paper .ft{position:absolute;left:calc(16*var(--u));right:calc(12*var(--u));bottom:calc(12*var(--u));padding-top:calc(9*var(--u));border-top:1px solid var(--line);color:var(--ink-2);font-weight:500;white-space:nowrap}
+.paper .ft b{color:var(--tpl-ink)}.paper .ft.warn{color:var(--warn);font-weight:600}
+.stack{border:1.5px dashed var(--stk-line);border-radius:calc(18*var(--u));background:rgba(228,246,249,.62)}
+.stack .hd{position:absolute;left:calc(16*var(--u));right:calc(14*var(--u));top:calc(10*var(--u));display:flex;align-items:center;gap:calc(9*var(--u));white-space:nowrap}
+.stack .hd svg{flex:none;width:calc(28*var(--u));height:calc(28*var(--u))}
+.stack .hd b{display:block;color:var(--stk-ink);line-height:1.25}.stack .hd small{display:flex;align-items:center;gap:5px;color:var(--ink-2);font-weight:500}
+.sst{padding:.25em .6em;border-radius:6px;font-family:var(--mono);font-weight:600;letter-spacing:-.05em;background:var(--stk);color:#fff}
+@media (max-width:1360px){.hbtn{padding:0 8px}}
+@media (max-height:760px){.side{padding-block:12px}.board{margin-block:12px}.body{padding-top:18px;gap:11px}#live{gap:11px}.foot{padding:12px 20px 14px}.dock{padding-bottom:11px}.rows{height:54px}}
+.act{display:inline-flex;align-items:center;justify-content:center;gap:.35em;background:#fff;border:1.5px solid var(--c);color:var(--ci);border-radius:calc(9*var(--u));font-weight:700;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,.08),0 0 0 0 transparent;transition:box-shadow .15s,background-color .15s}
+.act:hover:not(:disabled){box-shadow:0 0 0 calc(4*var(--u)) color-mix(in srgb,var(--c) 16%,transparent)}
+.act:disabled{cursor:default;border-color:var(--line-strong);color:var(--ink-3);box-shadow:none;background:rgba(255,255,255,.7)}
+.act.solid{background:var(--c);color:#fff}
+.act.tp{--c:var(--tpl);--ci:var(--tpl-ink)}.act.st{--c:var(--stk);--ci:var(--stk-ink)}.act.rs{--c:var(--res);--ci:var(--res-ink)}
+.act.call:not(:disabled){animation:call 1.7s ease-in-out infinite}
+@keyframes call{50%{box-shadow:0 0 0 calc(6*var(--u)) color-mix(in srgb,var(--c) 18%,transparent)}}
+.val{gap:.2em;height:calc(22*var(--u));min-height:18px;padding:0 .3em;border-radius:6px;font-family:var(--mono);letter-spacing:-.05em;font-size:inherit}
+.val svg{width:.95em;height:.95em}
+.goals{display:grid;gap:7px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.goals>b{font-size:12.5px;color:var(--ink-3);font-weight:700}
+.goals div{display:flex;align-items:center;gap:8px}.goals svg{width:17px;height:17px;flex:none}.goals .ok{color:var(--ok)}
+.say{width:100%;height:74px;resize:none;padding:11px 13px;border:1px solid var(--line-strong);border-radius:10px;font:inherit;font-size:14px;line-height:1.55;color:var(--ink);background:#fff}
+.say:focus{outline:2px solid var(--cobalt);outline-offset:1px}
+.mark{display:grid;gap:7px}
+.mark button{display:grid;grid-template-columns:20px 1fr;gap:9px;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.mark button b{color:var(--ink)}.mark button:hover{border-color:var(--line-strong)}
+.mark i{width:18px;height:18px;margin-top:1px;border-radius:5px;border:1.5px solid var(--line-strong);display:grid;place-items:center}
+.mark [aria-pressed=true]{border-color:#a9d8b8;background:var(--ok-soft)}.mark [aria-pressed=true] i{background:var(--ok);border-color:var(--ok)}
+.mark svg{width:11px;height:11px;opacity:0}.mark [aria-pressed=true] svg{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ══ 이 편 전용 ══ */
+.slot{display:inline-flex;align-items:center;gap:.4em;height:calc(23*var(--u));min-height:19px;padding:0 .55em;border-radius:6px;font-family:var(--mono);font-size:inherit;letter-spacing:-.05em;white-space:nowrap;border:1.5px dashed var(--tpl);color:var(--tpl-ink);background:#fff;font-weight:600}
+.slot:hover:not(:disabled){background:var(--tpl-soft)}
+.slot[aria-pressed=true]{border-style:solid;background:var(--tpl);color:#fff}
+.slot:disabled{cursor:default}.slot:disabled:not([aria-pressed=true]){display:none}
+.slot.call{animation:call 1.7s ease-in-out infinite;--c:var(--tpl)}
+.tmo{display:inline-flex;gap:3px;margin-left:.3em}
+.tmo button{height:calc(22*var(--u));min-height:18px;padding:0 .5em;border-radius:6px;border:1.5px solid var(--tpl-line);font-weight:700;color:var(--tpl-ink);background:#fff;font-size:inherit;font-family:var(--sans)}
+.tmo [aria-pressed=true]{background:var(--tpl);border-color:var(--tpl);color:#fff}
+.yaml.tall .yl{height:calc(27*var(--u))}.yaml.tall .yl.gap{height:calc(14*var(--u))}
+.yaml.tall.dense .yl{height:calc(22*var(--u))}.yaml.tall.dense .yl.gap{height:calc(7*var(--u))}.dense .slot{height:calc(20*var(--u));min-height:17px}.dense .tmo button{height:calc(19*var(--u));min-height:16px}
+.lane{display:flex;flex-direction:column;justify-content:center;line-height:1.25;white-space:nowrap}
+.lane b{color:var(--res-ink)}.lane small{color:var(--ink-3);font-size:max(11px,calc(11.5*var(--u)));font-weight:500}
+.lane.in{padding-left:calc(12*var(--u))}
+.trk{border-radius:calc(8*var(--u));background:rgba(255,255,255,.65);border:1px solid #d9ecef}
+.bar{border-radius:calc(7*var(--u));display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-weight:700;color:#fff;background:var(--c)}
+.bar span{overflow:hidden;text-overflow:clip;padding:0 .4em}
+.bar.work{--c:#8aa0a6}.bar.ok{--c:var(--res)}.bar.wait{color:var(--stk-ink);background:repeating-linear-gradient(-45deg,#d3edf2 0 7px,#eef9fb 7px 14px);border:1.5px solid var(--stk-line)}
+.bar.bad{--c:#c2410c}.bar.open{--c:var(--ok)}.bar.err{--c:#c2410c}.bar.undo{color:var(--warn);background:var(--warn-soft);border:1.5px dashed var(--amber)}
+.sig{position:absolute;z-index:3;transform:translate(-50%,-50%);left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));display:flex;align-items:center;gap:.3em;padding:.2em .6em;border-radius:20px;font-weight:700;white-space:nowrap;background:#fff;border:1.5px solid var(--ok);color:var(--ok);box-shadow:var(--shadow-1);animation:in .25s var(--ease)}
+.sig.no{border-color:#c2410c;color:#c2410c}
+.head{position:absolute;z-index:4;top:calc(52*var(--u));height:calc(256*var(--u));width:0;border-left:2px solid var(--cobalt);left:calc(var(--x)*var(--u));pointer-events:none}
+.head i{position:absolute;top:calc(277*var(--u));left:-1px;transform:translate(-50%,-50%);padding:.1em .55em;border-radius:20px;background:var(--cobalt);color:#fff;font-style:normal;font-weight:700;white-space:nowrap}
+.scrub{position:absolute;z-index:5;margin:0;left:calc(405*var(--u));width:calc(538*var(--u));top:calc(299*var(--u));height:calc(24*var(--u));min-height:20px;accent-color:var(--cobalt);cursor:ew-resize}
+.scrub:disabled{opacity:.35;cursor:default}
+.scrub.call:not(:disabled){animation:nud 1.6s ease-in-out infinite}@keyframes nud{50%{filter:drop-shadow(0 0 5px rgba(47,86,217,.7))}}
+.lamp{padding:calc(13*var(--u)) calc(16*var(--u));display:grid;grid-template-columns:auto 1fr;column-gap:calc(13*var(--u));align-items:center;line-height:1.35}
+.lamp .bulb{width:calc(46*var(--u));height:calc(46*var(--u));border-radius:50%;background:#dcdad2;border:calc(4*var(--u)) solid #fff;box-shadow:0 0 0 1.5px var(--line-strong)}
+.lamp .bulb.g{background:#22b573;box-shadow:0 0 0 1.5px #22b573,0 0 calc(18*var(--u)) rgba(34,181,115,.55)}.lamp .bulb.y{background:#e8b33a;box-shadow:0 0 0 1.5px #e8b33a}.lamp .bulb.r{background:#d9480f;box-shadow:0 0 0 1.5px #d9480f}
+.lamp small{color:var(--ink-3);font-weight:600;font-size:inherit}.lamp b{display:block}.lamp p{color:var(--ink-2)}
+.web{overflow:hidden;display:flex;flex-direction:column}
+.web .url{height:calc(26*var(--u));min-height:20px;display:flex;align-items:center;gap:5px;padding:0 10px;background:var(--sunken);border-bottom:1px solid var(--line);color:var(--ink-3);font-weight:600;white-space:nowrap}
+.web .url i{width:7px;height:7px;border-radius:50%;background:#cfcdc4}
+.web .pg_{flex:1;display:flex;align-items:center;justify-content:center;gap:calc(12*var(--u));text-align:left;line-height:1.35;font-weight:600;color:var(--ink-3)}
+.web.ok .pg_{background:linear-gradient(120deg,#eef8f1,#fff);color:var(--ok)}.web.err .pg_{background:#fdeee6;color:#b03a08}
+.web .pg_ svg{width:calc(56*var(--u));height:calc(56*var(--u));flex:none}.web .pg_ b{display:block;font-size:max(14px,calc(17*var(--u)))}
+.badge{position:absolute;right:calc(10*var(--u));top:calc(8*var(--u));padding:.25em .7em;border-radius:20px;background:#c2410c;color:#fff;font-weight:700;z-index:3;animation:in .3s var(--ease)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="hdr">
+    <div class="hl"><span class="track">aws-reps · SAA</span><h1>13 초록불인데 왜 안 열릴까</h1></div>
+    <nav class="pager" id="pager" aria-label="수업 이동">
+      <button type="button" class="pg" data-go="pc"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.5 3 8l4.5 4.5M13 3.5 8.5 8l4.5 4.5"/></svg></button>
+      <button type="button" class="pg" data-go="ps"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+      <div class="where"><div class="where-t"><b id="wN"></b><span id="wT"></span><div class="dots" id="dots"></div></div><div class="bars" id="bars" role="img"></div></div>
+      <button type="button" class="pg" data-go="ns"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+      <button type="button" class="pg" data-go="nc"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button>
+    </nav>
+    <div class="hr">
+      <span class="clock" title="수업 속 가상 시각"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.700V8l2.200 1.400"/></svg><span id="clock"></span></span>
+      <button type="button" class="hbtn" id="btnNote" aria-haspopup="dialog" aria-keyshortcuts="N">개념 노트 <span class="cnt" id="cnt">0</span></button>
+      <button type="button" class="hbtn" id="btnRestart">처음부터</button>
+    </div>
+  </header>
+  <main class="main">
+    <section class="side" aria-label="설명과 조작"><div class="card"><div class="body" id="body"><p class="context" id="ctx"></p><div id="live" aria-live="polite"><h2 id="ttl"></h2><div id="txt" style="display:contents"></div></div><div id="more" style="display:contents"></div></div><div class="foot" id="foot"></div></div></section>
+    <section class="board" aria-label="화이트보드">
+      <div class="meta"><b>WHITEBOARD · AWS CloudFormation</b><span class="t">교육용 모형</span><span class="t">걸리는 시간은 가상 값</span>
+        <div class="tools"><button type="button" id="undo" data-fk="undo" aria-keyshortcuts="Z"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3 2.500 6.500 6 10M3 6.500h6.500a3.500 3.500 0 0 1 0 7H7"/></svg>되돌리기</button><button type="button" id="redo" data-fk="redo">이 단계 다시</button></div></div>
+      <div class="canvas"><div class="dg" id="dg"></div></div>
+      <div class="dock">
+        <div class="key" aria-label="그림 읽는 법">
+          <div><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1" y="2" width="20" height="10" rx="3" fill="#1f7a58"/></svg>완료 · 실행 중</div>
+          <div><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1" y="2" width="20" height="10" rx="3" fill="#eef9fb" stroke="#6bbccb" stroke-width="1.500" stroke-dasharray="3 2"/></svg>신호 대기</div>
+          <div><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M11 1v11M7 8.500l4 4 4-4" fill="none" stroke="#6b46c1" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></svg>기다리는 순서</div>
+        </div>
+        <div class="log"><div class="lh"><b>무슨 일이 있었나</b><span id="logN"></span><span class="r">스택 이벤트</span></div><div class="rows" id="rows"></div></div>
+      </div>
+    </section>
+  </main>
+  <footer class="status"><span class="chip" id="chip"></span><p id="hint"></p>
+    <div class="keys"><span><kbd>←</kbd><kbd>→</kbd>단계</span><span><kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd>챕터</span><span id="kS" hidden><kbd>S</kbd>건너뛰기</span><span><kbd>Z</kbd>되돌리기</span><span><kbd>N</kbd>개념 노트</span></div></footer>
+  <aside id="drawer" class="drawer" role="dialog" aria-label="개념 노트" hidden>
+    <div class="dh"><b>개념 노트</b><button type="button" id="drawerClose" class="x" aria-label="닫기"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.750" stroke-linecap="round" aria-hidden="true"><path d="m2.500 2.500 9 9m0-9-9 9"/></svg></button></div>
+    <p class="dsub">지금까지 배운 개념만 쌓여요.</p><div id="drawerBody"></div>
+  </aside>
+</div>
+<noscript><p style="padding:20px">이 수업은 JavaScript가 필요해요.</p></noscript>
+<script>
+const $ = q => document.querySelector(q);
+/* ── 1. 상태 모델(순수 함수) ───────────────────────────────
+   시각은 분 단위 가상 값. DB 만들기 6분, 서버 켜기 2분, 앱 설치 4분, 주소 연결 1분.
+   cfg: don=DependsOn · gat=DB 주소를 !GetAtt 로 받기 · pol=CreationPolicy · tmo=기다릴 시간 · sig=cfn-signal · bug=설치 스크립트 고장 */
+const Sim = (() => {
+  const cp = o => JSON.parse(JSON.stringify(o));
+  function plan(c) {
+    const db = { s: 0, e: 6 }, sv0 = c.don || c.gat ? 6 : 0, boot = sv0 + 2;
+    const app = boot < db.e ? { s: boot, e: boot + 1, ok: false, why: 'db' } : c.bug ? { s: boot, e: boot + 2, ok: false, why: 'bug' } : { s: boot, e: boot + 4, ok: true };
+    const limit = boot + c.tmo;
+    let sv = { s: sv0, boot, e: boot, ok: true };
+    if (c.pol) sv = c.sig && app.e <= limit ? { s: sv0, boot, e: app.e, ok: app.ok, why: app.ok ? '' : 'signal' } : { s: sv0, boot, e: limit, ok: false, why: c.sig ? 'short' : 'nosignal' };
+    const adr = sv.ok ? { s: sv.e, e: sv.e + 1 } : null, back = sv.ok ? null : { s: sv.e, e: sv.e + 2 };
+    if (back && db.e > back.s) db.cut = back.s;
+    return { c: cp(c), db, sv, app, adr, back, end: back ? back.e : Math.max(db.e, adr.e, app.e) + 1 };
+  }
+  /** 시각 t 에 CloudFormation 이 말하는 상태와 손님이 보는 화면. */
+  function look(r, t) {
+    const b = r.back, st = b && t >= b.e ? 'ROLLBACK_COMPLETE' : b && t >= b.s ? 'ROLLBACK_IN_PROGRESS' : !b && t >= Math.max(r.db.e, r.adr.e) ? 'CREATE_COMPLETE' : 'CREATE_IN_PROGRESS';
+    const sv = b && t >= b.s ? 'CREATE_FAILED' : t >= r.sv.e ? 'CREATE_COMPLETE' : t >= r.sv.s ? 'CREATE_IN_PROGRESS' : '';
+    const web = b || t < r.adr.e ? 'none' : r.app.ok && t >= r.app.e ? 'ok' : 'err';
+    return { st, sv, web };
+  }
+  /** 오류 화면이 보인 적이 있는가. */
+  const leaked = r => !!r.adr && (!r.app.ok || r.app.e > r.adr.e);
+  return { cp, plan, look, leaked };
+})();
+const base = (c, ran) => { const cfg = Object.assign({ don: 0, gat: 0, pol: 0, tmo: 10, sig: 0, bug: 0 }, c); return { cfg, run: ran ? Sim.plan(cfg) : null, saw: false, ver: 1, log: [] }; };
+const clock = () => ui.t === undefined || !st().run ? '만들기 전' : `시작 후 ${Math.round(ui.t)}분`;
+
+/* ── 2. 단계 ─────────────────────────────────────────────── */
+const CH = ['만드는 순서', '완료 신호', '정리'];
+const RUN = () => act('run');
+const N = [
+  { id: 'par', ch: 1, name: '동시에 만들기', can: {}, start: () => base({}),
+    goals: s => [['스택 만들어 보기', !!s.run]],
+    view: (s, T, ok) => ok ? { title: 'DB보다 서버가 먼저 떴어요', text: coach('CloudFormation은 적은 순서와 상관없이 <b>서로 관계없어 보이면 동시에</b> 만들어요. 앱은 아직 없는 DB를 찾다가 설치에 실패했어요.', 'warn') + coach('<b>사이트 주소</b>는 서버를 기다렸죠? 템플릿에서 <code>!GetAtt</code>(다른 리소스의 값을 가져오는 함수)로 서버의 IP를 쓰니, 관계가 보였기 때문이에요.', 'tpl'), next: '서버도 기다리게 하기', hint: '아래 파란 막대를 움직이면 지난 시각을 다시 볼 수 있어요.' }
+      : { ctx: '토요일 10:00 · 예매 사이트 새로 열기', title: '셋 중 무엇부터 만들어질까요?', text: coach('템플릿에 <b>DB → 서버 → 사이트 주소</b> 순서로 적었어요. 서버는 켜지면서 앱을 설치하고, 앱은 DB가 있어야 해요.'), cta: '스택 만들기', act: RUN, hint: '어떤 막대가 먼저 자라는지 보세요.' } },
+  { id: 'dep', ch: 1, name: '순서 정하기', can: { dep: 1 }, start: () => base({}),
+    goals: s => [['DB가 다 된 뒤 서버 켜기', !!(s.run && s.run.sv.s >= 6)], ['앱 설치 성공하기', !!(s.run && s.run.app.ok)]],
+    view: (s, T, ok) => {
+      if (ok) return { title: '서버가 DB를 기다렸어요', text: s.run.c.gat ? coach('DB 주소를 <code>!GetAtt</code>로 가져다 쓰면, <b>값을 쓰는 쪽이 저절로 나중</b>이 돼요. 순서를 따로 적을 필요가 없어요.', 'tpl') + (s.run.c.don ? '' : coach('가져다 쓸 값이 없는데 순서만 필요할 때는 <code>DependsOn</code>을 써요. 되돌리기로 돌아가 시험해 보세요.', 'sunk'))
+        : coach('<code>DependsOn: TicketDB</code>는 “<b>이것부터 만들고 나를 만들어 줘</b>”라는 말이에요. 지울 때는 반대로 서버부터 지워요.', 'tpl') + coach('값을 <code>!GetAtt</code>로 가져다 쓰면 이 줄이 없어도 순서가 생겨요. 되돌리기로 돌아가 시험해 보세요.', 'sunk'), next: '이제 열렸을까요?' };
+      if (T.op === 'cfg') return { title: s.cfg.don || s.cfg.gat ? '화살표가 하나 생겼어요' : '다시 관계가 없어졌어요', text: coach(s.cfg.don || s.cfg.gat ? 'DB에서 서버로 가는 화살표가 <b>순서</b>예요. 정말 기다리는지 스택을 만들어 보세요.' : '이대로 만들면 또 동시에 시작해요.', 'tpl'), cta: '이 템플릿으로 만들기', act: RUN };
+      return { title: s.run ? '이번에도 동시에 시작했어요' : '서버가 DB를 기다리게 해 주세요', text: coach('CloudFormation에게 “서버는 DB가 있어야 해”라고 알려 줄 방법이 두 가지 있어요. 템플릿의 <b>보라 점선 칸</b>을 눌러 보세요.'), cta: '', act: null, tip: ['WebServer 아래에 점선 칸이 두 개 있어요. 하나만 켜도 돼요.', 'DependsOn: TicketDB를 켠 뒤 “스택 만들기”를 누르세요.'] };
+    } },
+  { id: 'gap', ch: 2, name: '초록불의 뜻', can: { scrub: 1 }, start: () => { const s = base({ don: 1 }, true); s.log = logs(s.run); return s; },
+    goals: s => [['초록불인데 손님은 오류를 보는 순간 찾기', s.saw]],
+    view: (s, T, ok) => ok ? { title: '서버는 완료, 앱은 아직이에요', text: coach('CloudFormation은 <b>서버가 켜지면</b> <code>CREATE_COMPLETE</code>라고 해요. 그 안에서 앱이 설치되고 있는지는 몰라요.', 'warn') + coach('그래서 사이트 주소가 너무 일찍 열렸고, 손님은 설치가 끝날 때까지 오류를 봤어요.', 'sunk'), next: '앱까지 기다리게 하기' }
+      : { ctx: '순서를 고쳐 다시 연 날', title: '손님이 “오류 화면을 봤다”고 해요', text: coach('지금은 잘 열려요. 스택 기록에도 실패가 없고요. 그런데 잠깐 오류가 보였대요.') + coach('그림 아래 <b>파란 막대를 왼쪽으로 끌어</b> 그 순간을 찾아보세요. 왼쪽 불은 초록인데 오른쪽 화면은 오류인 때예요.', 'tpl'), hint: '막대를 누른 뒤 ← → 키로도 움직일 수 있어요.', tip: ['서버가 켜진 뒤, 앱 설치가 끝나기 전을 보세요.', '9분에서 12분 사이로 옮겨 보세요.'] } },
+  { id: 'sig', ch: 2, name: '신호 기다리기', can: { sig: 1, scrub: 1 }, start: () => base({ don: 1, tmo: 3 }),
+    goals: s => [['예매 사이트 열기', !!(s.run && s.run.adr && s.run.app.ok)], ['손님에게 오류 화면 안 보이기', !!(s.run && !Sim.leaked(s.run))]],
+    view: (s, T, ok) => {
+      const r = s.run;
+      if (ok) return { title: '다 된 다음에 문을 열었어요', text: coach('<code>CreationPolicy</code>는 “<b>신호가 올 때까지 완료라고 하지 마</b>”, <code>cfn-signal</code>은 “<b>설치 끝났어요</b>”예요. 둘이 짝이 되어야 해요.', 'tpl') + coach('사이트 주소도 서버의 진짜 완료를 기다렸어요.', 'res'), next: '설치가 고장 나면?' };
+      if (T.op === 'cfg') return { title: '템플릿을 바꿨어요', text: coach(s.cfg.pol && s.cfg.sig ? `최대 <b>${s.cfg.tmo}분</b> 동안 신호를 기다려요. 앱 설치에는 4분이 걸려요.` : s.cfg.pol ? '기다리겠다고는 했는데, 신호는 누가 보낼까요?' : s.cfg.sig ? '신호는 보내는데, 기다리는 쪽이 있을까요?' : '아무 장치도 없어요.', 'tpl'), cta: '이 템플릿으로 만들기', act: RUN };
+      const v = { tip: ['기다리는 쪽(CreationPolicy)과 알리는 쪽(cfn-signal)이 모두 있어야 해요.', '둘 다 켜고 기다릴 시간을 5분이나 10분으로 바꿔 보세요. 설치는 4분 걸려요.'] };
+      if (!r) return Object.assign(v, { title: '설치가 끝난 뒤에 열고 싶어요', text: coach('템플릿에 새 칸이 두 개 생겼어요. <b>기다리는 쪽</b>과 <b>알리는 쪽</b>이에요. 눌러서 켜고 스택을 만들어 보세요.'), hint: '점선 칸을 눌러 켜고 끌 수 있어요.' });
+      if (r.sv.why === 'nosignal') return Object.assign(v, { title: '신호가 안 와서 전부 되돌렸어요', text: coach(`설치는 잘 끝났는데 <b>아무도 알려 주지 않았어요.</b> ${r.c.tmo}분을 기다리다 실패로 보고 롤백했어요.`, 'warn') });
+      if (r.sv.why === 'short') return Object.assign(v, { title: '설치가 끝나기 전에 포기했어요', text: coach('설치는 4분, 기다린 시간은 3분이에요. <b>Timeout은 설치 시간보다 넉넉하게</b> 잡아야 해요.', 'warn') });
+      return Object.assign(v, { title: '이번에도 오류가 잠깐 보였어요', text: coach(r.c.sig ? '신호를 보내도 <b>기다리는 쪽</b>이 없으면 CloudFormation은 서버가 켜지자마자 완료로 봐요.' : '서버가 켜지자마자 완료로 봤어요.', 'warn') });
+    } },
+  { id: 'bug', ch: 2, name: '설치가 고장 나면', can: { sig: 1, scrub: 1 }, start: () => base({ don: 1, bug: 1 }),
+    goals: s => [['고장 난 사이트를 손님에게 열지 않기', !!(s.run && !s.run.adr)], ['끝까지 기다리지 않고 바로 알아채기', !!(s.run && s.run.sv.why === 'signal')]],
+    view: (s, T, ok) => {
+      const r = s.run;
+      if (ok) return { title: '실패 신호를 받고 바로 되돌렸어요', text: coach('<code>cfn-signal -e $?</code>는 설치 결과를 그대로 보내요. <b>실패 신호</b>면 남은 시간을 기다리지 않고 바로 롤백해요.', 'tpl') + coach('고장 난 사이트가 열리는 것보다, 시작 전으로 돌아가는 편이 안전해요.', 'res'), next: '내 말로 정리하기' };
+      if (T.op === 'cfg') return { title: '템플릿을 바꿨어요', text: coach('설치 스크립트는 여전히 고장이에요. 이번에는 어떻게 끝날까요?', 'tpl'), cta: '이 템플릿으로 만들기', act: RUN };
+      const v = { tip: ['앞 단계에서 쓴 짝을 그대로 써 보세요.', 'CreationPolicy와 cfn-signal을 모두 켜고 만들어 보세요.'] };
+      if (!r) return Object.assign(v, { ctx: '다음 주 · 설치 스크립트에 오타가 들어갔어요', title: '이번에는 설치가 실패해요', text: coach('앱 설치가 2분 만에 멈춰요. 이대로 만들면 손님은 무엇을 보게 될까요? 먼저 예상해 보세요.'), cta: '이대로 만들어 보기', act: RUN });
+      if (r.sv.why === 'nosignal') return Object.assign(v, { title: '막긴 했는데 오래 걸렸어요', text: coach(`설치는 진작 실패했는데 ${r.c.tmo}분을 꼬박 기다렸어요. 실패했다고 <b>알려 주는 쪽</b>이 있으면 더 빨라요.`, 'warn') });
+      return Object.assign(v, { title: '스택은 성공, 사이트는 고장이에요', text: coach('스택은 초록불로 끝났는데 손님은 <b>계속</b> 오류를 봐요. CloudFormation은 앱이 고장 난 줄 몰라요.', 'warn') });
+    } },
+  { id: 'say', ch: 3, name: '내 말로 정리', can: { dep: 1, sig: 1, bug: 1, scrub: 1 }, start: () => base({ don: 1, pol: 1, sig: 1 }) }];
+const SAY = { ask: '“서버가 CREATE_COMPLETE인데 왜 사이트가 안 열려요?” 동료가 물었어요. 이유와 고치는 방법을 어떻게 말할까요?',
+  marks: ['CREATE_COMPLETE는 <b>서버가 켜졌다</b>는 뜻이고, 앱 설치까지는 모른다', '<b>CreationPolicy</b>로 기다리게 하고 <b>cfn-signal</b>로 끝을 알린다', '순서만 필요하면 <b>DependsOn</b>, 값을 가져다 쓰면 순서는 저절로 생긴다'],
+  exam: '시험에서 “앱 설치가 <b>끝난 뒤에</b> 스택을 완료로 보고 싶다”는 말이 나오면 <b>CreationPolicy + cfn-signal</b>을 떠올리면 돼요. <code>DependsOn</code>은 순서만 정할 뿐, 앱 설치를 기다려 주지는 않아요.' };
+const NOTES = [
+  { t: '동시에 만들기', on: 'par', b: 'CloudFormation은 가능한 한 여러 리소스를 동시에 만들고, 고치고, 지워요. 적은 순서는 상관없어요.' },
+  { t: '저절로 생기는 순서', on: 'par', b: '<code>!Ref</code>, <code>!GetAtt</code>, <code>!Sub</code>로 다른 리소스를 가리키면, 가리킨 쪽이 나중에 만들어지고 먼저 지워져요.' },
+  { t: 'DependsOn', on: 'dep', b: '가져다 쓸 값은 없는데 순서가 필요할 때 직접 적어요. 예: 공인 IP를 쓰는 서버와 인터넷 게이트웨이 연결을 같은 템플릿에 적을 때는, 서버가 게이트웨이 연결을 기다리게 해야 해요.' },
+  { t: 'UserData와 cfn-init', on: 'gap', b: 'UserData는 서버가 처음 켜질 때 실행되는 스크립트예요. 여기서 <code>cfn-init</code>을 부르면 템플릿에 적어 둔 패키지 설치, 파일 만들기, 서비스 시작을 해 줘요.' },
+  { t: 'CreationPolicy', on: 'sig', b: '성공 신호가 정한 개수만큼 올 때까지 완료로 보지 않아요. 기본은 신호 1개, 5분이고 최대 12시간까지 기다려요. 서버를 새로 만들 때만 작동해요.' },
+  { t: 'cfn-signal', on: 'sig', b: '서버 안에서 CloudFormation으로 신호를 보내는 도구예요. <code>-e $?</code>를 붙이면 바로 앞 명령의 성공·실패를 그대로 보내요.' },
+  { t: 'WaitCondition', on: 'bug', b: '스택 밖에서 하는 작업을 기다릴 때 쓰는 별도 리소스예요. EC2와 Auto Scaling 그룹에는 CreationPolicy를 쓰라고 권장해요.' },
+  { t: '이 모형의 단순화', on: null, b: '걸리는 시간은 모두 가상 값이에요. 앱은 DB가 없으면 다시 시도하지 않고 바로 실패한다고 봤어요. 네트워크와 보안 설정은 그리지 않았어요.' }];
+
+/* ── 3. 그림(960×500) ────────────────────────────────────── */
+const X = t => 414 + t * 26;
+const YL = (d, h, c) => `<div class="yl ${c || ''}" style="--d:${d}">${h}</div>`;
+function slot(k, on, can, label, call) {
+  return `<button type="button" class="slot${call ? ' call' : ''}" data-do="set" data-v="${k}" data-fk="s${k}" aria-pressed="${!!on}" ${can && !ui.busy ? '' : 'disabled'} title="${on ? '눌러서 빼기' : '눌러서 넣기'}">${on ? '' : '+ '}${label}</button>`;
+}
+function paper(s) {
+  const c = s.cfg, can = step().can, show = (k, ok) => ok || c[k];
+  return `<div class="n paper" style="${at(0, 0, 274, 500)}"><svg viewBox="0 0 268 500" preserveAspectRatio="none" aria-hidden="true"><path d="M10 .5H234L267.500 34V490q0 9.500-9.500 9.500H10Q.5 499.500 .5 490V10Q.5 .5 10 .5z" fill="#fff" stroke="#d8cbf5"/><path d="M234 .5V26q0 8 8 8h25.500z" fill="#ece4fc" stroke="#d8cbf5"/></svg>
+  <div class="hd"><b class="f15">템플릿 · 설계도</b><small class="f12"><span class="mono">ticket-site.yaml</span><span class="ver${s.ver > 1 ? ' v2' : ''}">v${s.ver}</span></small></div>
+  <div class="yaml tall${can.bug ? ' dense' : ''}">${YL(0, 'Resources:', 'dim')}${YL(1, '<b>TicketDB</b>:')}${YL(2, 'Type: <i>AWS::RDS::DBInstance</i>')}${YL(0, '', 'gap')}${YL(1, '<b>WebServer</b>:')}${YL(2, 'Type: <i>AWS::EC2::Instance</i>')}
+  ${show('don', can.dep) ? YL(2, slot('don', c.don, can.dep, 'DependsOn: TicketDB', can.dep && !c.don && !c.gat && node() === 'dep'), 'hot') : ''}
+  ${show('pol', can.sig) ? YL(2, slot('pol', c.pol, can.sig, 'CreationPolicy', node() === 'sig' && !c.pol && !s.run), 'hot') + (c.pol ? YL(3, `Timeout<span class="tmo">${[3, 5, 10].map(m => `<button type="button" data-do="tmo" data-v="${m}" data-fk="t${m}" aria-pressed="${c.tmo === m}" ${can.sig && !ui.busy ? '' : 'disabled'}>${m}분</button>`).join('')}</span>`, 'hot') : '') : ''}
+  ${YL(2, 'UserData: <span style="color:var(--ink-3);font-family:var(--sans);letter-spacing:0"># 켜질 때 실행</span>')}${show('gat', can.dep) ? YL(3, slot('gat', c.gat, can.dep, 'DB = !GetAtt TicketDB…'), 'hot') : ''}
+  ${YL(3, `./install-app.sh${c.bug ? ' <span style="color:#c2410c;font-weight:700">✗ 오타</span>' : ''}`)}${show('sig', can.sig) ? YL(3, slot('sig', c.sig, can.sig, 'cfn-signal -e $?'), 'hot') : ''}
+  ${YL(0, '', 'gap')}${YL(1, '<b>SiteAddress</b>:')}${YL(2, 'Type: <i>AWS::Route53::RecordSet</i>')}${YL(2, '<i>!GetAtt</i> WebServer.PublicIp')}</div>
+  ${can.bug ? `<div class="ft f12"><button type="button" class="act tp f12" style="height:calc(28*var(--u));min-height:22px;padding:0 .8em" data-do="set" data-v="bug" data-fk="sbug" aria-pressed="${!!c.bug}" ${ui.busy ? 'disabled' : ''}>${c.bug ? '설치 스크립트 고치기' : '설치 스크립트 고장 내기'}</button></div>` : ''}</div>`;
+}
+const LANES = [['TicketDB', 'RDS · 티켓 DB', 62, 38], ['WebServer', 'EC2 · 서버', 112, 38], ['앱 설치', '서버 안에서', 154, 34], ['SiteAddress', 'Route 53 · 주소', 204, 38], ['손님 화면', '사이트에 들어가면', 254, 38]];
+/** 막대 하나: 지금 시각까지만 자란다. */
+function bar(i, s, e, t, cls, txt) {
+  const to = Math.min(e, t); if (to <= s) return '';
+  const y = LANES[i][2] + 5, h = LANES[i][3] - 10, w = (to - s) * 26 - 2;
+  return `<div class="n bar f12 ${cls}" style="${at(X(s) + 1, y, w, h)}" title="${txt}">${w > 44 ? `<span>${txt}</span>` : ''}</div>`;
+}
+function board(s) {
+  const r = s.run, t = r ? ui.t : 0, L = r ? Sim.look(r, t) : { st: '', sv: '', web: 'none' }, c = r ? r.c : s.cfg, can = step().can;
+  const tone = L.st === 'CREATE_COMPLETE' ? 'var(--ok)' : /ROLLBACK/.test(L.st) ? '#c2410c' : L.st ? 'var(--stk)' : '#8b909c';
+  let h = paper(s);
+  h += `<div class="n stack" style="${at(284, 0, 676, 340)}"><div class="hd"><div><b class="f15">스택 ticket-site</b></div><span class="sst f12" style="margin-left:auto;background:${tone}">${L.st || '아직 없음'}</span><button type="button" class="act st f13${!r && (node() === 'par' || s.ver > 1) ? ' solid call' : ''}" style="height:calc(30*var(--u));min-height:24px;padding:0 .9em" data-do="run" data-fk="run" ${ui.busy ? 'disabled' : ''}>${r ? '다시 만들기' : '스택 만들기'}</button></div></div>`;
+  LANES.forEach((l, i) => { h += `<div class="n lane f13${i === 2 ? ' in' : ''}" style="${at(298, l[2], 112, l[3])}"><b${i === 4 ? ' style="color:var(--ink)"' : ''}>${l[0]}</b><small>${l[1]}</small></div><div class="n trk" style="${at(X(0), l[2] + 3, 520, l[3] - 6)}"></div>`; });
+  // 순서 화살표: 앞 막대의 끝 → 뒤 막대의 시작
+  const dep = c.don || c.gat, dy = LANES[0][2] + 38, ax = r ? X(r.sv.e) : 0, arrow = (x1, y1, x2, y2, col, on) => `<path d="M${x1} ${y1}V${y2 - 5}" stroke="${col}" stroke-width="2.200" fill="none" ${on ? '' : 'stroke-dasharray="4 4"'}/><path d="m${x2 - 5} ${y2 - 9} 5 6 5-6" stroke="${col}" stroke-width="2.200" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  h += `<svg class="lay" viewBox="0 0 960 500" aria-hidden="true">${[0, 5, 10, 15, 20].map(m => `<path d="M${X(m)} 58V300" stroke="#cfe3e7" stroke-width="1"/>`).join('')}${dep ? arrow(X(6), dy - 6, X(6), LANES[1][2] + 4, '#6b46c1', r && t >= 6) : ''}${r && r.adr && t >= r.sv.e ? arrow(ax, LANES[1][2] + 34, ax, LANES[3][2] + 4, '#6b46c1', 1) : ''}</svg>`;
+  if (r) {
+    const b = r.back, dbEnd = r.db.cut || r.db.e;
+    h += bar(0, 0, dbEnd, t, 'work', '만드는 중') + (r.db.cut ? '' : bar(0, r.db.e, b ? b.s : 20, t, 'ok', '완료'));
+    h += bar(1, r.sv.s, r.sv.boot, t, 'work', '켜는 중') + (c.pol ? bar(1, r.sv.boot, r.sv.e, t, 'wait', '신호 대기') : '') + (b ? '' : bar(1, r.sv.e, 20, t, 'ok', '완료'));
+    h += bar(2, r.app.s, Math.min(r.app.e, b ? b.s : 99), t, r.app.ok ? 'work' : 'bad', r.app.ok ? '설치 중' : r.app.why === 'db' ? 'DB 없음' : '실패') + (r.app.ok && (!b || b.s > r.app.e) ? bar(2, r.app.e, b ? b.s : 20, t, 'ok', '실행') : !r.app.ok && (!b || b.s > r.app.e) ? bar(2, r.app.e, b ? b.s : 20, t, 'bad', '고장') : '');
+    if (r.adr) { const okAt = r.app.ok ? Math.max(r.app.e, r.adr.e) : 20; h += bar(3, r.adr.s, r.adr.e, t, 'work', '연결 중') + bar(3, r.adr.e, 20, t, 'ok', '열림'); h += bar(4, r.adr.e, okAt, t, 'err', '오류 화면') + bar(4, okAt, 20, t, 'open', '예매 가능'); }
+    if (b) for (const i of [0, 1]) h += bar(i, b.s, b.e, t, 'undo', '되돌림');
+    if (b && t >= b.s) h += `<div class="n f12" style="${at(X(0) + 10, LANES[3][2], 500, 38)};display:flex;align-items:center;color:var(--ink-3);font-weight:600">서버가 완료되지 않아서 주소는 만들지 않았어요</div>`;
+    if (c.sig && c.pol && t >= r.app.e && r.app.e <= r.sv.e) h += `<span class="sig f12${r.app.ok ? '' : ' no'}" style="--x:${X(r.app.e)};--y:${LANES[2][2] - 1}">${r.app.ok ? '성공 신호' : '실패 신호'}</span>`;
+    if (b && r.sv.why !== 'signal' && t >= b.s) h += `<span class="sig no f12" style="--x:${X(b.s)};--y:${LANES[2][2] - 1}">${c.tmo}분 지남</span>`;
+    h += `<div class="head f12" id="head" style="--x:${X(t)}"><i>${Math.round(t)}분</i></div>`;
+  }
+  h += `<input type="range" class="scrub${can.scrub && node() === 'gap' && !s.saw ? ' call' : ''}" id="scrub" data-fk="scrub" min="0" max="20" step="0.500" value="${t}" aria-label="지난 시각 보기 (분)" ${r && !ui.busy ? '' : 'disabled'}>`;
+  // 아래: CloudFormation 이 말하는 것 vs 손님이 보는 것
+  const bulb = !r || !L.sv ? '' : L.sv === 'CREATE_COMPLETE' ? 'g' : L.sv === 'CREATE_FAILED' ? 'r' : 'y';
+  const say = !r ? ['–', '아직 만들지 않았어요'] : !L.sv ? ['대기', '앞의 리소스를 기다려요'] : L.sv === 'CREATE_COMPLETE' ? [L.sv, '서버는 다 됐다고 봐요'] : L.sv === 'CREATE_FAILED' ? [L.sv, '실패로 보고 되돌려요'] : [L.sv, t >= r.sv.boot ? '앱의 신호를 기다려요' : '서버를 켜고 있어요'];
+  h += `<div class="n box lamp f12" style="${at(284, 356, 300, 144)}"><span class="bulb ${bulb}"></span><div><small>CloudFormation이 말하는 서버</small><b class="f13 mono">${say[0]}</b><p>${say[1]}</p></div></div>`;
+  const W = { none: ['', '<path d="M12 30h36M30 12v36" stroke="#cfcdc4" stroke-width="3" stroke-linecap="round" transform="rotate(45 30 30)"/><circle cx="30" cy="30" r="25" stroke="#cfcdc4" stroke-width="3" fill="none"/>', '아직 주소가 없어요', '들어올 수 없어요'], ok: ['ok', '<path d="M6 18h48v9a5 5 0 0 0 0 9v9H6v-9a5 5 0 0 0 0-9z" fill="#d6f0df" stroke="#15803d" stroke-width="2.600" stroke-linejoin="round"/><path d="M38 19v25" stroke="#15803d" stroke-width="2.400" stroke-dasharray="4 4"/>', '티켓 예매하기', '정상으로 열렸어요'], err: ['err', '<path d="M30 7 55 51H5z" fill="#fbd9c8" stroke="#c2410c" stroke-width="2.800" stroke-linejoin="round"/><path d="M30 23v13M30 43v.500" stroke="#c2410c" stroke-width="4" stroke-linecap="round"/>', '연결할 수 없음', '주소는 있는데 앱이 없어요'] }[L.web];
+  const clash = r && L.sv === 'CREATE_COMPLETE' && L.web === 'err';
+  h += `<div class="n box web f12 ${W[0]}" style="${at(600, 356, 360, 144)}"><div class="url"><i></i><i></i><i></i>손님이 보는 화면</div><div class="pg_"><svg viewBox="0 0 60 60" fill="none" aria-hidden="true">${W[1]}</svg><div><b>${W[2]}</b>${W[3]}</div></div>${clash ? '<span class="badge f12">초록불인데 오류!</span>' : ''}</div>`;
+  return h;
+}
+
+/* ── 4. 조작 ─────────────────────────────────────────────── */
+function logs(r) {
+  const m = v => `${v}분`, out = [];
+  const add = (t, who, what, res, bad) => out.push({ k: t, t: m(t), who, what, res, bad });
+  add(0, 'TicketDB', '만들기 시작', 'CREATE_IN_PROGRESS'); add(r.sv.s, 'WebServer', '만들기 시작', 'CREATE_IN_PROGRESS');
+  if (!r.db.cut) add(r.db.e, 'TicketDB', 'DB 준비됨', 'CREATE_COMPLETE');
+  if (r.sv.ok) { add(r.sv.e, 'WebServer', r.c.pol ? '성공 신호 1개를 받음' : '서버가 켜짐 · 앱은 확인하지 않음', 'CREATE_COMPLETE'); add(r.adr.e, 'SiteAddress', '사이트 주소 연결', 'CREATE_COMPLETE'); }
+  else { add(r.sv.e, 'WebServer', r.sv.why === 'signal' ? '실패 신호를 받음' : `${r.c.tmo}분 안에 신호가 오지 않음`, 'CREATE_FAILED', 1); add(r.back.e, 'ticket-site', '만든 것을 모두 되돌림', 'ROLLBACK_COMPLETE', 1); }
+  return out.sort((a, b) => a.k - b.k);
+}
+const arrive = s => { ui.t = s.run ? s.run.end : 0; };
+async function act(d, v) {
+  const s = Sim.cp(st());
+  if (d === 'set' || d === 'tmo') {
+    if (d === 'tmo') s.cfg.tmo = +v; else s.cfg[v] = s.cfg[v] ? 0 : 1;
+    s.ver += 1; s.run = null; s.log = []; push(s, 'cfg'); arrive(s); return render();
+  }
+  if (d !== 'run' || ui.busy) return;
+  s.run = Sim.plan(s.cfg); s.log = logs(s.run);
+  push(s, 'run'); run_++; const my = run_;
+  Object.assign(ui, { busy: true, skip: false, label: '만드는 중', t: 0 }); render();
+  await tween(s.run.end * 330, k => { ui.t = s.run.end * k; $('#dg').innerHTML = board(s); $('#clock').textContent = clock(s); });
+  if (my !== run_) return;
+  ui.busy = false; ui.t = s.run.end; render();
+}
+$('#dg').addEventListener('input', e => {
+  if (e.target.id !== 'scrub') return;
+  const s = st(); ui.t = +e.target.value; const L = Sim.look(s.run, ui.t);
+  const hit = L.sv === 'CREATE_COMPLETE' && L.web === 'err' && !s.saw && node() === 'gap'; if (hit) s.saw = true;
+  // 막대를 잡은 채로는 다시 그리지 않는다 (끌기가 끊긴다)
+  const tmp = document.createElement('div'); tmp.innerHTML = board(s);
+  const dg = $('#dg'), keep = e.target; [...dg.children].forEach(n => n !== keep && n.remove()); [...tmp.children].forEach(n => n.id !== 'scrub' && dg.insertBefore(n, keep));
+  $('#clock').textContent = clock(s); if (hit) keep.dataset.hit = 1;
+});
+$('#dg').addEventListener('change', e => { if (e.target.id === 'scrub' && e.target.dataset.hit) render(); });
+
+/* ── 진행 틀: 단계 이동 · 되돌리기 · 개념 노트 ─────────────── */
+
+const FAST = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lerp = (a, b, t) => a + (b - a) * t;
+const at = (x, y, w, h) => `--x:${x};--y:${y};--w:${w};--h:${h}`;
+const coach = (t, c) => `<p class="coach ${c || ''}">${t}</p>`, fb = (k, t) => `<p class="fb ${k}">${t}</p>`;
+const OK = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#15803d"/><path d="m5 8.200 2.100 2.100L11 6.200" stroke="#fff" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const NA = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.300" stroke="#b9b6aa" stroke-width="1.400" stroke-dasharray="2.500 2.300"/></svg>';
+let cur = 0, done = {}, hist = {}, said = { text: '', open: false, marks: {} }, lastNode = null, run_ = 0;
+const ui = { busy: false, skip: false, flush: null, hintN: 0, label: '' };
+const step = () => N[cur], node = () => step().id;
+const H = () => hist[node()] || (hist[node()] = [{ s: step().start(), op: '' }]);
+const top_ = () => H()[H().length - 1], st = () => top_().s;
+const goalsOf = s => step().goals ? step().goals(s) : null;
+const reached = s => node() === 'say' ? said.open : goalsOf(s).every(g => g[1]);
+const goalBox = s => `<div class="goals"><b>이번에 할 일</b>${goalsOf(s).map(g => `<div class="${g[1] ? 'ok' : ''}">${g[1] ? OK : NA}<span>${g[0]}</span></div>`).join('')}</div>`;
+
+function sayView() {
+  const esc = said.text.trim().replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  return said.open ? { title: '내 말에 들어 있었나요?', text: esc ? `<blockquote class="quote">${esc}</blockquote>` : '',
+    more: `<div class="mark">${SAY.marks.map((m, i) => `<button type="button" data-mark="${i}" data-fk="m${i}" aria-pressed="${!!said.marks[i]}"><i><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.500 6.300 2.400 2.400L9.500 3.700"/></svg></i><span>${m}</span></button>`).join('')}</div>` + coach(SAY.exam, 'sunk'),
+    chip: '정리', hint: '들어 있던 줄을 눌러 표시하세요. 오른쪽 그림은 계속 만져 볼 수 있어요.', cta: '처음부터 다시 해 보기', act: restart, sub: ['다시 써 보기', () => { said.open = false; said.marks = {}; render(); }] }
+    : { title: '동료에게 한마디로 알려 주세요', text: coach(SAY.ask),
+      more: '<textarea class="say" id="say" data-fk="say" aria-label="동료에게 할 답" placeholder="편하게 써 보세요. 소리 내어 말해도 좋아요."></textarea>' + coach('막히면 오른쪽 그림에서 자유롭게 바꿔 보세요.', 'sunk'),
+      chip: '떠올리기', hint: '이번에는 정해진 순서가 없어요. 마음껏 눌러 보세요.', cta: '비교해 보기', act: () => { said.open = true; done.say = true; render(); } };
+}
+function render(o) {
+  o = o || {};
+  const s = st(), id = node(), a = document.activeElement, fk = a && a.dataset ? a.dataset.fk : null, ok = !ui.busy && reached(s);
+  if (ok) done[id] = true;
+  const v = id === 'say' ? sayView() : step().view(s, top_(), ok);
+  if (id !== 'say') { v.more = (v.more || '') + goalBox(s); v.chip = ok ? '성공' : '직접 해 보기'; }
+  $('#ctx').textContent = v.ctx || ''; $('#ttl').textContent = v.title; $('#txt').innerHTML = v.text || ''; $('#more').innerHTML = v.more || '';
+  if ($('#say')) $('#say').value = said.text;
+  let label = v.cta, dis = ui.busy, fn = v.act;
+  if (id !== 'say') { const pass = ok || done[id]; if (pass) { label = v.next || '다음 단계로'; fn = () => go(cur + 1); } else if (!v.act) { label = '그림에서 직접 해 보세요'; dis = true; } }
+  const tips = !ok && !ui.busy && v.tip || null;
+  const sub = ui.busy ? ['재생 건너뛰기', () => { ui.skip = true; }] : tips && ui.hintN < tips.length ? [ui.hintN ? '하나 더 알려 주세요' : '막히면 힌트 보기', () => { ui.hintN++; render(); }] : v.sub;
+  $('#foot').innerHTML = (tips && ui.hintN ? `<p class="coach sunk" style="margin-bottom:6px">${tips[ui.hintN - 1]}</p>` : '') +
+    `<button type="button" class="cta" id="cta" data-fk="cta" ${dis ? 'disabled' : ''}>${ui.busy ? ui.label || label : label}</button>` + (sub ? `<button type="button" class="sub" id="sub" data-fk="sub">${sub[0]}</button>` : '');
+  $('#cta').onclick = fn; if (sub) $('#sub').onclick = sub[1];
+  $('#dg').innerHTML = board(s, top_());
+  $('#logN').textContent = s.log.length + '건';
+  $('#rows').innerHTML = s.log.map((e, i) => `<div class="row${i >= s.log.length - 1 ? ' now' : ''}"><span>${e.t}</span><b>${e.who}</b><span title="${e.what.replace(/"/g, '')}">${e.what}</span><em class="${e.bad ? 'no' : ''}">${e.res}</em></div>`).join('');
+  $('#rows').scrollTop = 1e5;
+  $('#undo').disabled = $('#redo').disabled = ui.busy || H().length < 2;
+  $('#clock').textContent = clock(s);
+  $('#chip').textContent = ui.busy ? '재생 중' : v.chip; $('#chip').className = 'chip' + (!ui.busy && ok ? ' done' : '');
+  const sk = N.slice(0, cur).filter(n => !done[n.id]).length;
+  $('#hint').innerHTML = (sk ? `<span class="skip">앞 단계 결과를 반영한 화면이에요. 안 해 본 단계 ${sk}개.</span>` : '') + (ui.busy ? 'S를 누르면 바로 결과를 볼 수 있어요.' : v.hint || '누를 수 있는 곳은 진한 테두리로 보여요.'); $('#hint').title = $('#hint').textContent;
+  $('#kS').hidden = !ui.busy;
+  const ch = N[cur].ch, tg = targets(), nm = { pc: '이전 챕터', ps: '이전 단계', ns: '다음 단계', nc: '다음 챕터' };
+  $('#wN').textContent = ch + '/3'; $('#wT').textContent = CH[ch - 1];
+  const subs = N.map((n, i) => [n, i]).filter(x => x[0].ch === ch);
+  $('#dots').innerHTML = subs.length < 2 ? '' : subs.map(x => `<button type="button" data-i="${x[1]}" class="${done[x[0].id] ? 'done' : ''}" ${x[1] === cur ? 'aria-current="step"' : ''} aria-label="${x[0].name}" title="${x[0].name}"></button>`).join('');
+  $('#bars').innerHTML = CH.map((_, i) => { const own = N.filter(n => n.ch === i + 1); return `<i class="${i + 1 === ch ? 'cur' : own.every(n => done[n.id]) ? 'done' : own.some(n => done[n.id]) ? 'partial' : ''}"></i>`; }).join('');
+  $('#bars').setAttribute('aria-label', `3개 챕터 중 ${ch}번째`);
+  document.querySelectorAll('.pg').forEach(b => { const k = tg[b.dataset.go], l = nm[b.dataset.go] + (k === null ? '' : ': ' + N[k].name); b.setAttribute('aria-disabled', k === null); b.setAttribute('aria-label', l); b.title = l; });
+  const on = NOTES.filter(n => !n.on || done[n.on]);
+  $('#cnt').textContent = on.length; $('#drawerBody').innerHTML = on.map(n => `<div class="cn1"><b>${n.t}</b><p>${n.b}</p></div>`).join('');
+  const focusCta = () => { const c = $('#cta'); if (c && !c.disabled) c.focus({ preventScroll: true }); };
+  if (lastNode !== id && !o.pager) focusCta();
+  else if (fk) { const e = document.querySelector(`[data-fk="${fk}"]`); if (e && !e.disabled) e.focus({ preventScroll: true }); else if (!ui.busy) focusCta(); }
+  if (lastNode !== id) $('#body').scrollTop = 0;
+  lastNode = id;
+}
+function tween(ms, f) { // 끝까지 가거나 건너뛰면 resolve
+  return new Promise(res => {
+    if (FAST) { f(1); return res(); }
+    const t0 = performance.now(), my = run_;
+    (function fr(now) { if (my !== run_) return; const t = ui.skip ? 1 : Math.min(1, Math.max(0, (now - t0) / ms)); f(t); if (t < 1) requestAnimationFrame(fr); else res(); })(t0);
+  });
+}
+const push = (s, op, x) => { ui.hintN = 0; H().push(Object.assign({ s, op }, x)); };
+function settle() { run_++; Object.assign(ui, { busy: false, skip: false, hintN: 0 }); arrive(st()); }
+function targets() {
+  const ch = N[cur].ch, head = c => N.findIndex(n => n.ch === c);
+  return { pc: ch > 1 ? head(ch - 1) : null, ps: cur > 0 ? cur - 1 : null, ns: cur < N.length - 1 ? cur + 1 : null, nc: ch < 3 ? head(ch + 1) : null };
+}
+function go(i, pager) { if (i === null || i === undefined || !N[i]) return; cur = i; settle(); render({ pager }); }
+function undo() { if (ui.busy || H().length < 2) return; H().pop(); settle(); render(); }
+function redo() { if (ui.busy) return; hist[node()] = null; settle(); render(); }
+function restart() { cur = 0; done = {}; hist = {}; said = { text: '', open: false, marks: {} }; settle(); lastNode = null; render(); }
+function drawer(on) { $('#drawer').hidden = !on; (on ? $('#drawerClose') : $('#btnNote')).focus(); }
+$('#pager').addEventListener('click', e => { const b = e.target.closest('[data-go]'), d = e.target.closest('[data-i]'); if (b) go(targets()[b.dataset.go], true); else if (d) go(+d.dataset.i, true); });
+$('#undo').onclick = undo; $('#redo').onclick = redo; $('#btnRestart').onclick = restart;
+$('#btnNote').onclick = () => drawer($('#drawer').hidden); $('#drawerClose').onclick = () => drawer(false);
+$('#dg').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled && !ui.busy) act(b.dataset.do, b.dataset.v); });
+$('#body').addEventListener('input', e => { if (e.target.id === 'say') said.text = e.target.value; });
+$('#body').addEventListener('click', e => { const m = e.target.closest('[data-mark]'); if (m) { said.marks[m.dataset.mark] = !said.marks[m.dataset.mark]; render(); } });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA') { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.key === 'Escape' && !$('#drawer').hidden) return drawer(false);
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.code === 'KeyN') { e.preventDefault(); return drawer($('#drawer').hidden); }
+  if (!$('#drawer').hidden) return;
+  if (e.code === 'KeyS' && ui.busy) { ui.skip = true; return; }
+  if (e.code === 'KeyZ') { e.preventDefault(); return undo(); }
+  if (e.target.type === 'range') return; // 시간 막대의 ← → 는 시각을 움직인다
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const t = targets(); go(t[(e.key === 'ArrowLeft' ? 'p' : 'n') + (e.shiftKey ? 'c' : 's')], true); }
+});
+settle(); render();
+</script>
+</body>
+</html>
