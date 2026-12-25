@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<link rel="icon" href="data:,">
+<title>13 옆 스택의 값 빌려 쓰기 · aws-reps SAA</title>
+<style>
+/* ══ 공통: saa-13-drift 에서 옮김 ══ */
+@property --u{syntax:'<length>';inherits:true;initial-value:1px}
+:root{
+  --canvas:#f7f6f1;--surface:#fff;--sunken:#f4f3ed;--line:#e6e4dc;--line-strong:#d6d3c8;--dot:#dcd9cd;
+  --ink:#1b1f2a;--ink-2:#4b5262;--ink-3:#6b7280;--ok:#15803d;--ok-soft:#eef8f1;--warn:#9a4a07;--warn-soft:#fdf5e6;--amber:#c2770c;
+  --cobalt:#2f56d9;--cobalt-ink:#2343b3;--cobalt-line:#cbd6fa;--cobalt-soft:#f1f4fe;
+  --tpl:#6b46c1;--tpl-ink:#5733a6;--tpl-line:#d8cbf5;--tpl-soft:#f6f2fe;
+  --stk:#0e7f96;--stk-ink:#0b6478;--stk-line:#6bbccb;--stk-soft:#eef9fb;
+  --res:#1f7a58;--res-ink:#1a6348;--res-line:#bfe0d0;--res-soft:#eff8f3;
+  --shadow-1:0 1px 2px rgba(15,23,42,.04),0 6px 20px rgba(15,23,42,.05);--shadow-2:0 1px 2px rgba(15,23,42,.05),0 14px 36px rgba(15,23,42,.09);
+  --sans:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",-apple-system,sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,"Apple SD Gothic Neo",monospace;--ease:cubic-bezier(.2,.7,.2,1)}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--canvas);color:var(--ink);font-family:var(--sans);letter-spacing:-.015em;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;padding:0;cursor:pointer}
+h1,h2,p{margin:0}[hidden]{display:none!important}
+code{font-family:var(--mono);font-size:.92em;letter-spacing:-.03em}
+:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+.shell{height:100vh;height:100dvh;min-width:1180px;display:flex;flex-direction:column}
+.hdr{flex:0 0 52px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 18px;background:var(--surface);border-bottom:1px solid var(--line);z-index:5}
+.main{flex:1 1 0;min-height:0;display:grid;grid-template-columns:clamp(350px,31vw,410px) minmax(0,1fr)}
+.status{flex:0 0 42px;display:flex;align-items:center;gap:12px;padding:0 18px;background:var(--surface);border-top:1px solid var(--line);font-size:13px;color:var(--ink-2)}
+.hl{display:flex;align-items:center;gap:11px;min-width:0}
+.track{padding:3px 9px;border-radius:6px;background:var(--sunken);font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.hl h1{font-size:15.5px;font-weight:700;letter-spacing:-.025em;white-space:nowrap}
+.hr{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.clock{display:flex;align-items:center;gap:6px;margin-right:8px;font-size:13px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock svg{color:var(--ink-3)}
+.hbtn{height:32px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hbtn:hover{background:var(--sunken);color:var(--ink)}
+.cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--cobalt-soft);color:var(--cobalt-ink);font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.pager{display:flex;align-items:center;gap:2px}
+.pg{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2)}
+.pg:hover{background:var(--cobalt-soft);color:var(--cobalt-ink)}
+.pg[aria-disabled=true]{color:#c9c8c1;cursor:default;background:none}
+.pg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.where{width:236px;margin:0 8px;display:grid;gap:7px}
+.where-t{display:flex;align-items:center;height:16px;font-size:13px;line-height:16px;white-space:nowrap}
+.where-t b{font-weight:700;color:var(--cobalt-ink);margin-right:7px}.where-t span{font-weight:600}
+.dots{margin-left:auto;display:flex}
+.dots button{width:14px;height:16px;display:grid;place-items:center}
+.dots button::before{content:"";width:5px;height:5px;border-radius:5px;background:#cfcdc4;transition:width .18s var(--ease),background-color .18s}
+.dots button.done::before{background:#9db1ef}
+.dots button[aria-current]{width:21px}.dots button[aria-current]::before{width:14px;background:var(--cobalt)}
+.bars{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.bars i{height:3px;border-radius:3px;background:#e4e2d9}.bars i.partial{background:#c5d0f6}.bars i.done{background:#8fa6ee}.bars i.cur{background:var(--cobalt)}
+.side{min-height:0;padding:16px 0 16px 18px;display:flex;flex-direction:column}
+.card{min-height:0;max-height:100%;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-1)}
+.body{min-height:0;overflow:auto;padding:20px 20px 4px;display:flex;flex-direction:column;gap:14px}
+.context{font-size:12.5px;line-height:1.5;color:var(--ink-3);font-weight:500}.context:empty{display:none}
+#live{display:flex;flex-direction:column;gap:14px}.context+#live{margin-top:-8px}
+.body h2{font-size:20px;line-height:1.35;font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+.coach{padding:13px 15px;border-radius:10px;background:var(--cobalt-soft);font-size:14px;line-height:1.62;color:#2d3445}
+.coach b{font-weight:700;color:var(--ink)}.coach.sunk{background:var(--sunken)}.coach.tpl{background:var(--tpl-soft)}.coach.res{background:var(--res-soft)}.coach.warn{background:var(--warn-soft)}
+.quote{margin:0;padding:11px 14px;border-left:3px solid var(--cobalt-line);font-size:14px;line-height:1.6;font-weight:600}
+.fb{padding:10px 13px;border-radius:10px;font-size:13.5px;line-height:1.5;font-weight:600}
+.fb.ok{background:var(--ok-soft);color:var(--ok)}.fb.no{background:var(--warn-soft);color:var(--warn)}
+.foot{padding:14px 20px 18px;display:flex;flex-direction:column;gap:6px}
+.cta{height:46px;border-radius:10px;background:var(--cobalt);color:#fff;font-size:15px;font-weight:700;box-shadow:0 1px 2px rgba(35,67,179,.25)}
+.cta:hover{background:var(--cobalt-ink)}.cta:disabled{background:#eceae3;color:var(--ink-3);box-shadow:none;cursor:default}
+.sub{height:32px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-2)}.sub:hover{background:var(--sunken);color:var(--ink)}
+.board{min-width:0;min-height:0;margin:16px 18px 16px 16px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-radius:16px;border:1px solid var(--line);background:#fbfaf7 radial-gradient(var(--dot) 1px,transparent 1.2px) 0 0/22px 22px;overflow:hidden}
+.meta{display:flex;align-items:center;gap:8px;padding:11px 14px 0 16px;font-size:12px;font-weight:600;color:var(--ink-3);white-space:nowrap}
+.meta b{color:var(--ink-2);font-weight:700;margin-right:4px}
+.meta .t{padding:2px 8px;border-radius:5px;background:var(--surface);border:1px solid var(--line)}
+.tools{margin-left:auto;display:flex;gap:6px}
+.tools button{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:5px}
+.tools button:hover:not(:disabled){border-color:#b9b6aa;color:var(--ink)}
+.tools button:disabled{opacity:.45;cursor:default}
+.tools svg{width:14px;height:14px}
+.canvas{container-type:size;display:grid;place-items:center;min-height:0;margin:8px 14px 10px}
+.dg{--u:min(calc(100cqw / 960),calc(100cqh / 500),1.4px);position:relative;width:calc(960*var(--u));height:calc(500*var(--u))}
+.dg svg.lay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.n{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u))}
+.f12{font-size:max(12px,calc(12.5*var(--u)))}.f13{font-size:max(12px,calc(13.5*var(--u)))}.f15{font-size:max(13px,calc(15.5*var(--u)))}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:calc(14*var(--u));box-shadow:var(--shadow-1)}
+.mono{font-family:var(--mono);letter-spacing:-.05em}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.dock{display:grid;grid-template-columns:auto minmax(0,640px);justify-content:space-between;align-items:end;gap:20px;padding:0 14px 14px 18px}
+.key{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--ink-3);padding-bottom:4px;white-space:nowrap}
+.key div{display:flex;align-items:center;gap:8px}.key svg{width:22px;height:14px;flex:none}
+.log{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-1);padding:9px 6px 6px;font-size:12.5px}
+.lh{display:flex;align-items:baseline;gap:8px;padding:0 10px 5px}.lh b{font-weight:700}.lh span{color:var(--ink-3)}.lh .r{margin-left:auto}
+.rows{height:81px;overflow:auto;scrollbar-width:thin}
+.row{display:grid;grid-template-columns:62px 104px minmax(0,1fr) auto;gap:8px;align-items:center;height:27px;padding:0 10px;border-radius:7px;white-space:nowrap;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.row.now{background:#f6f7fb;color:var(--ink)}.row>span:nth-child(3){overflow:hidden;text-overflow:ellipsis}
+.row em{font-style:normal;font-weight:600;color:var(--stk-ink)}.row em.no{color:var(--warn)}.row em.na{color:var(--ink-3);font-weight:500}
+.chip{padding:3px 9px;border-radius:6px;font-size:12px;font-weight:700;background:var(--cobalt-soft);color:var(--cobalt-ink);white-space:nowrap}.chip.done{background:var(--ok-soft);color:var(--ok)}
+.status p{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status .skip{font-weight:700;color:var(--warn);margin-right:8px}
+.keys{margin-left:auto;display:flex;gap:14px;font-size:12px;color:var(--ink-3);white-space:nowrap}.keys span{display:flex;align-items:center;gap:4px}
+kbd{min-width:18px;height:18px;padding:0 4px;border:1px solid var(--line-strong);border-radius:4px;background:var(--canvas);font:600 11px/16px var(--sans);color:var(--ink-2);text-align:center}
+.drawer{position:fixed;top:52px;bottom:42px;right:0;width:360px;z-index:20;background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow-2);display:flex;flex-direction:column}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px}.dh b{font-size:16px}
+.x{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2)}.x:hover{background:var(--sunken)}
+.dsub{padding:0 18px 10px;font-size:13px;color:var(--ink-3)}
+#drawerBody{overflow:auto;padding:0 18px 18px;display:grid;gap:10px;align-content:start}
+.cn1{padding:11px 13px;border:1px solid var(--line);border-radius:10px}.cn1 b{display:block;font-size:14px}.cn1 p{margin:3px 0 0;font-size:13px;line-height:1.55;color:var(--ink-2)}
+.paper{filter:drop-shadow(0 1px 1px rgba(15,23,42,.05)) drop-shadow(0 5px 12px rgba(15,23,42,.06))}
+.paper>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.paper .hd{position:absolute;left:calc(16*var(--u));top:calc(12*var(--u));white-space:nowrap}
+.paper .hd b{display:block;color:var(--tpl-ink);line-height:1.25}.paper .hd small{display:flex;align-items:center;gap:6px;color:var(--ink-2);margin-top:calc(3*var(--u))}
+.ver{display:inline-block;padding:0 .45em;border-radius:4px;font-weight:700;font-family:var(--sans);letter-spacing:0;line-height:1.5;color:var(--tpl-ink);background:#ece4fc}.ver.v2{color:#fff;background:var(--tpl)}
+.yaml{position:absolute;left:0;right:0;top:calc(66*var(--u));font-family:var(--mono);letter-spacing:-.06em;font-size:max(11.5px,calc(12.5*var(--u)));color:#3d4354}
+.yl{height:calc(24*var(--u));display:flex;align-items:center;padding-left:calc((16 + var(--d)*10)*var(--u));white-space:pre}
+.yl b{color:var(--ink)}.yl i{font-style:normal;color:var(--tpl-ink)}.yl.dim{color:var(--ink-3)}.yl.gap{height:calc(8*var(--u))}
+.yl.hot{background:var(--tpl-soft);box-shadow:inset 3px 0 0 var(--tpl-line)}.yl.hot.chg{background:#ece4fc;box-shadow:inset 3px 0 0 var(--tpl)}
+.paper .ft{position:absolute;left:calc(16*var(--u));right:calc(12*var(--u));bottom:calc(12*var(--u));padding-top:calc(9*var(--u));border-top:1px solid var(--line);color:var(--ink-2);font-weight:500;white-space:nowrap}
+.paper .ft b{color:var(--tpl-ink)}.paper .ft.warn{color:var(--warn);font-weight:600}
+.stack{border:1.5px dashed var(--stk-line);border-radius:calc(18*var(--u));background:rgba(228,246,249,.62)}
+.stack .hd{position:absolute;left:calc(16*var(--u));right:calc(14*var(--u));top:calc(10*var(--u));display:flex;align-items:center;gap:calc(9*var(--u));white-space:nowrap}
+.stack .hd svg{flex:none;width:calc(28*var(--u));height:calc(28*var(--u))}
+.stack .hd b{display:block;color:var(--stk-ink);line-height:1.25}.stack .hd small{display:flex;align-items:center;gap:5px;color:var(--ink-2);font-weight:500}
+.sst{padding:.25em .6em;border-radius:6px;font-family:var(--mono);font-weight:600;letter-spacing:-.05em;background:var(--stk);color:#fff}
+@media (max-width:1360px){.hbtn{padding:0 8px}}
+@media (max-height:760px){.side{padding-block:12px}.board{margin-block:12px}.body{padding-top:18px;gap:11px}#live{gap:11px}.foot{padding:12px 20px 14px}.dock{padding-bottom:11px}.rows{height:54px}}
+.act{display:inline-flex;align-items:center;justify-content:center;gap:.35em;background:#fff;border:1.5px solid var(--c);color:var(--ci);border-radius:calc(9*var(--u));font-weight:700;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,.08),0 0 0 0 transparent;transition:box-shadow .15s,background-color .15s}
+.act:hover:not(:disabled){box-shadow:0 0 0 calc(4*var(--u)) color-mix(in srgb,var(--c) 16%,transparent)}
+.act:disabled{cursor:default;border-color:var(--line-strong);color:var(--ink-3);box-shadow:none;background:rgba(255,255,255,.7)}
+.act.solid{background:var(--c);color:#fff}
+.act.tp{--c:var(--tpl);--ci:var(--tpl-ink)}.act.st{--c:var(--stk);--ci:var(--stk-ink)}.act.rs{--c:var(--res);--ci:var(--res-ink)}
+.act.call:not(:disabled){animation:call 1.7s ease-in-out infinite}
+@keyframes call{50%{box-shadow:0 0 0 calc(6*var(--u)) color-mix(in srgb,var(--c) 18%,transparent)}}
+.val{gap:.2em;height:calc(22*var(--u));min-height:18px;padding:0 .3em;border-radius:6px;font-family:var(--mono);letter-spacing:-.05em;font-size:inherit}
+.val svg{width:.95em;height:.95em}
+.goals{display:grid;gap:7px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.goals>b{font-size:12.5px;color:var(--ink-3);font-weight:700}
+.goals div{display:flex;align-items:center;gap:8px}.goals svg{width:17px;height:17px;flex:none}.goals .ok{color:var(--ok)}
+.say{width:100%;height:74px;resize:none;padding:11px 13px;border:1px solid var(--line-strong);border-radius:10px;font:inherit;font-size:14px;line-height:1.55;color:var(--ink);background:#fff}
+.say:focus{outline:2px solid var(--cobalt);outline-offset:1px}
+.mark{display:grid;gap:7px}
+.mark button{display:grid;grid-template-columns:20px 1fr;gap:9px;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.mark button b{color:var(--ink)}.mark button:hover{border-color:var(--line-strong)}
+.mark i{width:18px;height:18px;margin-top:1px;border-radius:5px;border:1.5px solid var(--line-strong);display:grid;place-items:center}
+.mark [aria-pressed=true]{border-color:#a9d8b8;background:var(--ok-soft)}.mark [aria-pressed=true] i{background:var(--ok);border-color:var(--ok)}
+.mark svg{width:11px;height:11px;opacity:0}.mark [aria-pressed=true] svg{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ══ 이 편 전용 ══ */
+.land{border-radius:calc(20*var(--u));background:rgba(255,255,255,.5);border:1.5px solid #dcd9cd}
+.land>small{position:absolute;left:calc(16*var(--u));top:calc(8*var(--u));color:var(--ink-3);font-weight:700;font-size:max(12px,calc(12.5*var(--u)))}
+.wall{border-left:2.5px dashed #a5a99f}
+.wall span{position:absolute;top:calc(6*var(--u));left:0;transform:translateX(-50%);padding:.15em .6em;border-radius:6px;background:var(--canvas);color:var(--ink-2);font-weight:700;white-space:nowrap}
+.st2 .hd{top:calc(9*var(--u))}
+.st2.dead{opacity:.45;filter:grayscale(1)}
+.oc{padding:calc(9*var(--u)) calc(12*var(--u));display:flex;flex-direction:column;justify-content:center;gap:calc(5*var(--u));line-height:1.35}
+.oc small{color:var(--ink-3);font-weight:600;font-size:inherit;white-space:nowrap}
+.name{display:inline-flex;align-items:center;padding:.12em .55em;border-radius:6px;font-family:var(--mono);letter-spacing:-.05em;font-weight:700;color:#fff;background:var(--c);white-space:nowrap}
+.name.a{--c:#2f56d9}.name.b{--c:#c2410c}.name.c{--c:#0f766e}.name.none{color:var(--ink-3);background:#eceae3}
+.exp{flex:none;line-height:1;height:calc(26*var(--u));min-height:20px;padding:0 .7em}
+.mini{height:calc(29*var(--u));min-height:22px;padding:0 .75em}
+.act.dg_{--c:#c2410c;--ci:#b03a08}
+.ways{display:grid;gap:calc(5*var(--u))}
+.ways button{display:flex;align-items:center;gap:.5em;height:calc(27*var(--u));min-height:21px;padding:0 .7em;border-radius:calc(8*var(--u));border:1.5px solid var(--tpl-line);background:#fff;color:var(--tpl-ink);font-weight:700;white-space:nowrap;text-align:left}
+.ways button:hover:not(:disabled){border-color:var(--tpl);background:var(--tpl-soft)}
+.ways button[aria-pressed=true]{background:var(--tpl);border-color:var(--tpl);color:#fff}
+.ways button:disabled{cursor:default}.ways button:disabled:not([aria-pressed=true]){color:var(--ink-3);border-color:var(--line)}
+.ways code{font-size:1em}.ways small{margin-left:auto;font-weight:500;opacity:.8;font-size:max(11px,calc(11.5*var(--u)))}
+.cab{position:absolute;z-index:3;transform:translate(-50%,-50%);left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));padding:.25em .7em;border-radius:20px;background:#fff;border:1.5px solid var(--c);color:var(--c);font-weight:700;white-space:nowrap;text-align:center;line-height:1.35;box-shadow:var(--shadow-1)}
+.shake{animation:shake .5s}@keyframes shake{20%,60%{margin-left:-6px}40%,80%{margin-left:6px}}
+.flow{stroke-dasharray:7 7;animation:flow 1s linear infinite}@keyframes flow{to{stroke-dashoffset:-14}}
+.stop{position:absolute;z-index:4;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));transform:translate(-50%,-50%);padding:.45em .9em;border-radius:10px;background:#c2410c;color:#fff;font-weight:700;white-space:nowrap;box-shadow:var(--shadow-2);animation:in .25s var(--ease)}
+.site{overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+.site .url{height:calc(26*var(--u));min-height:20px;display:flex;align-items:center;gap:5px;padding:0 10px;background:var(--sunken);border-bottom:1px solid var(--line);color:var(--ink-3);font-weight:600;white-space:nowrap}
+.site .url i{width:7px;height:7px;border-radius:50%;background:#cfcdc4}.site .url em{margin-left:auto;font-style:normal;font-weight:700}
+.posters{min-height:0;grid-template-rows:minmax(0,1fr);display:grid;grid-template-columns:repeat(4,1fr);gap:calc(12*var(--u));padding:calc(10*var(--u)) calc(14*var(--u))}
+.posters svg{width:100%;height:100%;min-height:0;display:block}
+.info{padding:calc(11*var(--u)) calc(15*var(--u));display:flex;flex-direction:column;gap:calc(6*var(--u));justify-content:center;line-height:1.4}
+.info>b{white-space:nowrap}.info div{display:grid;grid-template-columns:1fr auto;gap:8px;white-space:nowrap;color:var(--ink-2)}
+.info div b{color:var(--ink)}.info .y{color:var(--ok)}.info .n_{color:#b03a08}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="hdr">
+    <div class="hl"><span class="track">aws-reps · SAA</span><h1>13 옆 스택의 값 빌려 쓰기</h1></div>
+    <nav class="pager" id="pager" aria-label="수업 이동">
+      <button type="button" class="pg" data-go="pc"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.5 3 8l4.5 4.5M13 3.5 8.5 8l4.5 4.5"/></svg></button>
+      <button type="button" class="pg" data-go="ps"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+      <div class="where"><div class="where-t"><b id="wN"></b><span id="wT"></span><div class="dots" id="dots"></div></div><div class="bars" id="bars" role="img"></div></div>
+      <button type="button" class="pg" data-go="ns"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+      <button type="button" class="pg" data-go="nc"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5 7.5 8 3 12.5M8.5 3.5 13 8l-4.5 4.5"/></svg></button>
+    </nav>
+    <div class="hr">
+      <span class="clock" title="수업 속 가상 시각"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.700V8l2.200 1.400"/></svg><span id="clock"></span></span>
+      <button type="button" class="hbtn" id="btnNote" aria-haspopup="dialog" aria-keyshortcuts="N">개념 노트 <span class="cnt" id="cnt">0</span></button>
+      <button type="button" class="hbtn" id="btnRestart">처음부터</button>
+    </div>
+  </header>
+  <main class="main">
+    <section class="side" aria-label="설명과 조작"><div class="card"><div class="body" id="body"><p class="context" id="ctx"></p><div id="live" aria-live="polite"><h2 id="ttl"></h2><div id="txt" style="display:contents"></div></div><div id="more" style="display:contents"></div></div><div class="foot" id="foot"></div></div></section>
+    <section class="board" aria-label="화이트보드">
+      <div class="meta"><b>WHITEBOARD · AWS CloudFormation</b><span class="t">교육용 모형</span><span class="t">이름·시각은 가상 값</span>
+        <div class="tools"><button type="button" id="undo" data-fk="undo" aria-keyshortcuts="Z"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3 2.500 6.500 6 10M3 6.500h6.500a3.500 3.500 0 0 1 0 7H7"/></svg>되돌리기</button><button type="button" id="redo" data-fk="redo">이 단계 다시</button></div></div>
+      <div class="canvas"><div class="dg" id="dg"></div></div>
+      <div class="dock">
+        <div class="key" aria-label="그림 읽는 법">
+          <div><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M1 7h20" stroke="#0e7f96" stroke-width="4"/></svg>강한 연결 · 바꾸면 막음</div>
+          <div><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M1 7h20" stroke="#c2770c" stroke-width="2.500" stroke-dasharray="3 3"/></svg>약한 연결 · 읽을 때만</div>
+          <div><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M11 0v14" stroke="#8b909c" stroke-width="2" stroke-dasharray="3 2"/></svg>리전 경계</div>
+        </div>
+        <div class="log"><div class="lh"><b>무슨 일이 있었나</b><span id="logN"></span><span class="r">결과</span></div><div class="rows" id="rows"></div></div>
+      </div>
+    </section>
+  </main>
+  <footer class="status"><span class="chip" id="chip"></span><p id="hint"></p>
+    <div class="keys"><span><kbd>←</kbd><kbd>→</kbd>단계</span><span><kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd>챕터</span><span id="kS" hidden><kbd>S</kbd>건너뛰기</span><span><kbd>Z</kbd>되돌리기</span><span><kbd>N</kbd>개념 노트</span></div></footer>
+  <aside id="drawer" class="drawer" role="dialog" aria-label="개념 노트" hidden>
+    <div class="dh"><b>개념 노트</b><button type="button" id="drawerClose" class="x" aria-label="닫기"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.750" stroke-linecap="round" aria-hidden="true"><path d="m2.500 2.500 9 9m0-9-9 9"/></svg></button></div>
+    <p class="dsub">지금까지 배운 개념만 쌓여요.</p><div id="drawerBody"></div>
+  </aside>
+</div>
+<noscript><p style="padding:20px">이 수업은 JavaScript가 필요해요.</p></noscript>
+<script>
+const $ = q => document.querySelector(q);
+/* ── 1. 상태 모델(순수 함수) ───────────────────────────────
+   src: 포스터 스택(버킷 이름을 출력) · dst: 예매 스택(그 이름을 받아 씀)
+   how: copy=직접 적기 · imp=ImportValue · get=GetStackOutput · none=안 쓰기. val 은 마지막 업데이트 때 읽은 값이다. */
+const Sim = (() => {
+  const cp = o => JSON.parse(JSON.stringify(o)), NEXT = { a: 'b', b: 'c', c: 'a' };
+  const base = o => ({ now: 600, src: Object.assign({ b: 'a', exp: 0, on: 1 }, o.src), dst: Object.assign({ how: 'none', val: '', far: 0 }, o.dst), log: [], cut: 0, moved: 0, tried: 0 });
+  const fmt = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  const log = (s, who, what, res, bad) => { s.now += 4; s.log.push({ t: fmt(s.now), who, what, res, bad }); };
+  const used = s => s.dst.how === 'imp';
+  function toggleExport(s0) {
+    const s = cp(s0);
+    if (s.src.exp && used(s)) { s.tried = 1; log(s, '포스터 스택', 'Export 이름 빼기', '막힘', 1); return { s, op: 'lock', x: '쓰는 중인 값이라 못 빼요' }; }
+    s.src.exp = s.src.exp ? 0 : 1; log(s, '포스터 스택', s.src.exp ? '출력값에 Export 이름을 붙임' : 'Export 이름을 뺌', '성공'); return { s, op: 'exp' };
+  }
+  function wire(s0, how) {
+    const s = cp(s0), N_ = { copy: '이름을 직접 적음', imp: 'ImportValue로 받음', get: 'GetStackOutput으로 읽음', none: '포스터 버킷을 안 쓰기로 함' };
+    const fail = (op, what) => { log(s, '예매 스택', what, '실패', 1); return { s, op }; };
+    if (how === 'imp' && s.dst.far) return fail('wall', '서울의 Export를 찾지 못함');
+    if (how === 'imp' && !(s.src.exp && s.src.on)) return fail('noexp', '그런 Export 이름이 없음');
+    if (how === 'get' && !s.src.on) return fail('nosrc', '읽어 올 스택이 없음');
+    s.dst.how = how; s.dst.val = how === 'none' ? '' : s.src.b; log(s, '예매 스택', N_[how], '성공'); return { s, op: 'wire', how };
+  }
+  function refresh(s0) {
+    const s = cp(s0);
+    if (s.dst.how === 'get') { if (!s.src.on) { log(s, '예매 스택', '읽어 올 스택이 없음', '실패', 1); return { s, op: 'nosrc' }; } s.dst.val = s.src.b; log(s, '예매 스택', '업데이트하며 값을 다시 읽음', '성공'); return { s, op: 'refresh' }; }
+    log(s, '예매 스택', '바뀐 내용 없음', '그대로'); return { s, op: 'same' };
+  }
+  function move(s0) {
+    const s = cp(s0);
+    if (used(s)) { s.tried = 1; log(s, '포스터 스택', '버킷 바꾸기 · 출력값이 바뀜', '막힘', 1); return { s, op: 'lock', x: '쓰는 중인 값이라 못 바꿔요' }; }
+    s.src.b = NEXT[s.src.b]; s.moved = 1; log(s, '포스터 스택', '새 버킷으로 바꿈 · poster-' + s.src.b, '성공'); return { s, op: 'move' };
+  }
+  function kill(s0) {
+    const s = cp(s0);
+    if (used(s)) { s.tried = 1; log(s, '포스터 스택', '스택 삭제', '막힘', 1); return { s, op: 'lock', x: '쓰는 중인 값이라 못 지워요' }; }
+    s.src.on = 0; log(s, '포스터 스택', '스택 삭제', '성공'); return { s, op: 'kill' };
+  }
+  const shows = s => s.dst.how === 'none' ? 'text' : s.src.on && s.dst.val === s.src.b ? 'ok' : 'broken';
+  return { cp, base, toggleExport, wire, refresh, move, kill, shows, fmt };
+})();
+const clock = s => Sim.fmt(s.now), arrive = () => {};
+
+/* ── 2. 단계 ─────────────────────────────────────────────── */
+const CH = ['값 이어받기', '멀리 있는 스택', '정리'];
+const LOCK = T => ({ title: '다른 스택이 쓰고 있어서 막혔어요', text: coach('예매 스택이 이 값을 <code>ImportValue</code>로 쓰는 동안에는 <b>바꿀 수도, 지울 수도 없어요.</b> 실수로 옆 스택을 망가뜨리지 않게 지켜 주는 거예요.', 'warn') });
+const COPIED = () => ({ title: '손으로 옮겨 적으면 또 어긋나요', text: coach('지금은 맞아요. 하지만 버킷이 다시 바뀌면 누군가 또 고쳐야 해요. 값을 <b>이어받는</b> 방법을 골라 보세요.', 'warn') });
+const N = [
+  { id: 'link', ch: 1, name: '선으로 잇기', can: { exp: 1, ways: ['copy', 'imp'] }, start: () => Sim.base({ src: { b: 'b' }, dst: { how: 'copy', val: 'a' } }),
+    goals: s => [['포스터 다시 보이게 하기', Sim.shows(s) === 'ok'], ['값을 손으로 적지 않기', s.dst.how === 'imp']],
+    view: (s, T, ok) => {
+      const v = { tip: ['먼저 주는 쪽(포스터 스택)이 값에 이름을 붙여 내보내야 해요.', '왼쪽에서 “Export 이름 붙이기”를 누른 뒤, 오른쪽에서 !ImportValue를 고르세요.'] };
+      if (ok) return { title: '이제 값이 이어졌어요', text: coach('포스터 스택이 <b>Export</b>로 이름을 붙여 내보내고, 예매 스택이 <b>ImportValue</b>로 가져왔어요.', 'tpl') + coach('두 스택은 따로 관리하면서 <b>값 하나만</b> 빌려 쓰는 거예요.', 'sunk'), next: '이제 지워 볼까요?' };
+      if (T.op === 'noexp') return Object.assign(v, { title: '그런 이름이 없다고 해요', text: coach('ImportValue는 <b>Export 이름</b>으로 값을 찾아요. 포스터 스택이 아직 이름을 붙여 내보내지 않았어요.', 'warn') });
+      if (T.op === 'exp' && s.src.exp) return Object.assign(v, { title: '값에 이름이 붙었어요', text: coach('이제 같은 계정, 같은 리전의 스택이 <code>poster-bucket</code>이라는 이름으로 찾을 수 있어요. 오른쪽에서 받아 보세요.', 'tpl') });
+      if (s.dst.how === 'copy' && Sim.shows(s) === 'ok') return Object.assign(v, COPIED());
+      return Object.assign(v, { ctx: '수요일 10:00 · 포스터 저장소를 새로 만든 날', title: '예매 사이트의 포스터가 다 깨졌어요', text: coach('포스터 스택이 <b>버킷</b>(파일 저장소)을 새로 만들었는데, 예매 스택에는 <b>옛 이름</b>이 손으로 적혀 있어요.') + coach('스택은 만든 값을 <b>출력(Outputs)</b>으로 보여 줄 수 있어요. 그 값을 이어 주세요.', 'tpl') });
+    } },
+  { id: 'lock', ch: 1, name: '지워 보기', can: { exp: 1, ways: ['imp', 'none'], kill: 1, move: 1 }, start: () => Sim.base({ src: { exp: 1 }, dst: { how: 'imp', val: 'a' } }),
+    goals: s => [['포스터 스택을 바로 지워 보기', !!s.tried], ['막힌 이유를 풀고 지우기', !!s.tried && !s.src.on]],
+    view: (s, T, ok) => {
+      const v = { tip: ['누가 이 값을 쓰고 있나요? 쓰는 쪽부터 놓아야 해요.', '예매 스택에서 “안 쓰기”를 고른 뒤, 포스터 스택을 지우세요.'] };
+      if (ok) return { title: '쓰는 쪽부터 놓으니 지워졌어요', text: coach('순서는 <b>① 받는 스택에서 ImportValue 빼기 → ② 내보낸 스택 지우기</b>예요.', 'tpl'), next: '도쿄에도 열기' };
+      if (!s.src.on) return Object.assign(v, { title: '막히지 않고 지워졌어요', text: coach('예매 스택이 먼저 놓았기 때문이에요. <b>쓰는 중에</b> 지우면 어떻게 되는지도 궁금하지 않나요? 되돌려서 바로 지워 보세요.', 'sunk') });
+      if (T.op === 'lock') return Object.assign(v, LOCK(T));
+      if (T.op === 'wire') return Object.assign(v, { title: '연결이 풀렸어요', text: coach('이제 이 값을 쓰는 스택이 없어요.', 'tpl') });
+      return Object.assign(v, { ctx: '한 달 뒤 · 공연이 끝났어요', title: '포스터 스택은 이제 필요 없어요', text: coach('예매 사이트는 글로만 안내하기로 했어요. 왼쪽 <b>포스터 스택을 지워</b> 보세요.') });
+    } },
+  { id: 'far', ch: 2, name: '다른 리전에서 받기', can: { exp: 1, ways: ['copy', 'imp', 'get'] }, start: () => Sim.base({ src: { exp: 1 }, dst: { far: 1 } }),
+    goals: s => [['도쿄 사이트에 포스터 보이기', Sim.shows(s) === 'ok'], ['값을 손으로 적지 않기', ['imp', 'get'].includes(s.dst.how)]],
+    view: (s, T, ok) => {
+      const v = { tip: ['Export는 리전 안에서만 보여요. 다른 방법이 하나 더 있어요.', '도쿄 스택에서 !GetStackOutput을 골라 보세요.'] };
+      if (ok) return { title: '경계를 넘어 읽어 왔어요', text: coach('<code>GetStackOutput</code>은 <b>스택 이름과 리전</b>을 적어 출력값을 직접 읽어요. 다른 리전도, 권한을 준 다른 계정도 돼요. Export 이름도 필요 없어요.', 'tpl') + coach('대신 선이 가늘죠? 다음 단계에서 이유를 볼 거예요.', 'sunk'), next: '선이 가는 이유 보기' };
+      if (T.op === 'wall') return Object.assign(v, { title: '도쿄에서는 그 이름이 안 보여요', text: coach('Export와 ImportValue는 <b>같은 계정, 같은 리전</b> 안에서만 이어져요.', 'warn') });
+      if (s.dst.how === 'copy') return Object.assign(v, COPIED());
+      return Object.assign(v, { ctx: '도쿄 공연이 잡혔어요', title: '서울의 값을 도쿄에서 쓰고 싶어요', text: coach('예매 스택을 <b>도쿄 리전</b>(다른 지역)에 새로 만들었어요. 포스터는 서울 버킷에 있어요. 오른쪽에서 방법을 골라 보세요.') });
+    } },
+  { id: 'weak', ch: 2, name: '약한 연결', can: { ways: ['get'], move: 1, ref: 1, kill: 1 }, start: () => Sim.base({ dst: { far: 1, how: 'get', val: 'a' } }),
+    goals: s => [['서울 버킷 바꾸기', !!s.moved], ['도쿄 포스터 다시 보이게 하기', !!s.moved && Sim.shows(s) === 'ok']],
+    view: (s, T, ok) => {
+      const v = { tip: ['도쿄 스택은 마지막에 읽은 값을 아직 쓰고 있어요.', '오른쪽 “스택 업데이트”를 누르면 값을 다시 읽어요.'] };
+      if (ok) return { title: '업데이트해야 새 값을 읽어요', text: coach('<code>GetStackOutput</code>은 <b>스택을 만들거나 업데이트할 때만</b> 값을 읽어요. 그래서 주는 쪽을 막지도, 바뀐 걸 알려 주지도 않아요.', 'tpl') + coach('지켜 주는 연결이 필요하면 ImportValue, 멀리 있는 값을 읽어야 하면 GetStackOutput이에요.', 'sunk'), next: '내 말로 정리하기' };
+      if (T.op === 'nosrc' || !s.src.on) return Object.assign(v, { title: T.op === 'nosrc' ? '읽어 올 스택이 없어요' : '지우는 것도 막지 않아요', text: coach('약한 연결이라 서울 스택은 그냥 지워졌어요. 다음에 도쿄를 업데이트하면 <b>그때 실패해요.</b> 되돌리기로 돌아가세요.', 'warn') });
+      if (T.op === 'move') return Object.assign(v, { title: '바꾸는 건 됐는데, 도쿄가 깨졌어요', text: coach('이번에는 아무도 막지 않았어요. 도쿄 스택은 <b>예전에 읽은 이름</b>을 아직 들고 있어요.', 'warn') });
+      if (T.op === 'refresh') return Object.assign(v, { title: '같은 값을 다시 읽었어요', text: coach('서울 값이 그대로라 달라진 것이 없어요. 먼저 서울 버킷을 바꿔 보세요.') });
+      return Object.assign(v, { ctx: '서울 팀이 저장소를 정리하는 날', title: '서울 버킷을 바꿔도 괜찮을까요?', text: coach('앞에서는 쓰는 중인 값을 바꾸면 막혔어요. 이번에는 어떨지 예상하고 <b>버킷 바꾸기</b>를 눌러 보세요.') });
+    } },
+  { id: 'say', ch: 3, name: '내 말로 정리', can: { exp: 1, ways: ['copy', 'imp', 'get', 'none'], move: 1, ref: 1, kill: 1, far: 1 }, start: () => Sim.base({ src: { exp: 1 }, dst: { how: 'imp', val: 'a' } }) }];
+const SAY = { ask: '“네트워크 팀 스택의 VPC ID를 우리 스택에서 쓰고 싶어요. 뭘 쓰면 돼요?” 동료가 물었어요. 무엇을 확인하고 어떻게 답할까요?',
+  marks: ['같은 계정·같은 리전이면 <b>Export + ImportValue</b>', 'ImportValue로 쓰는 동안에는 내보낸 값을 <b>바꾸거나 지울 수 없다</b>', '다른 계정·리전이면 <b>GetStackOutput</b>, 대신 업데이트할 때만 읽는다'],
+  exam: '시험에서 “<b>따로 관리하는 스택</b>끼리 값을 공유한다”는 말이 나오면 <b>Export와 Fn::ImportValue</b>를 떠올리면 돼요. 한 부모 스택 아래에서 <b>함께</b> 관리한다면 중첩 스택이에요.' };
+const NOTES = [
+  { t: '출력(Outputs)', on: null, b: '스택이 만든 값(버킷 이름, 주소, VPC ID 등)을 밖에 보여 주는 템플릿 칸이에요. 콘솔에서 볼 수 있고 다른 스택에 넘길 수도 있어요.' },
+  { t: 'Export와 Fn::ImportValue', on: 'link', b: '출력값에 Export 이름을 붙이면 같은 계정·같은 리전의 다른 스택이 그 이름으로 가져와요. Export 이름은 한 계정의 한 리전 안에서 겹치면 안 돼요.' },
+  { t: '강한 연결', on: 'lock', b: '다른 스택이 가져다 쓰는 동안에는 내보낸 값을 바꾸거나 그 스택을 지울 수 없어요. 가져다 쓰는 쪽을 모두 뺀 뒤에 할 수 있어요.' },
+  { t: 'Fn::GetStackOutput', on: 'far', b: '스택 이름과 출력 이름으로 값을 읽어요. Region을 적으면 다른 리전, RoleArn(읽을 권한이 있는 역할)을 적으면 다른 계정의 스택도 읽어요. Export가 필요 없어요.' },
+  { t: '약한 연결', on: 'weak', b: '스택을 만들거나 업데이트할 때만 값을 읽어요. 원본이 바뀌어도 저절로 따라오지 않아서, 원본 스택은 종료 방지 등으로 따로 지키는 편이 좋아요.' },
+  { t: '중첩 스택과 다른 점', on: 'weak', b: '중첩 스택은 부모 스택이 부품 스택을 함께 만들고 고쳐요. 값 빌려 쓰기는 서로 따로 살아가는 스택끼리 값만 주고받아요.' },
+  { t: '이 모형의 단순화', on: null, b: '방법을 고르면 템플릿 수정과 스택 업데이트까지 한 번에 한 것으로 봐요. 버킷을 바꿀 때 파일은 새 버킷으로 옮겨졌고 옛 버킷은 지워졌다고 봐요. 버킷을 읽을 권한은 준비돼 있어요.' }];
+
+/* ── 3. 그림(960×500) ────────────────────────────────────── */
+const WAY = { copy: ['직접 적기', '손으로'], imp: ['!ImportValue', 'Export 이름으로'], get: ['!GetStackOutput', '스택 이름으로'], none: ['안 쓰기', '글로만 안내'] };
+const chipN = b => b ? `<span class="name ${b}">poster-${b}</span>` : '<span class="name none">없음</span>';
+const BUCKET = c => `<svg viewBox="0 0 60 56" width="100%" height="100%" fill="none" aria-hidden="true"><path d="M8 13 14 48c0 3 7 5.500 16 5.500S46 51 46 48l6-35" fill="${c}22" stroke="${c}" stroke-width="2.600" stroke-linejoin="round"/><ellipse cx="30" cy="12" rx="22" ry="7" fill="#fff" stroke="${c}" stroke-width="2.600"/></svg>`;
+const LK = '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.800" aria-hidden="true" style="vertical-align:-1.500px;margin-right:.35em"><rect x="2" y="6" width="10" height="7" rx="1.500" fill="currentColor"/><path d="M4.500 6V4a2.500 2.500 0 0 1 5 0v2"/></svg>';
+const COL = { a: '#2f56d9', b: '#c2410c', c: '#0f766e' };
+function posters(s) {
+  const m = Sim.shows(s), c = COL[s.dst.val] || '#8b909c';
+  const P = ['<circle cx="50" cy="34" r="15"/><path d="M24 74c4-18 48-18 52 0z"/>', '<rect x="40" y="14" width="20" height="34" rx="10"/><path d="M31 38c0 28 38 28 38 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M47.500 57h5v14h-5zM36 70h28v6H36z"/>', '<path d="m50 16 9 19 21 3-15 15 4 21-19-10-19 10 4-21-15-15 21-3z"/>', '<path d="M42 20v36a10 8 0 1 1-7-7V20l34-6v34a10 8 0 1 1-7-7V25z"/>'];
+  return P.map((p, i) => m === 'ok' ? `<svg viewBox="0 0 100 90" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="98" height="88" rx="7" fill="${c}"/><g fill="#fff" opacity=".92">${p}</g></svg>`
+    : m === 'broken' ? `<svg viewBox="0 0 100 90" preserveAspectRatio="none" aria-hidden="true"><rect x="1.500" y="1.500" width="97" height="87" rx="7" fill="#fdeee6" stroke="#e5a585" stroke-width="2" stroke-dasharray="6 5"/><path d="m38 32 24 24m0-24L38 56" stroke="#c2410c" stroke-width="5" stroke-linecap="round"/></svg>`
+      : `<svg viewBox="0 0 100 90" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="98" height="88" rx="7" fill="#f4f3ed"/><path d="M16 26h${50 - i * 5}M16 42h68M16 58h${60 - i * 7}" stroke="#c9c6ba" stroke-width="6" stroke-linecap="round"/></svg>`).join('');
+}
+function board(s, T) {
+  const can = step().can, d = s.dst, far = d.far, on = s.src.on, b = ui.busy, locked = d.how === 'imp', dis = b ? 'disabled' : '';
+  let h = far ? `<div class="n land" style="${at(0, 0, 432, 340)}"><small>서울 리전</small></div><div class="n land" style="${at(528, 0, 432, 340)}"><small>도쿄 리전</small></div><div class="n wall f12" style="${at(480, 0, 0, 340)}"><span>리전 경계</span></div>`
+    : `<div class="n land" style="${at(0, 0, 960, 340)}"><small>서울 리전 · 같은 계정</small></div>`;
+  if (can.far) h += `<button type="button" class="n act st f12" style="${at(405, 296, 150, 32)};background:#fff;z-index:4" data-do="far" data-fk="far" ${dis}>${far ? '예매 스택을 서울로' : '예매 스택을 도쿄로'}</button>`;
+  // 연결선
+  const y = 214, x1 = 372, x2 = 584, C = { imp: '#0e7f96', get: '#c2770c' }[d.how], bad = T.op === 'wall' || T.op === 'noexp' || T.op === 'nosrc';
+  let g = '';
+  if (d.how === 'imp') g = `<path d="M${x1} ${y}H${x2}" stroke="#0e7f96" stroke-width="13" stroke-linecap="round"/><path d="M${x1} ${y}H${x2}" stroke="#d3edf2" stroke-width="7" stroke-linecap="round"/><path class="flow" d="M${x1} ${y}H${x2}" stroke="#0e7f96" stroke-width="3"/>`;
+  else if (d.how === 'get') g = `<path ${d.val === s.src.b && on ? 'class="flow"' : 'stroke-dasharray="3 9"'} d="M${x1} ${y}C430 ${y - 34} 526 ${y - 34} ${x2} ${y}" stroke="#c2770c" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  else if (bad) g = `<path d="M${x1} ${y}H470" stroke="#c2410c" stroke-width="4" stroke-dasharray="8 7"/><path d="m469 ${y - 11} 22 22m0-22-22 22" stroke="#c2410c" stroke-width="5" stroke-linecap="round"/>`;
+  h += `<svg class="lay" viewBox="0 0 960 500" fill="none" aria-hidden="true">${g}</svg>`;
+  if (d.how === 'imp') h += `<span class="cab f12${T.op === 'lock' ? ' shake' : ''}" style="--x:478;--y:${y - 36};--c:#0b6478">${LK}강한 연결</span>`;
+  if (d.how === 'get') h += `<span class="cab f12" style="--x:480;--y:${y - 60};--c:#9a4a07">약한 연결<br>업데이트할 때 읽음</span>`;
+  if (T.op === 'lock') h += `<span class="stop f13" style="--x:206;--y:310">${T.x}</span>`;
+  if (T.op === 'noexp') h += `<span class="stop f13" style="--x:480;--y:${y + 40}">그런 이름이 없어요</span>`;
+  if (T.op === 'wall') h += `<span class="stop f13" style="--x:480;--y:${y + 40}">경계를 못 넘어요</span>`;
+  if (T.op === 'nosrc') h += `<span class="stop f13" style="--x:480;--y:${y + 40}">읽을 스택이 없어요</span>`;
+  // 포스터 스택
+  h += `<div class="n stack st2${on ? '' : ' dead'}" style="${at(20, 34, 372, 254)}"><div class="hd"><div><b class="f15">포스터 스택</b><small class="f12">${on ? '값을 주는 쪽' : '지워졌어요'}</small></div><span style="margin-left:auto;display:flex;gap:6px">${can.move ? `<button type="button" class="act rs mini f12" data-do="move" data-fk="move" ${on ? dis : 'disabled'}>버킷 바꾸기</button>` : ''}${can.kill ? `<button type="button" class="act dg_ mini f12${node() === 'lock' && on && T.op === '' ? ' call' : ''}" data-do="kill" data-fk="kill" ${on ? dis : 'disabled'}>스택 삭제</button>` : ''}</span></div></div>`;
+  h += `<div class="n" style="${at(48, 106, 62, 58)};${on ? '' : 'opacity:.35'}">${BUCKET(COL[s.src.b])}</div><div class="n lane_ f12" style="${at(120, 108, 260, 54)};display:flex;flex-direction:column;justify-content:center;gap:3px;line-height:1.35;${on ? '' : 'opacity:.4'}"><span style="color:var(--ink-2);font-weight:600">S3 버킷 · 포스터 파일 저장소</span><span>${chipN(s.src.b)}</span></div>`;
+  h += `<div class="n box oc f12" style="${at(36, 172, 340, 102)};${on ? '' : 'opacity:.4'}"><small>Outputs · 출력값</small><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><code style="font-weight:600">PosterBucket:</code>${chipN(s.src.b)}</span>${can.exp || s.src.exp ? `<button type="button" class="act tp exp f12${s.src.exp ? ' solid' : node() === 'link' ? ' call' : ''}" style="align-self:flex-start" data-do="exp" data-fk="exp" aria-pressed="${!!s.src.exp}" ${can.exp && on ? dis : 'disabled'}>${s.src.exp ? 'Export 이름: poster-bucket' : '+ Export 이름 붙이기'}</button>` : '<small>Export 이름 없음</small>'}</div>`;
+  // 예매 스택
+  h += `<div class="n stack st2" style="${at(568, 34, 372, 254)}"><div class="hd"><div><b class="f15">예매 스택</b><small class="f12">값을 받아 쓰는 쪽</small></div>${can.ref ? `<button type="button" class="act st mini f12${d.how === 'get' && d.val !== s.src.b ? ' solid call' : ''}" style="margin-left:auto" data-do="ref" data-fk="ref" ${dis}>스택 업데이트</button>` : ''}</div></div>`;
+  h += `<div class="n box oc f12" style="${at(584, 92, 340, 52)}"><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><small>지금 쓰는 버킷 이름</small>${chipN(d.val)}${d.val && d.val !== s.src.b ? '<b style="color:#b03a08">옛 이름!</b>' : ''}</span></div>`;
+  const ws = can.ways;
+  h += `<div class="n ways f12" style="${at(584, 152, 340, 120)};align-content:start">${ws.map(w => `<button type="button" data-do="way" data-v="${w}" data-fk="w${w}" aria-pressed="${d.how === w}" ${dis}>${w === 'imp' || w === 'get' ? `<code>${WAY[w][0]}</code>` : WAY[w][0]}<small>${WAY[w][1]}</small></button>`).join('')}</div>`;
+  // 아래 줄: 사이트 · 연결의 성질
+  const m = Sim.shows(s);
+  h += `<div class="n box site f12" style="${at(0, 354, 580, 146)}"><div class="url"><i></i><i></i><i></i>예매 사이트 · ${far ? '도쿄' : '서울'}<em style="color:${m === 'ok' ? 'var(--ok)' : m === 'broken' ? '#b03a08' : 'var(--ink-3)'}">${{ ok: '포스터가 잘 보여요', broken: '포스터를 찾을 수 없어요', text: '글로만 안내 중' }[m]}</em></div><div class="posters">${posters(s)}</div></div>`;
+  const I = { copy: ['직접 적은 값', '아니요', '아니요', '사람이 고쳐야 해요'], imp: ['ImportValue', '아니요', '네, 막아요', '바뀔 수 없어요'], get: ['GetStackOutput', '네', '아니요', '업데이트하면 읽어요'], none: ['연결 없음', '–', '–', '–'] }[d.how];
+  if (d.how === 'copy') I[1] = '적으면 돼요';
+  const cl = t => /^네/.test(t) ? 'y' : /^아니요/.test(t) ? 'n_' : '';
+  h += `<div class="n box info f12" style="${at(596, 354, 364, 146)}"><b class="f13">${I[0]}</b><div>다른 리전에서도 되나요?<b class="${cl(I[1])}">${I[1]}</b></div><div>원본을 바꾸거나 지우면 막나요?<b class="${cl(I[2])}">${I[2]}</b></div><div>원본이 바뀌면?<b>${I[3]}</b></div></div>`;
+  return h;
+}
+
+/* ── 4. 조작 ─────────────────────────────────────────────── */
+function act(d, v) {
+  const s = st(); let r;
+  if (d === 'exp') r = Sim.toggleExport(s); else if (d === 'way') { if (s.dst.how === v && v !== 'copy') return; r = Sim.wire(s, v); }
+  else if (d === 'ref') r = Sim.refresh(s); else if (d === 'move') r = Sim.move(s); else if (d === 'kill') r = Sim.kill(s);
+  else if (d === 'far') { const c = Sim.cp(s); c.dst = { how: 'none', val: '', far: s.dst.far ? 0 : 1 }; r = { s: c, op: 'far' }; }
+  if (r) { push(r.s, r.op, { x: r.x }); render(); }
+}
+
+/* ── 진행 틀: 단계 이동 · 되돌리기 · 개념 노트 ─────────────── */
+
+const FAST = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lerp = (a, b, t) => a + (b - a) * t;
+const at = (x, y, w, h) => `--x:${x};--y:${y};--w:${w};--h:${h}`;
+const coach = (t, c) => `<p class="coach ${c || ''}">${t}</p>`, fb = (k, t) => `<p class="fb ${k}">${t}</p>`;
+const OK = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#15803d"/><path d="m5 8.200 2.100 2.100L11 6.200" stroke="#fff" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const NA = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.300" stroke="#b9b6aa" stroke-width="1.400" stroke-dasharray="2.500 2.300"/></svg>';
+let cur = 0, done = {}, hist = {}, said = { text: '', open: false, marks: {} }, lastNode = null, run_ = 0;
+const ui = { busy: false, skip: false, flush: null, hintN: 0, label: '' };
+const step = () => N[cur], node = () => step().id;
+const H = () => hist[node()] || (hist[node()] = [{ s: step().start(), op: '' }]);
+const top_ = () => H()[H().length - 1], st = () => top_().s;
+const goalsOf = s => step().goals ? step().goals(s) : null;
+const reached = s => node() === 'say' ? said.open : goalsOf(s).every(g => g[1]);
+const goalBox = s => `<div class="goals"><b>이번에 할 일</b>${goalsOf(s).map(g => `<div class="${g[1] ? 'ok' : ''}">${g[1] ? OK : NA}<span>${g[0]}</span></div>`).join('')}</div>`;
+
+function sayView() {
+  const esc = said.text.trim().replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  return said.open ? { title: '내 말에 들어 있었나요?', text: esc ? `<blockquote class="quote">${esc}</blockquote>` : '',
+    more: `<div class="mark">${SAY.marks.map((m, i) => `<button type="button" data-mark="${i}" data-fk="m${i}" aria-pressed="${!!said.marks[i]}"><i><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.500 6.300 2.400 2.400L9.500 3.700"/></svg></i><span>${m}</span></button>`).join('')}</div>` + coach(SAY.exam, 'sunk'),
+    chip: '정리', hint: '들어 있던 줄을 눌러 표시하세요. 오른쪽 그림은 계속 만져 볼 수 있어요.', cta: '처음부터 다시 해 보기', act: restart, sub: ['다시 써 보기', () => { said.open = false; said.marks = {}; render(); }] }
+    : { title: '동료에게 한마디로 알려 주세요', text: coach(SAY.ask),
+      more: '<textarea class="say" id="say" data-fk="say" aria-label="동료에게 할 답" placeholder="편하게 써 보세요. 소리 내어 말해도 좋아요."></textarea>' + coach('막히면 오른쪽 그림에서 자유롭게 바꿔 보세요.', 'sunk'),
+      chip: '떠올리기', hint: '이번에는 정해진 순서가 없어요. 마음껏 눌러 보세요.', cta: '비교해 보기', act: () => { said.open = true; done.say = true; render(); } };
+}
+function render(o) {
+  o = o || {};
+  const s = st(), id = node(), a = document.activeElement, fk = a && a.dataset ? a.dataset.fk : null, ok = !ui.busy && reached(s);
+  if (ok) done[id] = true;
+  const v = id === 'say' ? sayView() : step().view(s, top_(), ok);
+  if (id !== 'say') { v.more = (v.more || '') + goalBox(s); v.chip = ok ? '성공' : '직접 해 보기'; }
+  $('#ctx').textContent = v.ctx || ''; $('#ttl').textContent = v.title; $('#txt').innerHTML = v.text || ''; $('#more').innerHTML = v.more || '';
+  if ($('#say')) $('#say').value = said.text;
+  let label = v.cta, dis = ui.busy, fn = v.act;
+  if (id !== 'say') { const pass = ok || done[id]; if (pass) { label = v.next || '다음 단계로'; fn = () => go(cur + 1); } else if (!v.act) { label = '그림에서 직접 해 보세요'; dis = true; } }
+  const tips = !ok && !ui.busy && v.tip || null;
+  const sub = ui.busy ? ['재생 건너뛰기', () => { ui.skip = true; }] : tips && ui.hintN < tips.length ? [ui.hintN ? '하나 더 알려 주세요' : '막히면 힌트 보기', () => { ui.hintN++; render(); }] : v.sub;
+  $('#foot').innerHTML = (tips && ui.hintN ? `<p class="coach sunk" style="margin-bottom:6px">${tips[ui.hintN - 1]}</p>` : '') +
+    `<button type="button" class="cta" id="cta" data-fk="cta" ${dis ? 'disabled' : ''}>${ui.busy ? ui.label || label : label}</button>` + (sub ? `<button type="button" class="sub" id="sub" data-fk="sub">${sub[0]}</button>` : '');
+  $('#cta').onclick = fn; if (sub) $('#sub').onclick = sub[1];
+  $('#dg').innerHTML = board(s, top_());
+  $('#logN').textContent = s.log.length + '건';
+  $('#rows').innerHTML = s.log.map((e, i) => `<div class="row${i >= s.log.length - 1 ? ' now' : ''}"><span>${e.t}</span><b>${e.who}</b><span title="${e.what.replace(/"/g, '')}">${e.what}</span><em class="${e.bad ? 'no' : ''}">${e.res}</em></div>`).join('');
+  $('#rows').scrollTop = 1e5;
+  $('#undo').disabled = $('#redo').disabled = ui.busy || H().length < 2;
+  $('#clock').textContent = clock(s);
+  $('#chip').textContent = ui.busy ? '재생 중' : v.chip; $('#chip').className = 'chip' + (!ui.busy && ok ? ' done' : '');
+  const sk = N.slice(0, cur).filter(n => !done[n.id]).length;
+  $('#hint').innerHTML = (sk ? `<span class="skip">앞 단계 결과를 반영한 화면이에요. 안 해 본 단계 ${sk}개.</span>` : '') + (ui.busy ? 'S를 누르면 바로 결과를 볼 수 있어요.' : v.hint || '누를 수 있는 곳은 진한 테두리로 보여요.'); $('#hint').title = $('#hint').textContent;
+  $('#kS').hidden = !ui.busy;
+  const ch = N[cur].ch, tg = targets(), nm = { pc: '이전 챕터', ps: '이전 단계', ns: '다음 단계', nc: '다음 챕터' };
+  $('#wN').textContent = ch + '/3'; $('#wT').textContent = CH[ch - 1];
+  const subs = N.map((n, i) => [n, i]).filter(x => x[0].ch === ch);
+  $('#dots').innerHTML = subs.length < 2 ? '' : subs.map(x => `<button type="button" data-i="${x[1]}" class="${done[x[0].id] ? 'done' : ''}" ${x[1] === cur ? 'aria-current="step"' : ''} aria-label="${x[0].name}" title="${x[0].name}"></button>`).join('');
+  $('#bars').innerHTML = CH.map((_, i) => { const own = N.filter(n => n.ch === i + 1); return `<i class="${i + 1 === ch ? 'cur' : own.every(n => done[n.id]) ? 'done' : own.some(n => done[n.id]) ? 'partial' : ''}"></i>`; }).join('');
+  $('#bars').setAttribute('aria-label', `3개 챕터 중 ${ch}번째`);
+  document.querySelectorAll('.pg').forEach(b => { const k = tg[b.dataset.go], l = nm[b.dataset.go] + (k === null ? '' : ': ' + N[k].name); b.setAttribute('aria-disabled', k === null); b.setAttribute('aria-label', l); b.title = l; });
+  const on = NOTES.filter(n => !n.on || done[n.on]);
+  $('#cnt').textContent = on.length; $('#drawerBody').innerHTML = on.map(n => `<div class="cn1"><b>${n.t}</b><p>${n.b}</p></div>`).join('');
+  const focusCta = () => { const c = $('#cta'); if (c && !c.disabled) c.focus({ preventScroll: true }); };
+  if (lastNode !== id && !o.pager) focusCta();
+  else if (fk) { const e = document.querySelector(`[data-fk="${fk}"]`); if (e && !e.disabled) e.focus({ preventScroll: true }); else if (!ui.busy) focusCta(); }
+  if (lastNode !== id) $('#body').scrollTop = 0;
+  lastNode = id;
+}
+function tween(ms, f) { // 끝까지 가거나 건너뛰면 resolve
+  return new Promise(res => {
+    if (FAST) { f(1); return res(); }
+    const t0 = performance.now(), my = run_;
+    (function fr(now) { if (my !== run_) return; const t = ui.skip ? 1 : Math.min(1, Math.max(0, (now - t0) / ms)); f(t); if (t < 1) requestAnimationFrame(fr); else res(); })(t0);
+  });
+}
+const push = (s, op, x) => { ui.hintN = 0; H().push(Object.assign({ s, op }, x)); };
+function settle() { run_++; Object.assign(ui, { busy: false, skip: false, hintN: 0 }); arrive(st()); }
+function targets() {
+  const ch = N[cur].ch, head = c => N.findIndex(n => n.ch === c);
+  return { pc: ch > 1 ? head(ch - 1) : null, ps: cur > 0 ? cur - 1 : null, ns: cur < N.length - 1 ? cur + 1 : null, nc: ch < 3 ? head(ch + 1) : null };
+}
+function go(i, pager) { if (i === null || i === undefined || !N[i]) return; cur = i; settle(); render({ pager }); }
+function undo() { if (ui.busy || H().length < 2) return; H().pop(); settle(); render(); }
+function redo() { if (ui.busy) return; hist[node()] = null; settle(); render(); }
+function restart() { cur = 0; done = {}; hist = {}; said = { text: '', open: false, marks: {} }; settle(); lastNode = null; render(); }
+function drawer(on) { $('#drawer').hidden = !on; (on ? $('#drawerClose') : $('#btnNote')).focus(); }
+$('#pager').addEventListener('click', e => { const b = e.target.closest('[data-go]'), d = e.target.closest('[data-i]'); if (b) go(targets()[b.dataset.go], true); else if (d) go(+d.dataset.i, true); });
+$('#undo').onclick = undo; $('#redo').onclick = redo; $('#btnRestart').onclick = restart;
+$('#btnNote').onclick = () => drawer($('#drawer').hidden); $('#drawerClose').onclick = () => drawer(false);
+$('#dg').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled && !ui.busy) act(b.dataset.do, b.dataset.v); });
+$('#body').addEventListener('input', e => { if (e.target.id === 'say') said.text = e.target.value; });
+$('#body').addEventListener('click', e => { const m = e.target.closest('[data-mark]'); if (m) { said.marks[m.dataset.mark] = !said.marks[m.dataset.mark]; render(); } });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA') { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.key === 'Escape' && !$('#drawer').hidden) return drawer(false);
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.code === 'KeyN') { e.preventDefault(); return drawer($('#drawer').hidden); }
+  if (!$('#drawer').hidden) return;
+  if (e.code === 'KeyS' && ui.busy) { ui.skip = true; return; }
+  if (e.code === 'KeyZ') { e.preventDefault(); return undo(); }
+  if (e.target.type === 'range') return; // 시간 막대의 ← → 는 시각을 움직인다
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const t = targets(); go(t[(e.key === 'ArrowLeft' ? 'p' : 'n') + (e.shiftKey ? 'c' : 's')], true); }
+});
+settle(); render();
+</script>
+</body>
+</html>

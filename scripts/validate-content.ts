@@ -1047,7 +1047,7 @@ export function validateReview(labId: string, data: ReviewData): Problem[] {
  * (픽스처가 메모리 파일을 넣을 수 있게 주입받는다).
  */
 export function validateLabs(
-  labs: readonly { id: string; trackId: string; kind?: "practice" | "review" }[],
+  labs: readonly { id: string; trackId: string; kind?: "practice" | "visual" | "review" }[],
   trackList: readonly { id: string }[],
   read: (id: string, file: string) => string,
   reviews: Record<string, ReviewData> = {},

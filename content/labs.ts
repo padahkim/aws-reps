@@ -11,8 +11,8 @@ export interface LabDef {
   /** URL 조각이자 `content/labs/<id>/` 폴더 이름. */
   id: string;
   trackId: TrackId;
-  /** practice = 큰 화면용 실습, review = 휴대폰에서도 푸는 복습. */
-  kind: "practice" | "review";
+  /** practice = 큰 화면용 실습, visual = 휴대폰에서도 보는 그림 카드, review = 휴대폰에서도 푸는 복습. */
+  kind: "practice" | "visual" | "review";
   title: string;
   summary: string;
 }
@@ -37,6 +37,13 @@ export const labs: LabDef[] = [
     summary: "입력값(파라미터)·표(매핑)·조건으로 템플릿 하나를 환경마다 다르게 써요.",
   },
   {
+    id: "saa-13-ready",
+    trackId: "saa-c03",
+    kind: "practice",
+    title: "초록불인데 왜 안 열릴까",
+    summary: "만드는 순서(DependsOn)와 설치가 끝났다는 신호(CreationPolicy·cfn-signal)를 시간 막대로 맞춰요.",
+  },
+  {
     id: "saa-13-07",
     trackId: "saa-c03",
     kind: "practice",
@@ -51,11 +58,25 @@ export const labs: LabDef[] = [
     summary: "템플릿을 나눠 쓰는 중첩 스택과 여러 계정·리전에 배포하는 StackSets를 구분해요.",
   },
   {
+    id: "saa-13-share",
+    trackId: "saa-c03",
+    kind: "practice",
+    title: "옆 스택의 값 빌려 쓰기",
+    summary: "따로 관리하는 스택끼리 값을 잇고, 강한 연결(ImportValue)과 약한 연결(GetStackOutput)을 비교해요.",
+  },
+  {
     id: "saa-13-drift",
     trackId: "saa-c03",
     kind: "practice",
     title: "템플릿과 달라진 서버",
     summary: "콘솔에서 직접 바꾼 서버가 템플릿과 어긋난 것(드리프트)을 찾아 맞춰요.",
+  },
+  {
+    id: "saa-13-atlas",
+    trackId: "saa-c03",
+    kind: "visual",
+    title: "그림으로 훑는 나머지 개념",
+    summary: "템플릿 구조, 내장 함수, 서비스 역할, 보호 장치, 비밀번호, 도구 고르기를 카드 8장으로 눌러 봐요.",
   },
   {
     id: "saa-13-commute",
