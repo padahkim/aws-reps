@@ -177,12 +177,18 @@ export function Switch({
 
 /** 팝오버·힌트 카드를 아래로 펼치기에 충분하다고 보는 세로 여유(px) — 못 미치면 위로 뒤집는다. */
 const CARD_ROOM = 180;
+/**
+ * 트리거에 붙여 띄울 수 있는 최소 여유(px) — 위아래 어느 쪽도 이만큼이 안 되면 트리거
+ * 앵커를 버리고 유효 뷰포트 세로 중앙의 시트로 띄운다 (#261). 바닥값이 아니라 **배치 전환 문턱**이다
+ * — 실제 여유를 이 값으로 덮어써 카드를 화면 밖으로 밀어내던 예전 쓰임(PR #260)과 다르다.
+ */
+const MIN_CARD = 96;
 
 /**
  * 본문 용어 팝오버 (#193, 에픽 #56) — 용어 클릭 → 그 자리 팝오버(원문 확장 + 한 줄 설명)
  * + /glossary#<id> 딥링크. 읽던 흐름을 끊지 않는 것이 요점이라 자체 구현했다
  * (#57 결정: 본문이 max-width 48rem 단일 컬럼이라 포지셔닝 난도가 낮고, 리포는
- * 런타임 무의존 관례를 유지한다 — flip 등 정밀 포지셔닝은 하지 않는다).
+ * 런타임 무의존 관례를 유지한다).
  *
  * 사용: MDX 에서 Term 에 id(용어집 id)를 **리터럴 문자열로** 쓴다 — 검증기
  * (validate-content TERM_REF_*)가 소스를 정적 스캔해 실존 id 만 통과시키므로,
@@ -195,18 +201,20 @@ const CARD_ROOM = 180;
  *
  * 배치 (PR #274, #283): Table 셀처럼 overflow 를 가진 조상 안에서도 잘리지 않도록
  * createPortal(document.body)과 position: fixed 를 사용한다 (#274). 본문 컬럼(main) 기준
- * 좌우 여백을 클램프하고, 뷰포트 아래 여유가 부족하면 자동으로 위로 뒤집는다.
+ * 좌우 여백을 클램프하고, 아래 여유가 부족하면 위로 뒤집고, 양쪽 다 좁으면 세로 중앙
+ * 시트로 띄운다. 여유는 앱바·갱신 배너에 가리지 않는 구간만 센다.
  */
 export function Term({ id, children }: { id: string; children?: ReactNode }) {
   const t = glossary.find((g) => g.id === id);
   // 뷰포트 기준 배치(px) — 열 때 한 번 계산한다. null = 닫힘.
-  // 세로는 top(아래로 펼침) 또는 bottom(위로 펼침) 중 하나만 값을 갖는다.
-  type Pos = { top?: number; bottom?: number; left: number; width: number; flip: boolean; room: number };
+  // 세로는 top(아래로 펼침) 또는 bottom(위로 펼침) 중 하나만 값을 갖는다. sheet 면 top 이 중심선이다.
+  type Pos = { top?: number; bottom?: number; left: number; width: number; sheet?: boolean; room: number };
   const [pos, setPos] = useState<Pos | null>(null);
   const open = pos !== null;
   const wrapRef = useRef<HTMLSpanElement>(null);
   const popRef = useRef<HTMLSpanElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
+  const popId = useId();
 
   // 배치: 용어 아래 왼쪽 정렬을 기본으로, 컬럼(main) 밖으로 나가는 만큼만 밀어 넣는다.
   // 계산은 **마운트 전에** 끝낸다 — 팝오버를 일단 붙였다가 보정하면, 그 한 번의 레이아웃에서
@@ -227,16 +235,26 @@ export function Term({ id, children }: { id: string; children?: ReactNode }) {
     const width = Math.min(320, colRect.width - pad * 2);
     const left = Math.max(colRect.left + pad, Math.min(r.left, colRect.right - pad - width));
 
-    const below = vh - r.bottom - 6 - pad;
-    const above = r.top - 6 - pad;
-    const flip = below < CARD_ROOM && above > below;
-    const room = Math.max(0, flip ? above : below);
+    // 카드(z-index 30)는 앱바(40)와 갱신 배너(50)에 덮이므로, 그 사이만 실제로 보이는 구간이다.
+    const barBottom = document.querySelector(".app-bar")?.getBoundingClientRect().bottom ?? 0;
+    const bannerTop = document.querySelector(".sw-update")?.getBoundingClientRect().top ?? vh;
+    const ceil = Math.max(0, barBottom) + pad;
+    const floor = Math.min(vh, bannerTop) - pad;
 
-    setPos(
-      flip
-        ? { bottom: vh - r.top + 6, left, width, flip, room }
-        : { top: r.bottom + 6, left, width, flip, room },
-    );
+    // 트리거 자체가 앱바·배너 뒤에 있을 수 있어(키보드로 열 때) 앵커도 구간 안으로 묶는다.
+    const top = Math.max(r.bottom + 6, ceil);
+    const bottom = Math.min(r.top - 6, floor);
+    const below = floor - top;
+    const above = bottom - ceil;
+    const flip = below < CARD_ROOM && above > below;
+    const room = flip ? above : below;
+
+    // 양쪽 다 좁으면 트리거에 붙이지 않고 구간 전체를 쓰는 시트로 띄운다 (Abbr 와 같은 규칙, #261).
+    if (room < MIN_CARD) {
+      const avail = Math.max(0, floor - ceil);
+      return setPos({ top: ceil + avail / 2, left, width, sheet: true, room: avail });
+    }
+    setPos(flip ? { bottom: vh - bottom, left, width, room } : { top, left, width, room });
   };
 
   // dismiss: 바깥 탭/클릭(document pointerdown) + Escape + 리사이즈/스크롤.
@@ -331,6 +349,9 @@ export function Term({ id, children }: { id: string; children?: ReactNode }) {
   return (
     <span
       ref={wrapRef}
+      // 카드는 body 로 나가 있어 스크린 리더의 읽기 순서에서 용어와 떨어진다 (PR #283 Codex P2).
+      // aria-owns 로 용어 바로 뒤에 되돌려 놓고, 버튼의 aria-describedby 로 내용을 읽어 준다.
+      aria-owns={open ? popId : undefined}
       style={{ position: "relative", display: "inline-block" }}
       onBlur={handleBlur}
     >
@@ -339,6 +360,7 @@ export function Term({ id, children }: { id: string; children?: ReactNode }) {
         type="button"
         className="term-trigger"
         aria-expanded={open}
+        aria-describedby={open ? popId : undefined}
         onClick={() => (open ? setPos(null) : openPopover())}
         onKeyDown={handleTriggerKeyDown}
       >
@@ -349,12 +371,15 @@ export function Term({ id, children }: { id: string; children?: ReactNode }) {
         createPortal(
           <span
             ref={popRef}
+            id={popId}
+            role="note"
             onBlur={handleBlur}
             onKeyDown={handlePopoverKeyDown}
             style={{
               position: "fixed",
               top: pos.top,
               bottom: pos.bottom,
+              transform: pos.sheet ? "translateY(-50%)" : undefined,
               left: pos.left,
               zIndex: 30, // 앱바(40) 아래, 본문 카드 위
               display: "block",
@@ -413,26 +438,18 @@ export function Term({ id, children }: { id: string; children?: ReactNode }) {
 }
 
 /**
- * 트리거에 붙여 띄울 수 있는 최소 여유(px) — 위아래 어느 쪽도 이만큼이 안 되면 트리거
- * 앵커를 버리고 유효 뷰포트 세로 중앙의 시트로 띄운다 (#261). 바닥값이 아니라 **배치 전환 문턱**이다
- * — 실제 여유를 이 값으로 덮어써 카드를 화면 밖으로 밀어내던 예전 쓰임(PR #260)과 다르다.
- */
-const MIN_CARD = 96;
-
-/**
  * 본문 약어 힌트 (#259) — 트리거에 커서를 올리거나(마우스) 탭하면(터치) 풀이름 + 한 줄
  * 설명이 뜬다. 대상은 "RW Allow" 처럼 **그 자리에서만 쓰는 약식 표기**다 — 용어집 표제어는
  * Term 이 맡으므로 여기 쓰지 않는다.
  *
- * Term 과 별개 구현인 이유는 놓이는 자리다: 이 힌트는 Table 셀에서 쓰이는데, Term 의
- * absolute 팝오버는 Table 의 overflow 에 잘린다(Term 주석의 배치 제약). 여기서는 fixed 로
+ * Term 과 별개 구현인 이유는 여는 방식이다: 이 힌트는 호버·초점으로도 열리므로 카드가 DOM 상
+ * 래퍼의 자손이어야 한다(아래 onPointerEnter 주석). 그래서 포털 없이 fixed 로만
  * 띄워 조상 overflow 를 벗어난다 — 대신 fixed 는 스크롤을 따라오지 못하므로 스크롤·리사이즈
  * 에 닫는다(표의 가로 스크롤도 capture 로 잡는다). Term 과 같은 이유로 배치 계산은 열기 전에
  * 끝낸다 (#250 모바일 축소).
  *
- * 위아래 뒤집기는 Term 과 달리 **한다** (PR #260 Codex P2). Term 은 absolute 라 카드가
- * 문서에 얹혀 스크롤로 따라가 볼 수 있지만, 여기 카드는 fixed 인 데다 스크롤이 곧 닫기라
- * 뷰포트 아래로 삐져나간 글자는 **영영 읽을 방법이 없다**. 뒤집기 판정에 측정은 쓰지 않는다
+ * 위아래 뒤집기를 한다 (PR #260 Codex P2). 카드는 fixed 인 데다 스크롤이 곧 닫기라 뷰포트
+ * 아래로 삐져나간 글자는 **영영 읽을 방법이 없다**. 뒤집기 판정에 측정은 쓰지 않는다
  * — 위아래 여유 공간만 비교해 좁은 쪽을 피하고, 위로 뒤집을 때는 top 이 아니라 bottom 을
  * 앵커로 잡아 카드가 위로 자라게 한다(높이를 몰라도 아래로 넘칠 일이 없다).
  *
