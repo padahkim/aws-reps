@@ -77,14 +77,14 @@
       h += '<path class="tether' + c + '" d="M541 ' + y + 'H576"/><circle class="knob' + c + '" cx="541" cy="' + y + '" r="3.500"/><circle class="knob' + c + '" cx="576" cy="' + y + '" r="3.500"/>';
     });
     if (s.snapshots.length && !o.hide) h += '<path class="ln snapl" marker-end="url(#ah)" d="M660 370V408"/>';
-    if (o.desk !== false && s.stack) { var q = Sim.queryDesk(s).ok; h += '<path class="ln ' + (q ? 'q' : 'bad') + '"' + (q ? ' marker-end="url(#ah)" marker-start="url(#ah)"' : '') + ' d="M798 296H748"/>'; }
+    if (o.desk !== false && s.stack) { var q = Sim.queryDesk(s).ok; h += '<path class="ln ' + (q ? 'q' : 'bad') + '"' + (q ? ' marker-end="url(#ah)" marker-start="url(#ah)"' : '') + ' d="' + (Sim.replaced(s) ? 'M880 370V448H812' : 'M798 296H748') + '"/>'; }
     return h + '</svg>';
   }
   function desk(s, o) {
     if (o.desk === false) return '';
     var q = Sim.queryDesk(s), m;
     if (o.desk === 'idle' || !s.stack) m = '<div class="scr f12"><strong>T-1024</strong>조회 가능</div>';
-    else m = q.ok ? '<div class="scr ok f12"><strong>T-1024 확인</strong>A구역 12번</div>' : '<div class="scr no f12"><strong>조회 실패</strong>' + (q.why === 'EMPTY_DB' ? '새 DB가 비어 있음' : '연결할 DB 없음') + '</div>';
+    else m = q.ok ? '<div class="scr ok f12"><strong>T-1024 확인</strong>A구역 12번</div>' : '<div class="scr no f12"><strong>조회 실패</strong>' + (q.why === 'OLD_DB_GONE' ? '옛 DB가 삭제됨' : '연결할 DB 없음') + '</div>';
     return '<div class="n box desk" style="' + at(800, 212, 160, 156) + '"><b class="f13">환불 창구</b><small class="f12">스택과 별개인 앱</small>' + m + '</div>';
   }
   function goal(s, o) {
@@ -99,8 +99,8 @@
     var pos = at(576, 412, 232, 72);
     if (o.hide) return '<div class="n snap q12" style="' + pos + '"><div class="f12"><b>남은 것이 있을까요?</b><small>3장에서 직접 지워 보고 확인해요</small></div></div>';
     if (o.cs) return '<div class="n chg f12" style="' + pos + '"><b>Modify · TicketDB</b><span>Replacement: True</span><span>아직 바뀐 것 없음</span></div>';
-    if (s.old && s.old.length) return '<div class="n box snap old" style="' + pos + '">' + IC.db.replace('class="ic" ', '') + '<div class="f12"><b>옛 DB ' + esc(s.old[0].phys) + '</b><small>스택 밖 · 요금 발생</small></div></div>';
-    if (s.res.TicketDB && s.res.TicketDB.phys !== Sim.TYPES.TicketDB.phys) return '<div class="n snap q12" style="' + pos + '"><div class="f12"><b>옛 DB ' + esc(Sim.TYPES.TicketDB.phys) + '</b><small>삭제됨 · 남은 것 없음</small></div></div>';
+    if (Sim.replaced(s) && Sim.queryDesk(s).ok) return '<div class="n box snap old" style="' + pos + '">' + IC.db.replace('class="ic" ', '') + '<div class="f12"><b>옛 DB ' + esc(Sim.TYPES.TicketDB.phys) + '</b><small>' + (s.old.length ? '스택 밖 · 요금 발생' : '교체 처리 중') + '</small></div></div>';
+    if (Sim.replaced(s)) return '<div class="n snap q12" style="' + pos + '"><div class="f12"><b>옛 DB ' + esc(Sim.TYPES.TicketDB.phys) + '</b><small>삭제됨 · 남은 것 없음</small></div></div>';
     return s.snapshots.length ? '<div class="n box snap" style="' + pos + '">' + IC.snap + '<div class="f12"><b>DB 스냅샷 (사본)</b><small>복원해야 조회할 수 있어요</small></div></div>' : '';
   }
   var CALL = {

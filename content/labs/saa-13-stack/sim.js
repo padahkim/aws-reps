@@ -101,12 +101,14 @@
     return { state: s, result: result };
   }
 
-  /** 환불 창구(스택 밖의 앱)가 구매 내역 T-1024를 찾는다. */
+  /** 환불 창구(스택 밖의 앱)가 구매 내역 T-1024를 찾는다. DB가 교체돼도 창구는 처음 연결한 옛 DB의 주소를 그대로 쓴다. */
   function queryDesk(s) {
     var db = s.res.TicketDB;
     if (!db) return { ok: false, why: s.snapshots.length ? 'SNAPSHOT_ONLY' : 'NO_DB' };
-    return db.data ? { ok: true, from: db.phys } : { ok: false, why: 'EMPTY_DB' };
+    if (replaced(s) && s.events.some(function (e) { return e.note === '옛 DB 삭제'; })) return { ok: false, why: 'OLD_DB_GONE' };
+    return { ok: true, from: TYPES.TicketDB.phys };
   }
+  function replaced(s) { return !!s.res.TicketDB && s.res.TicketDB.phys !== TYPES.TicketDB.phys; }
   /** 조건 카드의 두 줄. 3~6장은 앞의 둘, 7장은 뒤의 둘을 쓴다. */
   function goals(s) {
     return { serverStopped: !s.res.WebServer, lookup: queryDesk(s).ok,
@@ -115,5 +117,5 @@
 
   return { TYPES: TYPES, IDS: IDS, initial: initial, advance: advance, effective: effective, createStack: createStack,
     editFile: editFile, pending: pending, alive: alive, changeSet: changeSet, updateStack: updateStack, setProtection: setProtection,
-    deleteStack: deleteStack, queryDesk: queryDesk, goals: goals };
+    deleteStack: deleteStack, queryDesk: queryDesk, replaced: replaced, goals: goals };
 });

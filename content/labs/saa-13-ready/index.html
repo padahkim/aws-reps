@@ -282,7 +282,7 @@ const N = [
       if (T.op === 'cfg') return { title: '템플릿을 바꿨어요', text: coach(s.cfg.pol && s.cfg.sig ? `최대 <b>${s.cfg.tmo}분</b> 동안 신호를 기다려요. 앱 설치에는 4분이 걸려요.` : s.cfg.pol ? '기다리겠다고는 했는데, 신호는 누가 보낼까요?' : s.cfg.sig ? '신호는 보내는데, 기다리는 쪽이 있을까요?' : '아무 장치도 없어요.', 'tpl'), cta: '이 템플릿으로 만들기', act: RUN };
       const v = { tip: ['기다리는 쪽(CreationPolicy)과 알리는 쪽(cfn-signal)이 모두 있어야 해요.', '둘 다 켜고 기다릴 시간을 5분이나 10분으로 바꿔 보세요. 설치는 4분 걸려요.'] };
       if (!r) return Object.assign(v, { title: '설치가 끝난 뒤에 열고 싶어요', text: coach('템플릿에 새 칸이 두 개 생겼어요. <b>기다리는 쪽</b>과 <b>알리는 쪽</b>이에요. 눌러서 켜고 스택을 만들어 보세요.'), hint: '점선 칸을 눌러 켜고 끌 수 있어요.' });
-      if (r.sv.why === 'nosignal') return Object.assign(v, { title: '신호가 안 와서 전부 되돌렸어요', text: coach(`설치는 잘 끝났는데 <b>아무도 알려 주지 않았어요.</b> ${r.c.tmo}분을 기다리다 실패로 보고 롤백했어요.`, 'warn') });
+      if (r.sv.why === 'nosignal') return Object.assign(v, { title: '신호가 안 와서 전부 되돌렸어요', text: coach(r.app.e > r.sv.e ? `${r.c.tmo}분을 기다렸지만 신호가 없어 실패로 보고 롤백했어요. 그때는 설치도 안 끝났지만, 더 기다려도 <b>알려 줄 쪽이 없어요.</b>` : `설치는 잘 끝났는데 <b>아무도 알려 주지 않았어요.</b> ${r.c.tmo}분을 기다리다 실패로 보고 롤백했어요.`, 'warn') });
       if (r.sv.why === 'short') return Object.assign(v, { title: '설치가 끝나기 전에 포기했어요', text: coach('설치는 4분, 기다린 시간은 3분이에요. <b>Timeout은 설치 시간보다 넉넉하게</b> 잡아야 해요.', 'warn') });
       return Object.assign(v, { title: '이번에도 오류가 잠깐 보였어요', text: coach(r.c.sig ? '신호를 보내도 <b>기다리는 쪽</b>이 없으면 CloudFormation은 서버가 켜지자마자 완료로 봐요.' : '서버가 켜지자마자 완료로 봤어요.', 'warn') });
     } },
