@@ -138,7 +138,7 @@ flowchart TD
 | `app/chapters/[id]/[sec]/` | **실제 읽기 페이지**(`page.tsx`) + 개념카드(`section-concepts`)·읽음표시(`mark-read`). |
 | `app/_source/` | dev·프리뷰 전용 **원본 검수 도구**. 레거시 `.jsx`를 문자열로 읽어 브라우저 Babel로 렌더(§7). |
 | `content/` | 학습 콘텐츠. 레거시 원본 `.jsx`(2계층 ①) + `schema.ts`·`registry.ts` + 공용 `ui.tsx`·`interactive.tsx`. |
-| `content/labs/` | 실습 — 정의(`content/labs.ts`)와 큰 화면용 독립 HTML(`content/labs/<id>/`). `/labs/<id>`(`app/labs/`)가 `lib/labs.ts` 로 CSS·JS 를 인라인해 iframe `srcDoc` 으로 띄운다. `kind: "visual"` 은 휴대폰 폭에서도 보는 그림 카드(HTML)이고, `kind: "review"` 는 HTML 이 아니라 앱 화면이다. 챕터 규약·진도와 무관. |
+| `content/labs/` | 실습 — 정의(`content/labs.ts`, 홈은 `LAB_SECTIONS` 순서로 묶는다)와 큰 화면용 독립 HTML(`content/labs/<id>/`). `/labs/<id>`(`app/labs/`)가 `lib/labs.ts` 로 CSS·JS 를 인라인해 iframe `srcDoc` 으로 띄운다. `kind: "visual"` 은 휴대폰 폭에서도 되는 HTML(그림 카드·심사 문제)이고, `kind: "review"` 는 HTML 이 아니라 앱 화면이다. 챕터 규약·진도와 무관. |
 | `content/reviews/` | 휴대폰 복습의 문제·해설·용어(순수 TS). 화면은 `app/labs/[lab]/commute-review.tsx`, 앱은 `lib/review/` 를 거쳐 읽는다. |
 | `lib/review/` | 출퇴근 복습 — `commute-core.ts`(저장값 검사·채점·간격, `.test.ts`) · `commute-store.ts`(`localStorage` 키 `saa-mobile-preview.v1` 입출력). |
 | `content/chapters/{id}/` | **구조화 챕터**(2계층 ②) — `meta.ts`·`body.tsx`·`sections/NN.mdx`·`intro/outro.mdx`·`figs.tsx`·`drills.ts`(+`session.ts`·`selfquiz.ts`). |

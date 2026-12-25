@@ -5,7 +5,7 @@ import {
   FREQ_EVIDENCE_NOTE,
   getChaptersForTrack,
   groupByPhase,
-  LAB_SECTION_TITLE,
+  LAB_SECTIONS,
   labs,
   mixedPool,
   sectionCount,
@@ -54,7 +54,7 @@ export default function Home() {
       emptyMessage: track.emptyMessage,
       labs: labs
         .filter((l) => l.trackId === track.id)
-        .map(({ id, kind, title, summary }) => ({ id, kind, title, summary })),
+        .map(({ id, sectionId, kind, title, summary }) => ({ id, sectionId, kind, title, summary })),
     };
   });
 
@@ -66,7 +66,7 @@ export default function Home() {
         keys={keys}
         reviewKeys={reviewKeys}
         freqEvidenceNote={FREQ_EVIDENCE_NOTE}
-        labSectionTitle={LAB_SECTION_TITLE}
+        labSections={LAB_SECTIONS}
       />
 
       {/*

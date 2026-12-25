@@ -55,14 +55,14 @@ export function HomeTracks({
   keys,
   reviewKeys,
   freqEvidenceNote,
-  labSectionTitle,
+  labSections,
 }: {
   tracks: TrackViewModel[];
   defaultTrackId: string;
   keys: Record<string, ChapterQuestionKeys>;
   reviewKeys: string[];
   freqEvidenceNote: string;
-  labSectionTitle: string;
+  labSections: readonly { id: string; title: string }[];
 }) {
   // SSG 정적 HTML 은 기본 트랙(SAA-C03)으로 프리렌더하고, 마운트 후 쿼리/저장값을 반영해
   // hydration 불일치를 피한다 (lib/progress/read.ts 와 같은 규칙).
@@ -203,7 +203,9 @@ export function HomeTracks({
         domainLabels={active.domains}
       />
 
-      {active.labs.length > 0 && <LabList title={labSectionTitle} labs={active.labs} />}
+      {labSections.map((s) => (
+        <LabList key={s.id} title={s.title} labs={active.labs.filter((l) => l.sectionId === s.id)} />
+      ))}
 
       {active.chapters.length === 0 ? (
         <div
