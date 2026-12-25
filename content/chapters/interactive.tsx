@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { recordSelfQuizAttempt } from "@/lib/progress/attempt";
 import { chapterPreview } from "../chapter-index";
 import { glossary } from "../glossary";
@@ -174,166 +175,7 @@ export function Switch({
   );
 }
 
-/**
- * 본문 용어 팝오버 (#193, 에픽 #56) — 용어 클릭 → 그 자리 팝오버(원문 확장 + 한 줄 설명)
- * + /glossary#<id> 딥링크. 읽던 흐름을 끊지 않는 것이 요점이라 자체 구현했다
- * (#57 결정: 본문이 max-width 48rem 단일 컬럼이라 포지셔닝 난도가 낮고, 리포는
- * 런타임 무의존 관례를 유지한다 — flip 등 정밀 포지셔닝은 하지 않는다).
- *
- * 사용: MDX 에서 Term 에 id(용어집 id)를 **리터럴 문자열로** 쓴다 — 검증기
- * (validate-content TERM_REF_*)가 소스를 정적 스캔해 실존 id 만 통과시키므로,
- * id={expr} 동적 표현은 위반으로 잡힌다. 표시 텍스트는 children(본문에 쓰인 표기),
- * 생략하면 용어집 표기(term)로 렌더된다.
- *
- * 팝오버 내부는 전부 span 이다 — 트리거가 MDX 문단(p) 안에 놓이므로 div/p 를 쓰면
- * HTML 중첩 위반으로 hydration 이 흔들린다. 카드 색은 배경·글자 쌍 고정(규약 색 박스
- * 규정 — C.card/C.ink), 트리거 자체는 본문 텍스트라 앱 테마에 순응(.term-trigger).
- *
- * 배치 제약 (PR #213 Codex 지적): 본문 프로즈 전용이다 — Table 셀처럼 overflow 를 가진
- * 조상 안에서는 absolute 팝오버가 잘린다. 포털로 탈출하는 건 "정밀 포지셔닝 없음" 전제를
- * 깨므로 하지 않는다 — 표 안 용어는 Term 없이 두고, 같은 용어의 프로즈 등장 지점에 건다
- * (#194 전면 적용 시 이 규칙을 따른다).
- */
-export function Term({ id, children }: { id: string; children?: ReactNode }) {
-  const t = glossary.find((g) => g.id === id);
-  // 팝오버 배치(px, 래퍼 기준 left + 카드 폭) — 열 때 한 번 계산한다. null = 닫힘.
-  const [pos, setPos] = useState<{ left: number; width: number } | null>(null);
-  const open = pos !== null;
-  const wrapRef = useRef<HTMLSpanElement>(null);
-  const btnRef = useRef<HTMLButtonElement>(null);
-
-  // 배치: 용어 아래 왼쪽 정렬을 기본으로, 컬럼(main) 밖으로 나가는 만큼만 밀어 넣는다.
-  // 계산은 **마운트 전에** 끝낸다 — 팝오버를 일단 left:0 으로 붙였다가 보정하면, 그 한 번의
-  // 레이아웃에서 문서 폭이 뷰포트를 넘고(용어가 줄 오른쪽에 있을수록 크게), 모바일 브라우저는
-  // 그 폭에 맞춰 페이지를 축소한다. 축소는 팝오버가 제자리로 돌아와도 되돌아오지 않아
-  // 화면 전체가 작아진 채로 남는다 (#250 — 설치형 PWA/iOS Safari 에서 재현, useLayoutEffect
-  // 로도 못 막는다: 축소를 부르는 건 페인트가 아니라 레이아웃이다).
-  // 폭도 여기서 정한다 — CSS(min(320px, …))로 두면 clamp 계산이 폭을 알 수 없어 다시
-  // 측정 → 보정 순서로 돌아간다.
-  const openPopover = () => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    const col = wrap.closest("main") ?? document.documentElement;
-    const pad = 8;
-    const wrapRect = wrap.getBoundingClientRect();
-    const colRect = col.getBoundingClientRect();
-    const width = Math.min(320, colRect.width - pad * 2);
-    const left = Math.max(colRect.left + pad, Math.min(wrapRect.left, colRect.right - pad - width));
-    setPos({ left: left - wrapRect.left, width });
-  };
-
-  // dismiss: 바깥 탭/클릭(document pointerdown — 리포 최초의 클릭아웃사이드) + Escape.
-  // Escape 는 초점을 트리거로 되돌린다 — 팝오버 링크에 초점이 있던 채 닫히면 초점이 유실된다.
-  // 리사이즈/회전도 닫는다 (PR #213 라운드 5) — 배치는 열 때 한 번 계산하므로 열린 채
-  // 뷰포트가 바뀌면 낡은 클램프가 카드를 컬럼 밖으로 민다. 팝오버는 일시적 UI라
-  // 재계산(리스너 + 재측정)보다 닫기가 단순하고, 다시 탭하면 새 뷰포트 기준으로 열린다.
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setPos(null);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setPos(null);
-        btnRef.current?.focus();
-      }
-    };
-    const onResize = () => setPos(null);
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onResize);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [open]);
-
-  // 없는 id — 검증기가 커밋 전에 잡지만, 런타임 방어로 본문 텍스트만 남긴다
-  if (!t) return <>{children ?? id}</>;
-
-  return (
-    <span
-      ref={wrapRef}
-      style={{ position: "relative", display: "inline-block" }}
-      // 키보드 초점이 밖으로 나가면 닫는다 (PR #213 Codex 지적) — Tab으로 옆 용어 트리거에
-      // 옮겨 열면 pointerdown이 없어 이전 팝오버가 남아 겹친다. relatedTarget이 null인
-      // focusout(팝오버 안 비초점 영역 클릭 등)은 닫지 않는다 — 바깥 클릭은 어차피
-      // document pointerdown 리스너가 맡고 있고, 여기서 null까지 닫으면 팝오버 본문을
-      // 클릭(텍스트 선택)하는 순간 닫혀 버린다.
-      onBlur={(e) => {
-        const to = e.relatedTarget as Node | null;
-        if (to && !wrapRef.current?.contains(to)) setPos(null);
-      }}
-    >
-      <button
-        ref={btnRef}
-        type="button"
-        className="term-trigger"
-        aria-expanded={open}
-        onClick={() => (open ? setPos(null) : openPopover())}
-      >
-        {children ?? t.term}
-      </button>
-      {pos && (
-        <span
-          style={{
-            position: "absolute",
-            top: "calc(100% + 6px)",
-            left: pos.left,
-            zIndex: 10,
-            display: "block",
-            width: pos.width,
-            background: `var(--popover-bg, ${C.card})`,
-            color: C.ink,
-            border: `1px solid var(--popover-border, ${C.line})`,
-            borderRadius: 10,
-            boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24)",
-            padding: "10px 12px",
-            // 트리거가 b/굵은 표 셀 안에 있어도 팝오버는 본문 톤을 유지한다
-            fontSize: "0.82rem",
-            fontWeight: 400,
-            lineHeight: 1.65,
-            textAlign: "left",
-            whiteSpace: "normal",
-          }}
-        >
-          <span style={{ display: "block", fontWeight: 700 }}>
-            {t.term}
-            {t.full && (
-              <span style={{ marginLeft: 6, fontWeight: 400, fontSize: "0.78rem", color: C.inkSoft }}>
-                {t.full}
-              </span>
-            )}
-          </span>
-          <span style={{ display: "block", margin: t.detail ? "4px 0 8px" : "4px 0 0" }}>{t.short}</span>
-          {/* 링크는 detail 이 있는 용어에만 — 팝오버가 이미 term·full·short 전부를 보여주므로,
-              detail 없는 항목은 용어집이 더 줄 게 없어 "자세히"가 과대 약속이 된다 (실기기 검수
-              피드백). detail 이 채워지면(#215) 링크가 자동으로 살아난다.
-              next/link 가 아니라 일반 a — Link 클라이언트 전환은 hash 만 바꾸고 브라우저의
-              :target 상태를 갱신하지 않아, /glossary 의 대상 항목 하이라이트(#192,
-              .glossary-item:target)가 켜지지 않는다. 실제 내비게이션이어야 :target 이 계산된다. */}
-          {t.detail && (
-            <a
-              href={`/glossary#${t.id}`}
-              style={{
-                // 카드가 색 고정이므로 링크색도 고정 팔레트(C.blue) — var(--accent)는 다크에서 안 읽힌다
-                color: C.blue,
-                fontSize: "0.78rem",
-                textDecoration: "underline",
-                textUnderlineOffset: 3,
-              }}
-            >
-              용어집에서 자세히 →
-            </a>
-          )}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/** 힌트 카드를 아래로 펼치기에 충분하다고 보는 세로 여유(px) — 못 미치면 위로 뒤집는다. */
+/** 팝오버·힌트 카드를 아래로 펼치기에 충분하다고 보는 세로 여유(px) — 못 미치면 위로 뒤집는다. */
 const CARD_ROOM = 180;
 /**
  * 트리거에 붙여 띄울 수 있는 최소 여유(px) — 위아래 어느 쪽도 이만큼이 안 되면 트리거
@@ -343,19 +185,271 @@ const CARD_ROOM = 180;
 const MIN_CARD = 96;
 
 /**
+ * 본문 용어 팝오버 (#193, 에픽 #56) — 용어 클릭 → 그 자리 팝오버(원문 확장 + 한 줄 설명)
+ * + /glossary#<id> 딥링크. 읽던 흐름을 끊지 않는 것이 요점이라 자체 구현했다
+ * (#57 결정: 본문이 max-width 48rem 단일 컬럼이라 포지셔닝 난도가 낮고, 리포는
+ * 런타임 무의존 관례를 유지한다).
+ *
+ * 사용: MDX 에서 Term 에 id(용어집 id)를 **리터럴 문자열로** 쓴다 — 검증기
+ * (validate-content TERM_REF_*)가 소스를 정적 스캔해 실존 id 만 통과시키므로,
+ * id={expr} 동적 표현은 위반으로 잡힌다. 표시 텍스트는 children(본문에 쓰인 표기),
+ * 생략하면 용어집 표기(term)로 렌더된다.
+ *
+ * 팝오버 내부는 전부 span 이다 — 트리거가 MDX 문단(p) 안에 놓이므로 div/p 를 쓰면
+ * HTML 중첩 위반으로 hydration 이 흔들린다. 카드 배경과 테두리는 다크 모드에 순응하고
+ * (.popover-bg, .popover-border), 트리거 자체는 본문 텍스트라 앱 테마에 순응(.term-trigger).
+ *
+ * 배치 (PR #274, #283): Table 셀처럼 overflow 를 가진 조상 안에서도 잘리지 않도록
+ * createPortal(document.body)과 position: fixed 를 사용한다 (#274). 본문 컬럼(main) 기준
+ * 좌우 여백을 클램프하고, 아래 여유가 부족하면 위로 뒤집고, 양쪽 다 좁으면 세로 중앙
+ * 시트로 띄운다. 여유는 앱바·갱신 배너에 가리지 않는 구간만 센다.
+ */
+export function Term({ id, children }: { id: string; children?: ReactNode }) {
+  const t = glossary.find((g) => g.id === id);
+  // 뷰포트 기준 배치(px) — 열 때 한 번 계산한다. null = 닫힘.
+  // 세로는 top(아래로 펼침) 또는 bottom(위로 펼침) 중 하나만 값을 갖는다. sheet 면 top 이 중심선이다.
+  type Pos = { top?: number; bottom?: number; left: number; width: number; sheet?: boolean; room: number };
+  const [pos, setPos] = useState<Pos | null>(null);
+  const open = pos !== null;
+  const wrapRef = useRef<HTMLSpanElement>(null);
+  const popRef = useRef<HTMLSpanElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const popId = useId();
+
+  // 배치: 용어 아래 왼쪽 정렬을 기본으로, 컬럼(main) 밖으로 나가는 만큼만 밀어 넣는다.
+  // 계산은 **마운트 전에** 끝낸다 — 팝오버를 일단 붙였다가 보정하면, 그 한 번의 레이아웃에서
+  // 문서 폭이 뷰포트를 넘고 모바일 브라우저는 그 폭에 맞춰 페이지를 축소한다 (#250).
+  //
+  // Table 등 overflow: hidden / auto 조상에 잘리지 않도록 createPortal 로 document.body 에
+  // 마운트하며, fixed 로 뷰포트 위에 띄운다 (#274). 뷰포트 아래 여유가 부족하면 위로 뒤집는다.
+  // 세로 room 은 카드에 할당된 쪽의 실제 여유 공간을 넘지 않게 상한을 두어, 가로 모드·가상
+  // 키보드 등 좁은 뷰포트에서도 화면 밖으로 넘치지 않고 내부 스크롤되게 한다 (PR #283 Codex P2).
+  const openPopover = () => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const col = wrap.closest("main") ?? document.documentElement;
+    const pad = 8;
+    const r = wrap.getBoundingClientRect();
+    const colRect = col.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const width = Math.min(320, colRect.width - pad * 2);
+    const left = Math.max(colRect.left + pad, Math.min(r.left, colRect.right - pad - width));
+
+    // 카드(z-index 30)는 앱바(40)와 갱신 배너(50)에 덮이므로, 그 사이만 실제로 보이는 구간이다.
+    const barBottom = document.querySelector(".app-bar")?.getBoundingClientRect().bottom ?? 0;
+    const bannerTop = document.querySelector(".sw-update")?.getBoundingClientRect().top ?? vh;
+    const ceil = Math.max(0, barBottom) + pad;
+    const floor = Math.min(vh, bannerTop) - pad;
+
+    // 트리거 자체가 앱바·배너 뒤에 있을 수 있어(키보드로 열 때) 앵커도 구간 안으로 묶는다.
+    const top = Math.max(r.bottom + 6, ceil);
+    const bottom = Math.min(r.top - 6, floor);
+    const below = floor - top;
+    const above = bottom - ceil;
+    const flip = below < CARD_ROOM && above > below;
+    const room = flip ? above : below;
+
+    // 양쪽 다 좁으면 트리거에 붙이지 않고 구간 전체를 쓰는 시트로 띄운다 (Abbr 와 같은 규칙, #261).
+    if (room < MIN_CARD) {
+      const avail = Math.max(0, floor - ceil);
+      return setPos({ top: ceil + avail / 2, left, width, sheet: true, room: avail });
+    }
+    setPos(flip ? { bottom: vh - bottom, left, width, room } : { top, left, width, room });
+  };
+
+  // dismiss: 바깥 탭/클릭(document pointerdown) + Escape + 리사이즈/스크롤.
+  // Escape 는 초점을 트리거로 되돌린다 — 팝오버 링크에 초점이 있던 채 닫히면 초점이 유실된다.
+  // createPortal 로 body 에 붙었으므로 wrapRef 와 popRef 모두의 바깥이어야 닫는다.
+  // fixed 는 스크롤을 따라오지 못하므로 스크롤·리사이즈 시 닫는다 (표 가로 스크롤도 capture 로 수집).
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!wrapRef.current?.contains(target) && !popRef.current?.contains(target)) {
+        setPos(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPos(null);
+        btnRef.current?.focus();
+      }
+    };
+    const onShift = () => setPos(null);
+    const onScroll = (e: Event) => {
+      if (!popRef.current?.contains(e.target as Node)) setPos(null);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onShift);
+    window.addEventListener("scroll", onScroll, true);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onShift);
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [open]);
+
+  // 없는 id — 검증기가 커밋 전에 잡지만, 런타임 방어로 본문 텍스트만 남긴다
+  if (!t) return <>{children ?? id}</>;
+
+  const handleBlur = (e: React.FocusEvent) => {
+    const to = e.relatedTarget as Node | null;
+    if (to && !wrapRef.current?.contains(to) && !popRef.current?.contains(to)) {
+      setPos(null);
+    }
+  };
+
+  /** 팝오버 마지막 포커스 가능 요소에서 Tab 시 트리거 다음 본문 요소로 초점을 넘긴다 (PR #283 Codex P2) */
+  const focusNextFromTrigger = () => {
+    setPos(null);
+    const btn = btnRef.current;
+    if (!btn) return;
+    const focusables = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => !popRef.current?.contains(el) && (el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0));
+    const idx = focusables.indexOf(btn);
+    if (idx !== -1 && idx + 1 < focusables.length) {
+      focusables[idx + 1].focus();
+    }
+  };
+
+  /** 트리거에서 Tab 시 포털 링크로 초점을 건네 키보드 순서를 복원한다 (PR #283 Codex P2) */
+  const handleTriggerKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Tab" && open) {
+      if (!e.shiftKey) {
+        const link = popRef.current?.querySelector<HTMLElement>("a[href]");
+        if (link) {
+          e.preventDefault();
+          link.focus();
+        } else {
+          setPos(null);
+        }
+      } else {
+        setPos(null);
+      }
+    }
+  };
+
+  /** 포털 링크에서 Tab/Shift+Tab 시 트리거 다음/트리거로 초점을 연결한다 */
+  const handlePopoverKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      if (e.shiftKey) {
+        btnRef.current?.focus();
+      } else {
+        focusNextFromTrigger();
+      }
+    }
+  };
+
+  return (
+    <span
+      ref={wrapRef}
+      // 카드는 body 로 나가 있어 스크린 리더의 읽기 순서에서 용어와 떨어진다 (PR #283 Codex P2).
+      // aria-owns 로 용어 바로 뒤에 되돌려 놓고, 버튼의 aria-describedby 로 내용을 읽어 준다.
+      aria-owns={open ? popId : undefined}
+      style={{ position: "relative", display: "inline-block" }}
+      onBlur={handleBlur}
+    >
+      <button
+        ref={btnRef}
+        type="button"
+        className="term-trigger"
+        aria-expanded={open}
+        aria-describedby={open ? popId : undefined}
+        onClick={() => (open ? setPos(null) : openPopover())}
+        onKeyDown={handleTriggerKeyDown}
+      >
+        {children ?? t.term}
+      </button>
+      {pos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <span
+            ref={popRef}
+            id={popId}
+            role="note"
+            onBlur={handleBlur}
+            onKeyDown={handlePopoverKeyDown}
+            style={{
+              position: "fixed",
+              top: pos.top,
+              bottom: pos.bottom,
+              transform: pos.sheet ? "translateY(-50%)" : undefined,
+              left: pos.left,
+              zIndex: 30, // 앱바(40) 아래, 본문 카드 위
+              display: "block",
+              width: pos.width,
+              maxHeight: pos.room,
+              overflowY: "auto",
+              boxSizing: "border-box",
+              background: `var(--popover-bg, ${C.card})`,
+              color: C.ink,
+              border: `1px solid var(--popover-border, ${C.line})`,
+              borderRadius: 10,
+              boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24)",
+              padding: "10px 12px",
+              // 트리거가 b/굵은 표 셀 안에 있어도 팝오버는 본문 톤을 유지한다
+              fontSize: "0.82rem",
+              fontWeight: 400,
+              lineHeight: 1.65,
+              textAlign: "left",
+              whiteSpace: "normal",
+            }}
+          >
+            <span style={{ display: "block", fontWeight: 700 }}>
+              {t.term}
+              {t.full && (
+                <span style={{ marginLeft: 6, fontWeight: 400, fontSize: "0.78rem", color: C.inkSoft }}>
+                  {t.full}
+                </span>
+              )}
+            </span>
+            <span style={{ display: "block", margin: t.detail ? "4px 0 8px" : "4px 0 0" }}>{t.short}</span>
+            {/* 링크는 detail 이 있는 용어에만 — 팝오버가 이미 term·full·short 전부를 보여주므로,
+                detail 없는 항목은 용어집이 더 줄 게 없어 "자세히"가 과대 약속이 된다 (실기기 검수
+                피드백). detail 이 채워지면(#215) 링크가 자동으로 살아난다.
+                next/link 가 아니라 일반 a — Link 클라이언트 전환은 hash 만 바꾸고 브라우저의
+                :target 상태를 갱신하지 않아, /glossary 의 대상 항목 하이라이트(#192,
+                .glossary-item:target)가 켜지지 않는다. 실제 내비게이션이어야 :target 이 계산된다. */}
+            {t.detail && (
+              <a
+                href={`/glossary#${t.id}`}
+                style={{
+                  // 카드가 색 고정이므로 링크색도 고정 팔레트(C.blue) — var(--accent)는 다크에서 안 읽힌다
+                  color: C.blue,
+                  fontSize: "0.78rem",
+                  textDecoration: "underline",
+                  textUnderlineOffset: 3,
+                }}
+              >
+                용어집에서 자세히 →
+              </a>
+            )}
+          </span>,
+          document.body,
+        )}
+    </span>
+  );
+}
+
+/**
  * 본문 약어 힌트 (#259) — 트리거에 커서를 올리거나(마우스) 탭하면(터치) 풀이름 + 한 줄
  * 설명이 뜬다. 대상은 "RW Allow" 처럼 **그 자리에서만 쓰는 약식 표기**다 — 용어집 표제어는
  * Term 이 맡으므로 여기 쓰지 않는다.
  *
- * Term 과 별개 구현인 이유는 놓이는 자리다: 이 힌트는 Table 셀에서 쓰이는데, Term 의
- * absolute 팝오버는 Table 의 overflow 에 잘린다(Term 주석의 배치 제약). 여기서는 fixed 로
+ * Term 과 별개 구현인 이유는 여는 방식이다: 이 힌트는 호버·초점으로도 열리므로 카드가 DOM 상
+ * 래퍼의 자손이어야 한다(아래 onPointerEnter 주석). 그래서 포털 없이 fixed 로만
  * 띄워 조상 overflow 를 벗어난다 — 대신 fixed 는 스크롤을 따라오지 못하므로 스크롤·리사이즈
  * 에 닫는다(표의 가로 스크롤도 capture 로 잡는다). Term 과 같은 이유로 배치 계산은 열기 전에
  * 끝낸다 (#250 모바일 축소).
  *
- * 위아래 뒤집기는 Term 과 달리 **한다** (PR #260 Codex P2). Term 은 absolute 라 카드가
- * 문서에 얹혀 스크롤로 따라가 볼 수 있지만, 여기 카드는 fixed 인 데다 스크롤이 곧 닫기라
- * 뷰포트 아래로 삐져나간 글자는 **영영 읽을 방법이 없다**. 뒤집기 판정에 측정은 쓰지 않는다
+ * 위아래 뒤집기를 한다 (PR #260 Codex P2). 카드는 fixed 인 데다 스크롤이 곧 닫기라 뷰포트
+ * 아래로 삐져나간 글자는 **영영 읽을 방법이 없다**. 뒤집기 판정에 측정은 쓰지 않는다
  * — 위아래 여유 공간만 비교해 좁은 쪽을 피하고, 위로 뒤집을 때는 top 이 아니라 bottom 을
  * 앵커로 잡아 카드가 위로 자라게 한다(높이를 몰라도 아래로 넘칠 일이 없다).
  *
