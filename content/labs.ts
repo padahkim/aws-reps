@@ -8,24 +8,37 @@
 import { QUESTIONS } from "./reviews/saa-13-commute.ts";
 import type { TrackId } from "./tracks.ts";
 
+/** 실습을 묶는 시험 섹션. 배열 순서 = 홈에 보이는 순서. */
+export const LAB_SECTIONS = [
+  { id: "saa-02", title: "섹션 2 · IAM과 다중 계정" },
+  { id: "saa-13", title: "섹션 13 · CloudFormation" },
+] as const;
+
 export interface LabDef {
   /** URL 조각이자 `content/labs/<id>/` 폴더 이름. */
   id: string;
   trackId: TrackId;
-  /** practice = 큰 화면용 실습, visual = 휴대폰에서도 보는 그림 카드, review = 휴대폰에서도 푸는 복습. */
+  sectionId: (typeof LAB_SECTIONS)[number]["id"];
+  /** practice = 큰 화면용 실습, visual = 휴대폰에서도 되는 HTML(그림 카드·심사 문제), review = 휴대폰에서도 푸는 복습. */
   kind: "practice" | "visual" | "review";
   title: string;
   summary: string;
 }
 
-/** 홈에서 실습을 묶는 머리글. 섹션이 늘면 LabDef 로 옮긴다. */
-export const LAB_SECTION_TITLE = "섹션 13 · CloudFormation";
-
-/** 배열 순서 = 홈에 보이는 순서. */
+/** 배열 순서 = 섹션 안에서 보이는 순서. */
 export const labs: LabDef[] = [
+  {
+    id: "saa-02-gate",
+    trackId: "saa-c03",
+    sectionId: "saa-02",
+    kind: "visual",
+    title: "출입 심사대",
+    summary: "AWS에 온 요청 27건을 정책 서류로 심사하며 IAM, 역할, 교차 계정, SCP를 7일 동안 익혀요.",
+  },
   {
     id: "saa-13-stack",
     trackId: "saa-c03",
+    sectionId: "saa-13",
     kind: "practice",
     title: "함께 지워진 구매 내역",
     summary: "템플릿 파일로 서버와 DB 묶음(스택)을 만들고, 지울 때 DB를 남기는 삭제 정책을 정해요.",
@@ -33,6 +46,7 @@ export const labs: LabDef[] = [
   {
     id: "saa-13-03-09",
     trackId: "saa-c03",
+    sectionId: "saa-13",
     kind: "practice",
     title: "설계도 하나로 개발과 운영 만들기",
     summary: "입력값(파라미터)·표(매핑)·조건으로 템플릿 하나를 환경마다 다르게 써요.",
@@ -40,6 +54,7 @@ export const labs: LabDef[] = [
   {
     id: "saa-13-ready",
     trackId: "saa-c03",
+    sectionId: "saa-13",
     kind: "practice",
     title: "초록불인데 왜 안 열릴까",
     summary: "만드는 순서(DependsOn)와 설치가 끝났다는 신호(CreationPolicy·cfn-signal)를 시간 막대로 맞춰요.",
@@ -47,6 +62,7 @@ export const labs: LabDef[] = [
   {
     id: "saa-13-07",
     trackId: "saa-c03",
+    sectionId: "saa-13",
     kind: "practice",
     title: "실패하면 어디로 돌아갈까",
     summary: "만들기나 업데이트가 실패할 때 되돌리기(롤백)가 무엇을 남기는지 비교해요.",
@@ -54,6 +70,7 @@ export const labs: LabDef[] = [
   {
     id: "saa-13-08",
     trackId: "saa-c03",
+    sectionId: "saa-13",
     kind: "practice",
     title: "부품으로 나누기, 여러 곳에 펼치기",
     summary: "템플릿을 나눠 쓰는 중첩 스택과 여러 계정·리전에 배포하는 StackSets를 구분해요.",
@@ -61,6 +78,7 @@ export const labs: LabDef[] = [
   {
     id: "saa-13-share",
     trackId: "saa-c03",
+    sectionId: "saa-13",
     kind: "practice",
     title: "옆 스택의 값 빌려 쓰기",
     summary: "따로 관리하는 스택끼리 값을 잇고, 강한 연결(ImportValue)과 약한 연결(GetStackOutput)을 비교해요.",
@@ -68,6 +86,7 @@ export const labs: LabDef[] = [
   {
     id: "saa-13-drift",
     trackId: "saa-c03",
+    sectionId: "saa-13",
     kind: "practice",
     title: "템플릿과 달라진 서버",
     summary: "콘솔에서 직접 바꾼 서버가 템플릿과 어긋난 것(드리프트)을 찾아 맞춰요.",
@@ -75,6 +94,7 @@ export const labs: LabDef[] = [
   {
     id: "saa-13-atlas",
     trackId: "saa-c03",
+    sectionId: "saa-13",
     kind: "visual",
     title: "그림으로 훑는 나머지 개념",
     summary: "템플릿 구조, 내장 함수, 서비스 역할, 보호 장치, 비밀번호, 도구 고르기를 카드 8장으로 눌러 봐요.",
@@ -82,6 +102,7 @@ export const labs: LabDef[] = [
   {
     id: "saa-13-commute",
     trackId: "saa-c03",
+    sectionId: "saa-13",
     kind: "review",
     title: `출퇴근 복습 ${QUESTIONS.length}문제`,
     summary: "배포·실패·암호·삭제 상황을 떠올리며 CloudFormation을 되짚어요.",

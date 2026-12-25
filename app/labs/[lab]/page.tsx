@@ -25,7 +25,7 @@ export default async function LabPage({ params }: Props) {
   const lab = labs.find((l) => l.id === id);
   if (!lab) notFound();
   if (lab.kind === "review") return <CommuteReview />;
-  const review = labs.find((l) => l.kind === "review" && l.trackId === lab.trackId);
+  const review = labs.find((l) => l.kind === "review" && l.sectionId === lab.sectionId);
 
   return (
     <div className="lab-shell" data-kind={lab.kind}>
