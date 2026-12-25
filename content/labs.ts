@@ -5,6 +5,7 @@
  * Node 스크립트(validate-content·gen-sw)가 직접 로드하므로 React·앱 모듈을 import 하지
  * 않는 순수 TS 로 유지한다 (content/tracks.ts 와 같은 이유).
  */
+import { QUESTIONS } from "./reviews/saa-13-commute.ts";
 import type { TrackId } from "./tracks.ts";
 
 export interface LabDef {
@@ -61,7 +62,7 @@ export const labs: LabDef[] = [
     id: "saa-13-commute",
     trackId: "saa-c03",
     kind: "review",
-    title: "출퇴근 복습 3문제",
-    summary: "배포·여러 리전·삭제 상황 3문제를 떠올리며 CloudFormation을 되짚어요.",
+    title: `출퇴근 복습 ${QUESTIONS.length}문제`,
+    summary: "배포·실패·암호·삭제 상황을 떠올리며 CloudFormation을 되짚어요.",
   },
 ];

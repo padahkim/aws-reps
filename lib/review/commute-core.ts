@@ -95,6 +95,15 @@ export function isDue(recs: Record<string, Rec>, id: string, today: string): boo
 }
 export const dueIds = (recs: Record<string, Rec>, today: string) => ALL_IDS.filter((id) => isDue(recs, id, today));
 
+/** 한 번도 풀지 않은 문제 수 — 문제가 늘면 이미 푼 사람에게도 새 문제가 생긴다. */
+export const freshCount = (recs: Record<string, Rec>, ids: string[]) => ids.filter((id) => !recs[id]).length;
+export const dueNote = (count: number, fresh: number) =>
+  fresh === 0
+    ? "복습 날이 된 문제만 모았어요."
+    : fresh === count
+      ? "아직 풀지 않은 문제예요."
+      : `새 문제 ${fresh}개와 복습 날이 된 문제예요.`;
+
 /* ── 저장값 읽기 ── */
 const PHASES: Phase[] = ["ask", "why", "flip", "flipWhy", "done"];
 
@@ -231,7 +240,7 @@ export function nextStop(data: Saved): Saved {
 export type CardState =
   | { kind: "fresh" }
   | { kind: "resume"; total: number; at: number }
-  | { kind: "due"; count: number }
+  | { kind: "due"; count: number; fresh: number }
   | { kind: "none"; due: string }
   | { kind: "finished" };
 
@@ -240,7 +249,7 @@ export function cardState(data: Saved, today: string): CardState {
   if (run && run.phase !== "done") return { kind: "resume", total: run.ids.length, at: run.i + 1 };
   if (Object.keys(recs).length === 0) return { kind: "fresh" };
   const due = dueIds(recs, today);
-  if (due.length) return { kind: "due", count: due.length };
+  if (due.length) return { kind: "due", count: due.length, fresh: freshCount(recs, due) };
   const next = Object.values(recs)
     .flatMap((r) => (r.due ? [r.due] : []))
     .sort()[0];
