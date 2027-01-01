@@ -769,7 +769,7 @@ export function LambdaFlowOverviewSvg() {
 /** 핵심 수치 한눈에 보기 — 원본 TabOverview 카드 그리드 이식. 상세표는 20 한도 총정리에. */
 export function KeyNumbersGrid() {
   const items: [string, string, string][] = [
-    ["최대 실행 시간", "900초 (15분)", "기본값 3초"],
+    ["최대 실행 시간", "1,800초 (30분)", "기본값 3초"],
     ["메모리", "128MB ~ 10,240MB", "CPU는 메모리에 비례"],
     ["/tmp 스토리지", "512MB ~ 10GB", "임시 파일 공간"],
     ["환경 변수", "총 4KB", "전체 합산 크기"],

@@ -47,7 +47,7 @@
 
 ### 1단계 · 서버리스 핵심 — Domain 1(30%)의 심장
 - **Ch 1-1. S3**: 버킷/객체 모델, 스토리지 클래스, 버전 관리, 버킷 정책, 암호화(SSE-S3/SSE-KMS/SSE-C), presigned URL, 정적 웹 호스팅 + CORS, 이벤트 알림, 멀티파트 업로드, Transfer Acceleration, 수명 주기 정책
-- **Ch 1-2. Lambda**: 실행 모델과 수명 주기(콜드 스타트), 실행 역할, 호출 유형(동기/비동기/이벤트 소스 매핑), 동시성(예약/프로비저닝), 버전과 별칭(가중치 트래픽), 레이어, 환경 변수(+KMS 암호화), VPC 연결, 서비스 한도(타임아웃 15분, 패키지 크기), 오류 처리·재시도·DLQ·대상(Destinations)
+- **Ch 1-2. Lambda**: 실행 모델과 수명 주기(콜드 스타트), 실행 역할, 호출 유형(동기/비동기/이벤트 소스 매핑), 동시성(예약/프로비저닝), 버전과 별칭(가중치 트래픽), 레이어, 환경 변수(+KMS 암호화), VPC 연결, 서비스 한도(타임아웃 30분, 패키지 크기), 오류 처리·재시도·DLQ·대상(Destinations)
 - **Ch 1-3. DynamoDB**: 파티션 키/정렬 키 설계, RCU/WCU 계산, 온디맨드 vs 프로비저닝, GSI vs LSI, 강한/최종 일관성, Query vs Scan(+병렬 스캔), 페이지네이션, 조건부 쓰기와 낙관적 잠금, 트랜잭션, TTL, Streams(+Lambda 트리거), DAX, ProvisionedThroughputExceededException과 백오프
 - **Ch 1-4. API Gateway**: REST API vs HTTP API, 통합 유형(Lambda 프록시/비프록시, HTTP, AWS 서비스, Mock), 매핑 템플릿, 스테이지/배포/스테이지 변수(+Lambda 별칭 연동), 인증 방식 비교(IAM / Cognito Authorizer / Lambda Authorizer / API 키), 캐싱, 스로틀링과 사용량 계획, CORS, WebSocket API 개요
 

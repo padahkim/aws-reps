@@ -4,7 +4,7 @@ import { ExamLi, ExamPoint, Note, SubTitle, Table, WarnBox } from "../../ui";
   head={["항목", "값", "시험에서의 활용"]}
   rows={[
     ["메모리", "128MB ~ 10,240MB (1MB 단위)", "RAM↑=vCPU↑ · 1,769MB ≈ 1 vCPU"],
-    ["실행 시간", "기본 3초 · 최대 900초(15분)", "초과 → Step Functions / ECS·Fargate·Batch"],
+    ["실행 시간", "기본 3초 · 최대 1,800초(30분)", "초과 → Step Functions / ECS·Fargate·Batch"],
     ["/tmp", "512MB ~ 10,240MB", "임시 파일 — 웜 호출 간 유지될 수 있으나 영속 아님"],
     ["환경 변수", "총 4KB", "큰 설정·비밀 → SSM / Secrets Manager"],
     [
@@ -26,7 +26,7 @@ import { ExamLi, ExamPoint, Note, SubTitle, Table, WarnBox } from "../../ui";
   ]}
 />
 
-<Note>“비동기 페이로드 256KB”는 SQS 메시지 한도와 혼동한 구식 수치 — 현행 공식 문서는 비동기 1MB.</Note>
+<Note>“비동기 페이로드 256KB”는 예전 수치 — 현행 공식 문서는 비동기 1MB.</Note>
 
 <SubTitle>자주 나오는 시나리오 → 정답 패턴</SubTitle>
 
@@ -48,5 +48,5 @@ import { ExamLi, ExamPoint, Note, SubTitle, Table, WarnBox } from "../../ui";
 <WarnBox><b>재귀 호출 금지</b>: Lambda가 자기 자신을 직접·간접 호출하는 설계는 호출이 눈덩이처럼 불어나 비용 폭탄이 된다 — 항상 오답 선택지.</WarnBox>
 
 <ExamPoint>
-  <ExamLi>“30분 배치” → 15분 초과, Lambda ✗. “3GB 임시 파일” → /tmp(10GB) ✓. “300MB 종속성” → 컨테이너(10GB)/EFS.</ExamLi>
+  <ExamLi>“쉬지 않고 2시간 도는 배치” → 30분 초과, Lambda ✗. “3GB 임시 파일” → /tmp(10GB) ✓. “300MB 종속성” → 컨테이너(10GB)/EFS.</ExamLi>
 </ExamPoint>

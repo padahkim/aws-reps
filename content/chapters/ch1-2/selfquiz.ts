@@ -20,7 +20,7 @@ export const selfQuiz: SelfQuizEntry[] = [
     slug: "sq-pricing-gb-seconds-runtime-limits",
     section: "01",
     q: "Lambda 과금을 결정하는 두 축은? 그리고 실행 시간·메모리의 상한은?",
-    a: "요청 수 + 컴퓨팅 시간(GB-초 = RAM×초). 실행은 최대 15분, RAM은 함수당 최대 10GB — RAM을 늘리면 CPU·네트워크 성능도 함께 올라간다.",
+    a: "요청 수 + 컴퓨팅 시간(GB-초 = RAM×초). 실행은 최대 30분, RAM은 함수당 최대 10GB — RAM을 늘리면 CPU·네트워크 성능도 함께 올라간다.",
   },
 
   // ── 02 호출 ① 동기식 (+ ALB 통합) ────────────────────────────────────
@@ -175,7 +175,7 @@ export const selfQuiz: SelfQuizEntry[] = [
     slug: "sq-fifteen-minute-timeout-limit",
     section: "12",
     q: "Lambda 최대 실행 시간은? 그보다 긴 작업은?",
-    a: "900초(15분). 초과 작업은 Step Functions로 분할 오케스트레이션하거나 ECS/Fargate·Batch로.",
+    a: "1,800초(30분). 예전 자료에는 15분으로 나오기도 한다. 초과 작업은 Step Functions로 분할 오케스트레이션하거나 ECS/Fargate·Batch로.",
   },
 
   // ── 13 동시성 & 콜드 스타트 (인라인 이관) ─────────────────────────────
@@ -270,13 +270,13 @@ export const selfQuiz: SelfQuizEntry[] = [
     slug: "sq-payload-limits-sync-6mb-async-1mb",
     section: "20",
     q: "동기 호출과 비동기 호출의 페이로드 한도는 각각?",
-    a: "동기 6MB(요청·응답 각각), 비동기 1MB — 큰 데이터는 S3에 두고 참조를 전달한다. (“비동기 256KB”는 SQS 한도와 혼동한 구식 수치)",
+    a: "동기 6MB(요청·응답 각각), 비동기 1MB — 큰 데이터는 S3에 두고 참조를 전달한다. (“비동기 256KB”는 예전 수치)",
   },
   {
     slug: "sq-thirty-minute-batch-unsuitable",
     section: "20",
-    q: "“30분 걸리는 배치 작업을 Lambda로” — 판단과 대안은?",
-    a: "부적합 — 최대 900초(15분) 한도 초과. Step Functions로 분할하거나 ECS/Fargate·Batch가 정답.",
+    q: "“쉬지 않고 2시간 도는 배치 작업을 Lambda로” — 판단과 대안은?",
+    a: "부적합 — 최대 1,800초(30분) 한도 초과. Step Functions로 분할하거나 ECS/Fargate·Batch가 정답.",
   },
   {
     slug: "sq-recursive-self-invocation-always-wrong",
