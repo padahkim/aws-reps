@@ -347,7 +347,8 @@ const Sim = (() => {
   const HINTS = {
     input: ['글자를 고치지 말고, 고를 수 있게 만들어야 해요.', 't3.small을 Parameters 칸 위로 끌거나, 칸의 "여기로 옮기기"를 누르세요.'],
     map: ['"개발이면 작게, 운영이면 크게"는 이미 정해진 짝이에요.', 'Mappings 칸의 "여기로 옮기기"를 누른 뒤, 운영용에서 prod를 고르세요.'],
-    cond: ['개발과 운영에서 답이 달라지는 질문이 필요해요.', '템플릿의 "IsProd 붙이기"를 누르고 운영용을 업데이트하세요.']
+    cond: ['개발과 운영에서 답이 달라지는 질문이 필요해요.', '템플릿의 "IsProd 붙이기"를 누르고 운영용을 업데이트하세요.'],
+    undo: ['조건은 업데이트할 때 다시 물어봐요. 보관함이 남은 곳은 어디인가요?', '개발용에서 dev가 골라져 있는지 보고 업데이트하세요.']
   };
   const NEXT = { input: '그런데 잘못 고르면?', map: '운영에만 필요한 게 생기면?', cond: '이제 스스로 골라 보기' };
   const C = (t, c) => ({ t, c: c || '' });
@@ -383,11 +384,13 @@ const Sim = (() => {
         v.coach = [C(odd ? '<b>Env</b> 하나를 바꿨더니 서버 크기와 보관함이 함께 바뀌었죠? 크기는 <b>표</b>가, 있고 없고는 <b>조건</b>이 정해요.' : '리소스에 조건을 붙이면 <b>참일 때만</b> 만들어요. 이런 질문을 모아 두는 곳이 <b>Conditions</b>예요.', 'res')]; v.way = true;
         v.tail = [C(none ? `<b>${ENV[none].n}</b>의 “보관함 없음”도 눌러 보세요. 길이 어디에서 멈추나요?` : '지금은 두 곳 모두 prod라 보관함도 둘이에요. 한쪽을 dev로 되돌려 보세요.', 'sunk')];
         v.hint = '입력 카드의 Env를 반대로 바꾸고 업데이트해 보세요. 두 곳이 함께 달라져요.';
-      } else if (s.dep.dev && s.dep.dev.arc) v.coach = [C('개발에도 보관함이 생겼어요. 템플릿에 적힌 리소스는 조건이 없으면 <b>어디서나</b> 만들어요. IsProd를 붙이고 개발을 다시 업데이트해 보세요.', 'warn')];
+      } else if (s.cond && s.dep.dev && s.dep.dev.arc) v.coach = [C('조건은 붙였지만, 개발에는 <b>먼저 만든 보관함</b>이 남아 있어요. 개발을 업데이트하면 조건을 다시 물어보고 빈 보관함을 지워요.', 'warn')];
+      else if (s.dep.dev && s.dep.dev.arc) v.coach = [C('개발에도 보관함이 생겼어요. 템플릿에 적힌 리소스는 조건이 없으면 <b>어디서나</b> 만들어요. IsProd를 붙이고 개발을 다시 업데이트해 보세요.', 'warn')];
       else if (!s.cond && s.dep.prod && s.dep.prod.arc) v.coach = [C('운영에는 맞게 생겼어요. 하지만 누군가 개발을 업데이트하면 거기에도 생겨요. 조건을 붙여 두세요.', 'warn')];
       else if (s.cond) v.coach = [C('개발은 답이 "아니요"라 보관함 예정이 사라졌어요. 운영만 업데이트하면 돼요.', 'tpl')];
       else v.coach = [C('지금 업데이트하면 보라 점선처럼 <b>두 곳 모두</b>에 보관함(파일을 모아 두는 S3 버킷)이 생겨요. 개발에는 보관할 기록이 없어요.'), C('<b>IsProd</b>는 “Env가 prod인가요?”라고 묻는 문장이에요. 답은 <b>네</b> 아니면 <b>아니요</b>, 둘뿐이에요.', 'tpl')];
-      if (!s.won && s.cond) v.now = '<b>업데이트</b>해서 운영에만 만드세요.';
+      if (!s.won && s.cond) v.hint = '입력 카드의 "템플릿대로 업데이트"를 눌러야 붙인 조건이 스택에 반영돼요.';
+      if (!s.won && s.cond) v.now = !(s.dep.dev && s.dep.dev.arc) ? '<b>업데이트</b>해서 운영에만 만드세요.' : s.pick.dev === 0 ? '<b>개발</b>을 업데이트해서 보관함을 없애세요.' : '개발용에서 <b>dev</b>를 고르고 업데이트하세요.';
     }
     return v;
   }
@@ -745,7 +748,7 @@ function view() {
     if (showWay) body = coach(L.coach[0].t, L.coach[0].c) + wayBox(way, false);
     body += goalBox(showWay ? '' : L.now, Sim.goals(id, s)) + (showWay ? '' : wayBox(way, true));
   }
-  return { ctx: L.ctx, title: L.title, pre: '', coach: body, more: '', chip: L.done ? '성공' : '직접 해 보기', hint: L.hint, cta: can ? Sim.NEXT[id] : '오른쪽 그림에서 해 보세요', dis: !can, hints: L.done ? null : Sim.HINTS[id], act: () => go(cur + 1) };
+  return { ctx: L.ctx, title: L.title, pre: '', coach: body, more: '', chip: L.done ? '성공' : '직접 해 보기', hint: L.hint, cta: can ? Sim.NEXT[id] : '오른쪽 그림에서 해 보세요', dis: !can, hints: L.done ? null : id === 'cond' && s.cond && s.dep.dev && s.dep.dev.arc ? Sim.HINTS.undo : Sim.HINTS[id], act: () => go(cur + 1) };
 }
 
 /* ── 6. 렌더 ─────────────────────────────────────────────── */
