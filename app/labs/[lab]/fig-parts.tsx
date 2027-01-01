@@ -131,3 +131,30 @@ export function TryIt<T extends string>({
     </>
   );
 }
+
+/** 설정을 하나씩 적용해 결과를 보는 그림 — 섹션이 데이터만 주면 된다. 내가 고른 답이 설정에 있으면 그것부터 보여 준다. */
+export interface TryScene {
+  hint: string;
+  options: Record<string, string>;
+  before: Omit<Scene, "find">;
+  after: Record<string, Scene>;
+  run: string;
+  ask: string;
+}
+
+export function SceneFigure({ scene, live, picked }: { scene: TryScene; live: boolean; picked: Choice | null }) {
+  const first = Object.keys(scene.options)[0];
+  return (
+    <TryIt
+      live={live}
+      hint={scene.hint}
+      options={scene.options}
+      initial={picked && Object.hasOwn(scene.options, picked) ? picked : first}
+      before={scene.before}
+      after={scene.after}
+      run={scene.run}
+      undo="처음으로 되돌리기"
+      ask={scene.ask}
+    />
+  );
+}

@@ -5,6 +5,7 @@
  * Node 스크립트(validate-content·gen-sw)가 직접 로드하므로 React·앱 모듈을 import 하지
  * 않는 순수 TS 로 유지한다 (content/tracks.ts 와 같은 이유).
  */
+import { saa02 } from "./reviews/saa-02-commute.ts";
 import { saa13 } from "./reviews/saa-13-commute.ts";
 import type { TrackId } from "./tracks.ts";
 
@@ -48,6 +49,14 @@ export const labs: LabDef[] = [
     kind: "visual",
     title: "출입 심사대",
     summary: "AWS에 온 요청 27건을 정책 서류로 심사하며 IAM, 역할, 교차 계정, SCP를 7일 동안 익혀요.",
+  },
+  {
+    id: "saa-02-commute",
+    trackId: "saa-c03",
+    sectionId: "saa-02",
+    kind: "review",
+    title: `출퇴근 복습 ${saa02.questions.length}문제`,
+    summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
   },
   {
     id: "saa-13-stack",
