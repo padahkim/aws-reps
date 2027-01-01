@@ -1,22 +1,10 @@
 "use client";
 
-/**
- * 출퇴근 복습의 문제별 그림. 조작은 전부 탭이다(끌기 없음 — 그림 위에서 스크롤이 먹어야 한다).
- * `live=false` 는 답하기 전의 "지금 상황" 그림이라 컨트롤을 내지 않는다.
- * 내 상태만 갖고, 문제·단계가 바뀌면 부모가 `key` 로 새로 만든다.
- */
+/** 섹션 13 CloudFormation 복습의 문제별 그림. 공통 규칙은 ./fig-parts.tsx 머리말에 있다. */
 import { useState } from "react";
-import type { Choice, Cond, ReviewQuestion } from "@/lib/review/commute-core";
-
-function Find({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="rv-find" aria-live="polite">
-      <b>{title}</b>
-      <br />
-      {body}
-    </div>
-  );
-}
+import type { Choice, Cond } from "@/lib/review/commute-core";
+import type { Saa13Fig } from "@/content/reviews/saa-13-commute";
+import { Find, Seg, StackBox, TryIt, type FigureProps, type Res, type Scene, type StackState } from "./fig-parts";
 
 /* ── q1: 비교 렌즈 ── */
 const LENS_VALUES: Record<Cond, string[][]> = {
@@ -269,113 +257,6 @@ function Remove({ cond, live, picked }: { cond: Cond; live: boolean; picked: Cho
             onClick={() => setState(state !== "on" ? "on" : setting === "prot" ? "fail" : "gone")}
           >
             {state === "on" ? "스택 삭제" : "삭제 전으로 되돌리기"}
-          </button>
-          <Find title={find[0]} body={find[1]} />
-        </>
-      )}
-    </>
-  );
-}
-
-/* ── q4~q8 공용 조각 ── */
-function Seg<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: Record<T, string>;
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="rv-seg" role="group" aria-label={label}>
-      {(Object.entries(options) as [T, string][]).map(([id, text]) => (
-        <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
-          {text}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** 자원 한 칸 — [이름, 상태, 모양]. 모양은 review.css 의 `.rv-res[data-r]`. */
-type Res = readonly [name: string, note: string, look?: "dead" | "live" | "warn" | "bad"];
-type StackState = "on" | "gone" | "fail";
-
-function StackBox({ title, state = "on", items }: { title: string; state?: StackState; items: readonly Res[] }) {
-  return (
-    <div className="rv-stack" data-state={state}>
-      <span>{title}</span>
-      {items.map(([name, note, look]) => (
-        <div key={name} className="rv-res" data-r={look}>
-          {name}
-          <small>{note}</small>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** 설정을 고르고 → 실행해 보는 그림(q4·q8)의 한 장면. */
-interface Scene {
-  title: string;
-  state?: StackState;
-  items: readonly Res[];
-  find: [title: string, body: string];
-}
-
-/** 설정 하나를 고르고 버튼으로 결과를 본다. `after` 에 없는 설정은 고를 수 없는 옵션이다. */
-function TryIt<T extends string>({
-  live,
-  hint,
-  options,
-  initial,
-  before,
-  after,
-  run,
-  undo,
-  ask,
-  blocked,
-}: {
-  live: boolean;
-  hint: string;
-  options: Record<T, string>;
-  initial: T;
-  before: Omit<Scene, "find">;
-  after: Partial<Record<T, Scene>>;
-  run: string;
-  undo: string;
-  ask: string;
-  blocked?: [string, string];
-}) {
-  const [setting, setSetting] = useState<T>(initial);
-  const [ran, setRan] = useState(false);
-  const result = after[setting];
-  const scene = ran && result ? result : before;
-  const find: [string, string] = !result && blocked ? blocked : ran && result ? result.find : [`설정: ${options[setting]}`, ask];
-  return (
-    <>
-      {live && (
-        <>
-          <p className="rv-do">{hint}</p>
-          <Seg
-            label="설정"
-            options={options}
-            value={setting}
-            onChange={(id) => {
-              setSetting(id);
-              setRan(false);
-            }}
-          />
-        </>
-      )}
-      <StackBox title={scene.title} state={scene.state} items={scene.items} />
-      {live && (
-        <>
-          <button type="button" className="rv-btn rv-gap" data-v="line" disabled={!result} onClick={() => setRan(!ran)}>
-            {ran ? undo : run}
           </button>
           <Find title={find[0]} body={find[1]} />
         </>
@@ -723,17 +604,7 @@ function Guard({ cond, live, picked }: { cond: Cond; live: boolean; picked: Choi
   );
 }
 
-export function Figure({
-  fig,
-  cond,
-  live,
-  picked,
-}: {
-  fig: ReviewQuestion["fig"];
-  cond: Cond;
-  live: boolean;
-  picked: Choice | null;
-}) {
+export function Saa13Figure({ fig, cond, live, picked }: FigureProps<Saa13Fig>) {
   if (fig === "lens") return <Lens cond={cond} live={live} />;
   if (fig === "spread") return cond === "base" ? <AccountMap live={live} /> : <Cable live={live} />;
   if (fig === "remove") return <Remove cond={cond} live={live} picked={picked} />;

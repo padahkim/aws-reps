@@ -182,7 +182,7 @@ export function HomeTracks({
 
       {/* 휴대폰 복습의 입구 — 첫 화면에 들어오도록 트랙 카드 바로 아래 둔다 */}
       {active.labs
-        .filter((l) => l.kind === "review")
+        .filter((l) => l.kind === "today")
         .map((l) => (
           <ReviewCard key={l.id} labId={l.id} />
         ))}

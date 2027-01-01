@@ -24,7 +24,8 @@ export default async function LabPage({ params }: Props) {
   const { lab: id } = await params;
   const lab = labs.find((l) => l.id === id);
   if (!lab) notFound();
-  if (lab.kind === "review") return <CommuteReview />;
+  if (lab.kind === "today") return <CommuteReview />;
+  if (lab.kind === "review") return <CommuteReview deckId={lab.id} />;
   const review = labs.find((l) => l.kind === "review" && l.sectionId === lab.sectionId);
 
   return (

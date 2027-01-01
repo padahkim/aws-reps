@@ -1,7 +1,9 @@
 "use client";
 
 /**
- * SAA 출퇴근 복습 화면 (`/labs/saa-13-commute`). 문서 자체가 스크롤하고 아래 답 줄만 sticky 다.
+ * SAA 출퇴근 복습 화면. 섹션 하나(`/labs/saa-13-commute` 등, deckId 있음)와 시작한 섹션을 섞는
+ * 오늘의 복습(`/labs/saa-review`, deckId 없음)이 같은 화면과 저장값을 쓴다. 문서 자체가 스크롤하고
+ * 아래 답 줄만 sticky 다.
  * 규칙은 lib/review/commute-core.ts, 저장은 commute-store.ts 가 소유한다.
  *
  * 히스토리: 문제 단위로는 쌓지 않는다. 풀이 중인 칸만 `history.state.__saaRun` 으로 표시해
@@ -11,49 +13,51 @@
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import {
-  ALL_IDS,
   byId,
+  cardState,
   choose,
-  DOC,
+  deckOf,
+  DECKS,
   dueIds,
   dueNote,
   freshCount,
   grade,
+  idsOf,
   iso,
   mark,
   nextStop,
   parseText,
-  QUESTIONS,
+  sessionIds,
   startDueOrAll,
   startRun,
-  TERMS,
   toFlip,
   weakIds,
   when,
   worst,
   type Cond,
   type Mark,
+  type ReviewDeck,
   type ReviewQuestion,
   type Run,
   type Saved,
 } from "@/lib/review/commute-core";
 import { KEY, loadSaved, wipeSaved, writeSaved } from "@/lib/review/commute-store";
-import { Figure } from "./commute-figs";
+import { Figure } from "./figs";
 import "./review.css";
 
 const HOME = "/?track=saa";
-const TOTAL = ALL_IDS.length;
 const GLYPH: Record<Mark, string> = { solid: "✓", guess: "?", wrong: "✕" };
 const LABEL: Record<Mark, string> = { solid: "이유까지 맞음", guess: "찍어서 맞음", wrong: "틀림" };
 const NO_SAVE =
   "이 브라우저는 저장이 막혀 있어요. 풀 수는 있지만 창을 닫거나 새로고침하면 결과와 복습 날짜가 사라져요.";
 
-type Term = keyof typeof TERMS | null;
+type Term = readonly [name: string, description: string] | null;
 
 const inRun = () => Boolean(window.history.state?.__saaRun);
 const today = () => iso(new Date());
 
-export function CommuteReview() {
+export function CommuteReview({ deckId }: { deckId?: string }) {
+  const deck = DECKS.find((d) => d.id === deckId);
   const [ready, setReady] = useState(false);
   const [running, setRunning] = useState(false);
   const [data, setData] = useState<Saved>({ v: 1, recs: {}, run: null });
@@ -81,15 +85,22 @@ export function CommuteReview() {
     if (inRun() && loaded.data.run) setRunning(true);
     else if (new URLSearchParams(window.location.search).get("go") === "1") {
       if (!loaded.data.run || loaded.data.run.phase === "done") {
-        const next = startDueOrAll(loaded.data, now);
-        setData(next);
-        setCanSave(writeSaved(next));
-      }
+        const ids = sessionIds(loaded.data.recs, now);
+        const next = deck ? startDueOrAll(loaded.data, now, idsOf(deck)) : ids.length ? startRun(loaded.data, ids) : null;
+        if (next) {
+          setData(next);
+          setCanSave(writeSaved(next));
+          openRun();
+        }
+      } else openRun();
+    }
+    setReady(true);
+
+    function openRun() {
       window.history.replaceState({ ...window.history.state, __saaRun: 1 }, "");
       setRunning(true);
     }
-    setReady(true);
-  }, []);
+  }, [deck]);
 
   useEffect(() => {
     const path = window.location.pathname;
@@ -149,31 +160,36 @@ export function CommuteReview() {
     if (!inRun()) window.history.pushState({ ...window.history.state, __saaRun: 1, __saaPushed: 1 }, "");
     setRunning(true);
   }
-  const start = (ids: string[]) => enterRun(startRun(data, ids));
+  const start = (ids: readonly string[]) => enterRun(startRun(data, ids));
+  const wipe = () => {
+    wipeSaved();
+    setData({ v: 1, recs: {}, run: null });
+  };
 
   return (
     <div className="review" data-view={view === "loading" ? undefined : view} aria-busy={!ready} ref={root}>
       {view === "loading" ? (
         <div className="rv-body">
-          <h1>출퇴근 복습 · {TOTAL}문제</h1>
+          <h1>출퇴근 복습{deck && ` · ${deck.name}`}</h1>
           <noscript>
             <p className="rv-fine">이 복습은 자바스크립트가 켜져 있어야 움직입니다.</p>
           </noscript>
         </div>
       ) : view === "intro" ? (
-        <Intro
-          data={data}
-          date={date}
-          canSave={canSave}
-          onStart={start}
-          onResume={() => enterRun()}
-          onWipe={() => {
-            wipeSaved();
-            setData({ v: 1, recs: {}, run: null });
-          }}
-        />
+        deck ? (
+          <Intro deck={deck} data={data} date={date} canSave={canSave} onStart={start} onResume={() => enterRun()} />
+        ) : (
+          <TodayIntro
+            data={data}
+            date={date}
+            canSave={canSave}
+            onStart={start}
+            onResume={() => enterRun()}
+            onWipe={wipe}
+          />
+        )
       ) : view === "done" ? (
-        <Result data={data} date={date} canSave={canSave} onStart={start} />
+        <Result deck={deck} data={data} date={date} canSave={canSave} onStart={start} />
       ) : (
         <Stage
           key={`${run!.i}:${run!.phase}`}
@@ -189,14 +205,14 @@ export function CommuteReview() {
       <dialog
         ref={dialog}
         className="rv-sheet"
-        aria-label={term ? `${TERMS[term][0]} 뜻` : "용어 뜻"}
+        aria-label={term ? `${term[0]} 뜻` : "용어 뜻"}
         onClose={() => setTerm(null)}
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       >
         {term && (
           <form method="dialog">
-            <h3>{TERMS[term][0]}</h3>
-            <p>{TERMS[term][1]}</p>
+            <h3>{term[0]}</h3>
+            <p>{term[1]}</p>
             <button className="rv-btn">알겠어요</button>
           </form>
         )}
@@ -207,10 +223,12 @@ export function CommuteReview() {
 
 /* ── 문제 글 ── */
 function CaseText({
+  q,
   text,
   highlight,
   onTerm,
 }: {
+  q: ReviewQuestion;
   text: string;
   highlight: boolean;
   onTerm: (t: Term) => void;
@@ -227,7 +245,7 @@ function CaseText({
               type="button"
               className="rv-term"
               aria-label={`${part.label} 뜻 보기`}
-              onClick={() => onTerm(part.term)}
+              onClick={() => onTerm(deckOf[q.id].terms[part.term])}
             >
               {part.label}
             </button>
@@ -245,38 +263,30 @@ function CaseText({
   );
 }
 
-/* ── 첫 화면 ── */
-function Intro({
-  data,
-  date,
-  canSave,
-  onStart,
-  onResume,
-  onWipe,
-}: {
+/* ── 첫 화면 (섹션 하나) ── */
+interface IntroProps {
   data: Saved;
   date: string;
   canSave: boolean;
-  onStart: (ids: string[]) => void;
+  onStart: (ids: readonly string[]) => void;
   onResume: () => void;
-  onWipe: () => void;
-}) {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (!armed) return;
-    const timer = setTimeout(() => setArmed(false), 4000);
-    return () => clearTimeout(timer);
-  }, [armed]);
+}
 
-  const run = data.run;
-  const resume = run && run.phase !== "done" ? run : null;
-  const due = dueIds(data.recs, date);
-  const any = Object.keys(data.recs).length > 0;
+const openRunOf = (data: Saved) => (data.run && data.run.phase !== "done" ? data.run : null);
+
+function Intro({ deck, data, date, canSave, onStart, onResume }: IntroProps & { deck: ReviewDeck }) {
+  const ids = idsOf(deck);
+  const total = ids.length;
+  const unfinished = openRunOf(data);
+  // 저장된 풀이는 하나뿐이다 — 다른 섹션 문제가 든 풀이는 여기서 잇지 않고, 덮인다고만 알린다
+  const resume = unfinished?.ids.every((id) => deckOf[id] === deck) ? unfinished : null;
+  const due = dueIds(data.recs, date, ids);
+  const any = ids.some((id) => data.recs[id]);
   const [title, sub] = resume
     ? ["풀던 문제가 있어요", `${resume.ids.length}문제 중 ${resume.i + 1}번째에서 멈췄어요.`]
-    : due.length === TOTAL && !any
+    : !any
       ? [
-          `출퇴근길에 ${TOTAL}문제`,
+          `${deck.name} ${total}문제`,
           "답을 고르고, 그림을 눌러 이유를 확인하고, 조건을 바꿔 한 번 더 판단해요. 풀다가 내려도 그 자리부터 이어서 풀 수 있어요.",
         ]
       : due.length
@@ -293,7 +303,7 @@ function Intro({
           <p className="rv-sub">{sub}</p>
         </div>
         <ol className="rv-stops">
-          {QUESTIONS.map((q) => {
+          {deck.questions.map((q) => {
             const rec = data.recs[q.id];
             return (
               <li key={q.id}>
@@ -316,8 +326,103 @@ function Intro({
             {NO_SAVE}
           </p>
         )}
-        <p className="rv-fine">CloudFormation을 티켓 서비스에 빗대어 직접 만든 연습문제예요. 실제 시험 문제가 아니에요.</p>
-        {(any || resume) && (
+        {unfinished && !resume && (
+          <p className="rv-warn">
+            다른 복습에서 {unfinished.ids.length}문제 중 {unfinished.i + 1}번째를 풀던 중이에요. 여기서 새로 시작하면 그
+            자리는 사라져요. 이미 끝낸 문제의 복습 날짜는 그대로 남아요.
+          </p>
+        )}
+        <p className="rv-fine">{deck.about}</p>
+      </div>
+      <div className="rv-dock">
+        {resume ? (
+          <>
+            <button type="button" className="rv-btn" data-act="resume" onClick={onResume}>
+              이어서 풀기
+            </button>
+            <button type="button" className="rv-btn" data-v="line" data-act="all" onClick={() => onStart(ids)}>
+              {total}문제 처음부터
+            </button>
+          </>
+        ) : due.length ? (
+          <>
+            <button type="button" className="rv-btn" data-act="due" onClick={() => onStart(due)}>
+              {due.length}문제 시작하기
+            </button>
+            {due.length < total && (
+              <button type="button" className="rv-btn" data-v="line" data-act="all" onClick={() => onStart(ids)}>
+                {total}문제 모두 풀기
+              </button>
+            )}
+          </>
+        ) : (
+          <button type="button" className="rv-btn" data-act="all" onClick={() => onStart(ids)}>
+            {total}문제 미리 풀기
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+/* ── 첫 화면 (오늘의 복습: 시작한 섹션을 섞는다) ── */
+function TodayIntro({ data, date, canSave, onStart, onResume, onWipe }: IntroProps & { onWipe: () => void }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const timer = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(timer);
+  }, [armed]);
+
+  const state = cardState(data, date);
+  const next = sessionIds(data.recs, date);
+  const [title, sub] =
+    state.kind === "resume"
+      ? ["풀던 문제가 있어요", `${state.total}문제 중 ${state.at}번째에서 멈췄어요.`]
+      : state.kind === "fresh"
+        ? ["어느 섹션부터 풀까요?", "공부한 섹션을 골라 한 번 풀면, 그다음부터는 복습 날이 된 문제를 섞어서 내요."]
+        : state.kind === "due"
+          ? [
+              `오늘은 ${state.count}문제예요`,
+              state.count > next.length
+                ? `복습 날이 오래된 것부터 ${next.length}문제씩 풀어요.`
+                : dueNote(state.count, state.fresh),
+            ]
+          : ["오늘 볼 문제는 없어요", "미리 풀어도 괜찮아요. 맞히면 복습 날짜는 그대로 두고, 틀리거나 찍으면 내일로 당겨요."];
+
+  return (
+    <>
+      <div className="rv-body">
+        <div>
+          <h1 tabIndex={-1} data-head>
+            {title}
+          </h1>
+          <p className="rv-sub">{sub}</p>
+        </div>
+        <ul className="rv-decks">
+          {DECKS.map((d) => {
+            const ids = idsOf(d);
+            const begun = ids.some((id) => data.recs[id]);
+            const due = dueIds(data.recs, date, ids).length;
+            return (
+              <li key={d.id}>
+                <Link href={`/labs/${d.id}`} prefetch={false}>
+                  <strong>{d.name}</strong>
+                  <small>
+                    {!begun ? `아직 시작하지 않음 · ${ids.length}문제` : due ? `오늘 ${due}문제` : "오늘 볼 문제 없음"}
+                  </small>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        {!canSave && (
+          <p className="rv-warn" id="nosave">
+            {NO_SAVE}
+          </p>
+        )}
+        <p className="rv-fine">직접 만든 연습문제예요. 실제 시험 문제가 아니에요.</p>
+        {state.kind !== "fresh" && (
           <button
             type="button"
             className="rv-link"
@@ -328,37 +433,23 @@ function Intro({
               onWipe();
             }}
           >
-            {armed ? "한 번 더 누르면 모두 지워요" : "이 복습의 기록 지우기"}
+            {armed ? "한 번 더 누르면 모든 섹션의 기록을 지워요" : "모든 섹션의 복습 기록 지우기"}
           </button>
         )}
       </div>
-      <div className="rv-dock">
-        {resume ? (
-          <>
+      {state.kind !== "fresh" && (
+        <div className="rv-dock">
+          {state.kind === "resume" ? (
             <button type="button" className="rv-btn" data-act="resume" onClick={onResume}>
               이어서 풀기
             </button>
-            <button type="button" className="rv-btn" data-v="line" data-act="all" onClick={() => onStart(ALL_IDS)}>
-              {TOTAL}문제 처음부터
+          ) : (
+            <button type="button" className="rv-btn" data-act="due" onClick={() => onStart(next)}>
+              {next.length}문제 {state.kind === "due" ? "시작하기" : "미리 풀기"}
             </button>
-          </>
-        ) : due.length ? (
-          <>
-            <button type="button" className="rv-btn" data-act="due" onClick={() => onStart(due)}>
-              {due.length}문제 시작하기
-            </button>
-            {due.length < TOTAL && (
-              <button type="button" className="rv-btn" data-v="line" data-act="all" onClick={() => onStart(ALL_IDS)}>
-                {TOTAL}문제 모두 풀기
-              </button>
-            )}
-          </>
-        ) : (
-          <button type="button" className="rv-btn" data-act="all" onClick={() => onStart(ALL_IDS)}>
-            {TOTAL}문제 미리 풀기
-          </button>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -478,11 +569,11 @@ function Ask({
           <summary>
             처음 조건: ‘{q.base.key}’ → {q.choices[q.base.answer][0]}
           </summary>
-          <CaseText text={q.base.text} highlight onTerm={onTerm} />
+          <CaseText q={q} text={q.base.text} highlight onTerm={onTerm} />
         </details>
       )}
       <section className="rv-case">
-        <CaseText text={c.text} highlight={cond === "flip"} onTerm={onTerm} />
+        <CaseText q={q} text={c.text} highlight={cond === "flip"} onTerm={onTerm} />
         <h2 className="rv-ask">{c.ask}</h2>
       </section>
       <fieldset className="rv-choices">
@@ -506,7 +597,7 @@ function Ask({
         })}
       </fieldset>
       <figure className="rv-panel" aria-label="지금 상황">
-        <Figure fig={q.fig} cond={cond} live={false} picked={null} />
+        <Figure q={q} cond={cond} live={false} picked={null} />
       </figure>
     </>
   );
@@ -568,7 +659,7 @@ function Why({
       <details className="rv-fold">
         <summary>문제 다시 보기</summary>
         <div className="rv-case">
-          <CaseText text={c.text} highlight onTerm={onTerm} />
+          <CaseText q={q} text={c.text} highlight onTerm={onTerm} />
           <p className="rv-ask">{c.ask}</p>
         </div>
       </details>
@@ -588,7 +679,7 @@ function Why({
       )}
       <section className="rv-panel">
         <h3>그림으로 확인하기</h3>
-        <Figure fig={q.fig} cond={cond} live picked={a.pick} />
+        <Figure q={q} cond={cond} live picked={a.pick} />
       </section>
       <details className="rv-fold">
         <summary>나머지 답은 왜 아닐까요?</summary>
@@ -604,7 +695,7 @@ function Why({
       </details>
       <div className="rv-fine">
         {c.more && <p>{c.more}</p>}
-        <a className="rv-doc" href={DOC + c.doc} target="_blank" rel="noopener noreferrer">
+        <a className="rv-doc" href={deckOf[q.id].docBase + c.doc} target="_blank" rel="noopener noreferrer">
           AWS 공식 문서 보기 (인터넷 필요)
         </a>
       </div>
@@ -614,17 +705,20 @@ function Why({
 
 /* ── 결과 ── */
 function Result({
+  deck,
   data,
   date,
   canSave,
   onStart,
 }: {
+  deck?: ReviewDeck;
   data: Saved;
   date: string;
   canSave: boolean;
-  onStart: (ids: string[]) => void;
+  onStart: (ids: readonly string[]) => void;
 }) {
   const run = data.run!;
+  const again = deck ? idsOf(deck) : run.ids;
   const weak = weakIds(run);
   const total = run.ids.length;
   const solid = total - weak.length;
@@ -657,13 +751,13 @@ function Result({
                 </span>
                 <strong>{q.stop}</strong>
                 <span className="rv-when">{rec.stage === 4 ? "정기 복습 끝" : when(rec.due, date)}</span>
-                <small>{notes.join(" · ")}</small>
+                <small>{[...(deck ? [] : [deckOf[id].name]), ...notes].join(" · ")}</small>
               </li>
             );
           })}
         </ol>
-        <button type="button" className="rv-btn" data-v="line" data-act="all" onClick={() => onStart(ALL_IDS)}>
-          {TOTAL}문제 모두 다시 풀기
+        <button type="button" className="rv-btn" data-v="line" data-act="all" onClick={() => onStart(again)}>
+          {again.length}문제 모두 다시 풀기
         </button>
         {weak.length > 0 && (
           <Link className="rv-link" href={HOME} prefetch={false}>

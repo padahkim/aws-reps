@@ -5,10 +5,10 @@
  * Node 테스트가 직접 로드하므로 `@/` 별칭 대신 상대 경로 + `.ts` 확장자를 쓴다.
  * 저장 모양(`v:1`)과 규칙은 옛 iframe 판과 같아야 한다 — 같은 origin 의 기존 기록을 그대로 읽는다.
  */
-import { DOC, QUESTIONS, TERMS, type ReviewCase, type ReviewQuestion } from "../../content/reviews/saa-13-commute.ts";
+import { DECKS, type ReviewCase, type ReviewDeck, type ReviewQuestion } from "../../content/reviews/index.ts";
 
-export { DOC, QUESTIONS, TERMS };
-export type { ReviewCase, ReviewQuestion };
+export { DECKS };
+export type { ReviewCase, ReviewDeck, ReviewQuestion };
 
 export type Choice = string;
 export type Cond = "base" | "flip";
@@ -35,8 +35,14 @@ export interface Saved {
   run: Run | null;
 }
 
+const QUESTIONS = DECKS.flatMap((d) => d.questions);
 export const ALL_IDS: string[] = QUESTIONS.map((q) => q.id);
 export const byId: Record<string, ReviewQuestion> = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
+/** 문제 id → 그 문제가 든 묶음. */
+export const deckOf: Record<string, ReviewDeck> = Object.fromEntries(
+  DECKS.flatMap((d) => d.questions.map((q) => [q.id, d])),
+);
+export const idsOf = (deck: ReviewDeck): string[] => deck.questions.map((q) => q.id);
 export const emptySaved = (): Saved => ({ v: 1, recs: {}, run: null });
 
 /* ── 날짜 ── */
@@ -93,10 +99,27 @@ export function isDue(recs: Record<string, Rec>, id: string, today: string): boo
   const r = recs[id];
   return !r || (r.stage !== 4 && r.due <= today);
 }
-export const dueIds = (recs: Record<string, Rec>, today: string) => ALL_IDS.filter((id) => isDue(recs, id, today));
+/** `ids` 가운데 오늘 볼 문제. 아직 풀지 않은 문제도 들어간다. */
+export const dueIds = (recs: Record<string, Rec>, today: string, ids: readonly string[]) =>
+  ids.filter((id) => isDue(recs, id, today));
+
+/** 한 문제라도 푼 묶음의 문제들 — 아직 공부하지 않은 섹션은 오늘의 복습에 섞지 않는다. */
+export const startedIds = (recs: Record<string, Rec>) =>
+  DECKS.filter((d) => d.questions.some((q) => recs[q.id])).flatMap(idsOf);
+
+/** 여러 섹션을 섞는 복습에서 한 번에 내는 문제 수 — 이동 중에 끝낼 수 있는 길이. */
+export const SESSION_MAX = 8;
+/** 시작한 섹션에서 오늘 볼 문제. 복습 날이 오래 지난 것부터, 새 문제는 맨 뒤. */
+export const todayIds = (recs: Record<string, Rec>, today: string) => byDue(recs, dueIds(recs, today, startedIds(recs)));
+/** 안정 정렬이라 날짜가 같으면 섹션 순서가 유지된다. 날짜가 없는 문제(새 문제·정기 복습 끝)는 뒤로 간다. */
+const byDue = (recs: Record<string, Rec>, ids: readonly string[]) =>
+  [...ids].sort((a, b) => {
+    const [x, y] = [recs[a]?.due ?? "9999", recs[b]?.due ?? "9999"];
+    return x < y ? -1 : x > y ? 1 : 0;
+  });
 
 /** 한 번도 풀지 않은 문제 수 — 문제가 늘면 이미 푼 사람에게도 새 문제가 생긴다. */
-export const freshCount = (recs: Record<string, Rec>, ids: string[]) => ids.filter((id) => !recs[id]).length;
+export const freshCount = (recs: Record<string, Rec>, ids: readonly string[]) => ids.filter((id) => !recs[id]).length;
 export const dueNote = (count: number, fresh: number) =>
   fresh === 0
     ? "복습 날이 된 문제만 모았어요."
@@ -183,20 +206,26 @@ function shuffle<T>(a: T[], rand: () => number): T[] {
   return out;
 }
 
-export function startRun(data: Saved, ids: string[], rand: () => number = Math.random): Saved {
+export function startRun(data: Saved, ids: readonly string[], rand: () => number = Math.random): Saved {
   const order = Object.fromEntries(
     ids.map((id) => {
       const keys = Object.keys(byId[id].choices);
       return [id, { base: shuffle(keys, rand), flip: shuffle(keys, rand) }];
     }),
   );
-  return { ...data, run: { ids, i: 0, phase: "ask", ans: {}, moved: {}, order } };
+  return { ...data, run: { ids: [...ids], i: 0, phase: "ask", ans: {}, moved: {}, order } };
 }
 
-/** "복습 날이 된 문제로 시작, 없으면 전체" — 홈 카드 진입의 새 풀이. */
-export function startDueOrAll(data: Saved, today: string, rand?: () => number): Saved {
-  const due = dueIds(data.recs, today);
-  return startRun(data, due.length ? due : ALL_IDS, rand);
+/** 섹션 하나: 복습 날이 된 문제로 시작, 없으면 그 섹션 전체. */
+export function startDueOrAll(data: Saved, today: string, ids: readonly string[], rand?: () => number): Saved {
+  const due = dueIds(data.recs, today, ids);
+  return startRun(data, due.length ? due : ids, rand);
+}
+
+/** 섞어 풀기 한 번에 낼 문제: 오늘 볼 것, 없으면 시작한 섹션에서 복습 날이 가까운 것. 시작한 섹션이 없으면 빈 배열. */
+export function sessionIds(recs: Record<string, Rec>, today: string): string[] {
+  const due = todayIds(recs, today);
+  return (due.length ? due : byDue(recs, startedIds(recs))).slice(0, SESSION_MAX);
 }
 
 export const weakIds = (run: Run) => run.ids.filter((id) => worst(byId[id], run.ans[id]) !== "solid");
@@ -248,7 +277,7 @@ export function cardState(data: Saved, today: string): CardState {
   const { run, recs } = data;
   if (run && run.phase !== "done") return { kind: "resume", total: run.ids.length, at: run.i + 1 };
   if (Object.keys(recs).length === 0) return { kind: "fresh" };
-  const due = dueIds(recs, today);
+  const due = todayIds(recs, today);
   if (due.length) return { kind: "due", count: due.length, fresh: freshCount(recs, due) };
   const next = Object.values(recs)
     .flatMap((r) => (r.due ? [r.due] : []))
