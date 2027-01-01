@@ -49,9 +49,10 @@
     var natPrv = has("natA") && s.natA === "prv" ? node("natA") : "";
     var natNone = has("natA") && !nat ? '<div class="n ghost" data-n="natA"><b>NAT 게이트웨이</b><small>아직 없음</small></div>' : "";
     var pubName = S.blind ? "웹 서버 쪽 서브넷" : s.rtPub === "igw" ? "퍼블릭 서브넷" : "서브넷 · 인터넷 길 없음";
+    var prvName = S.blind ? "앱 서버 쪽 서브넷" : s.rtA === "igw" ? "퍼블릭 서브넷" : "프라이빗 서브넷";
     function az(name, down, inner) { return '<div class="az' + (down ? " down" : "") + '"><h3>' + name + (down ? " · 멈춤" : "") + "</h3>" + inner + "</div>"; }
     var a = subnet("pub", pubName, row("nacl", "rtPub") + row("sgWeb", "web") + (natPub || natNone ? '<div class="row">' + natPub + natNone + "</div>" : "")) +
-      (has("prvA") ? subnet("prv", "프라이빗 서브넷", (natPrv ? '<div class="row">' + natPrv + "</div>" : "") + row("rtA") + row("sgApp", "appA")) : "");
+      (has("prvA") ? subnet("prv", prvName, (natPrv ? '<div class="row">' + natPrv + "</div>" : "") + row("rtA") + row("sgApp", "appA")) : "");
     var b = two ? subnet("pub", "퍼블릭 서브넷", '<div class="row">' + node("natB") + "</div>") + subnet("prv", "프라이빗 서브넷", row("rtB") + row("appB")) : "";
     $("map").innerHTML = '<div class="out"><h3>VPC 밖</h3><div class="row">' + ["me", "bad", "upd", "s3"].map(node).join("") + "</div></div>" +
       '<div class="gates">' + node("igw") + node("gwe") + "</div>" +

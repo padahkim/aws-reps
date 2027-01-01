@@ -325,3 +325,6 @@
 | VPC | Site-to-Site VPN / Direct Connect 암호화 | VPN은 IPsec, 연결당 터널 2개. DX는 기본 암호화 없음(VPN 또는 MACsec 조합) | https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html · https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html | 2027-01-01 |
 | VPC | Session Manager | 인바운드 포트·배스천·SSH 키 불필요, IAM으로 접근 제어, 아웃바운드 443 또는 인터페이스 엔드포인트 필요 | https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html · https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html | 2027-01-01 |
 | VPC | VPC Flow Logs | 출발·도착 IP와 포트, ACCEPT/REJECT 기록. CloudWatch Logs·S3·Firehose로 전송, 네트워크 성능 영향 없음 | https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html · https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-records-examples.html | 2027-01-01 |
+| VPC | 서브넷 경계의 검사 순서 | 들어올 때 IGW → NACL → SG → 인스턴스(서브넷 라우팅 테이블 없음), 답장은 SG → NACL → 라우팅 테이블 → IGW | https://docs.aws.amazon.com/vpc/latest/reachability/getting-started-cli.html | 2027-01-01 |
+| VPC | ⚠️ IPv6 주소 | 공개·프라이빗 IPv6 둘 다 있음. 프라이빗 IPv6는 IGW·외부 전용 IGW로도 인터넷에 못 나감 | https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html | 2027-01-01 |
+| VPC | 막은 설정 찾기 | Flow Logs는 ACCEPT/REJECT만, 막은 구성 요소는 Reachability Analyzer가 짚어 줌 | https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html | 2027-01-01 |

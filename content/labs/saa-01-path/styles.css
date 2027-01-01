@@ -115,4 +115,5 @@ tr.new td{background:var(--back-soft);font-weight:700}
   .azs{gap:7px}.two .n{min-width:0;padding:6px 7px}.two .n b{font-size:13px}
   .out{padding:0 0 22px}.gates{gap:10px}.gates .n{padding:6px 10px}
 }
+@media (max-width:374px){nav button{padding:0 5px;min-width:42px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
