@@ -47,7 +47,7 @@
 | 쓰기 용량 단위 1 | 1KB까지 초당 1회 | 위와 같음 |
 | 온디맨드가 더 싼 기준 | 프로비저닝 용량의 평균 사용률이 35% 미만 | https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/CostOptimization_TableCapacityMode.html |
 | PITR | 1~35일, 초 단위 | https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html |
-| TTL 삭제 시점 | 만료 후 보통 며칠 이내, 쓰기 용량 미사용 | https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html |
+| TTL 삭제 시점 | 만료 후 보통 며칠 이내, 만료가 일어난 리전에서는 쓰기 용량 미사용. MREC 글로벌 테이블은 삭제가 복제되는 다른 리전마다 복제 쓰기 용량을 쓰고 요금이 붙음 | https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html |
 | 글로벌 테이블 SLA | 99.999% | https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html |
 
 그 밖의 근거: [용량 모드](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html) · [용량 모드 비용 비교](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/CostOptimization_TableCapacityMode.html) · [예약 용량](https://aws.amazon.com/dynamodb/features/) · [DAX](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html) · [테이블 클래스](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html) · [DocumentDB와 Neptune](https://aws.amazon.com/compare/documentdb-and-neptune/) · [Keyspaces](https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html)
@@ -75,3 +75,6 @@
 - 비용이 뒤집히는 사용률 미확인 → 평균 사용률 35% 미만이면 온디맨드가 더 싸다. https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/CostOptimization_TableCapacityMode.html
 
 확인하지 못한 것: ⑦에 적은 것 외에는 없음.
+
+### 보충 (2027-01-02)
+- TTL "쓰기 용량 미사용" → 만료가 일어난 리전으로 한정하고 글로벌 테이블의 복제 삭제 요금을 추가. https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html
