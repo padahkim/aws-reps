@@ -75,7 +75,7 @@
     const done = isDone('2a'), a = C.s0, b = C.e2a, s = done ? b : a;
     return { ctx: done ? '' : '공연 전으로 돌아왔어요 · 10:00',
       title: done ? '서버와 DB가 만들어졌어요' : '파일 하나로 서버와 DB 만들기',
-      text: done ? coach('파일에 적은 이름 그대로 두 리소스가 생겼어요. 기록의 한 줄마다 같은 이름의 카드가 하나씩 나타났어요.', 'tpl')
+      text: done ? coach('파일에 적은 이름 그대로 두 리소스가 생겼어요. 기록의 한 줄마다 같은 이름의 카드가 하나씩 나타났어요.', 'tpl') + coach('판매 서버는 <b>EC2</b>(AWS의 가상 서버), 구매 내역 DB는 <b>RDS</b>(AWS가 대신 관리해 주는 DB 서비스)로 만들었어요.', 'sunk')
         : coach('왼쪽 종이가 <b>템플릿</b>이에요. 판매 서버 한 대와 구매 내역 DB 하나를 만들어 달라고 적혀 있어요. 이 파일로 <b>스택</b>을 만들어 보세요.', 'tpl'),
       s: s, o: { desk: false }, logState: s, nowFrom: 0, clock: clk('공연 날', s), state: done ? ['s', '스택 1개 · 리소스 2개'] : ['t', '템플릿만 있음'],
       chip: done ? '결과 확인' : '직접 해 보기', hint: done ? '기록 한 줄이 늘 때마다 같은 이름의 카드가 바뀌었어요.' : '왼쪽 버튼을 누르면 파일 하나로 서버와 DB가 만들어져요.',
@@ -225,7 +225,7 @@
   // 요약집 -------------------------------------------------------
   const SUM = [
     { sit: '템플릿 / 스택 / 실제 리소스', body: '만들 것을 적은 파일 / 한 묶음으로 관리하는 단위 / 돌아가며 요금이 나오는 서버와 DB', rev: '2b', lab: '장면 2' },
-    { sit: '스택을 지우면 안의 리소스는?', body: '정책이 없으면 함께 삭제. 단, 클러스터 밖 RDS DB는 스냅샷을 만든 뒤 삭제', rev: '3', lab: '장면 3' },
+    { sit: '스택을 지우면 안의 리소스는?', body: '정책이 없으면 함께 삭제. 단, 클러스터(DB 여러 대를 묶은 것)에 속하지 않은 RDS DB는 스냅샷을 만든 뒤 삭제', rev: '3', lab: '장면 3' },
     { sit: '스택은 지우고 DB는 <b>계속 써야</b> 한다', q: '스택은 지우고 DB는 계속 써야 한다면?', term: 'DeletionPolicy: Retain', body: '그 리소스에 <code>DeletionPolicy: Retain</code>. 스택 밖에 남고 요금도 계속 나와요.', rev: '6', lab: '장면 6', key: 'rRetain' },
     { sit: 'DB는 필요 없고 <b>되살릴 사본</b>만 있으면 된다', q: '필요 없지만 되살릴 사본은 있어야 한다면?', term: 'DeletionPolicy: Snapshot', body: '<code>DeletionPolicy: Snapshot</code> (지원하는 리소스만)', rev: '7', lab: '장면 7', key: 'rSnap' },
     { sit: '스택 <b>전체</b>를 실수로 못 지우게 하고 싶다', body: '종료 방지(Termination protection)', rev: '4', lab: '장면 4' },
@@ -321,7 +321,7 @@
     const s = C.d3;
     const col = (cls, t, lines) => '<div class="cc ' + cls + '"><h4>' + t + '</h4>' + lines.map(l => '<p>' + l + '</p>').join('') + '</div>';
     const sheet = '<div class="cmp two">' +
-      col('l1', 'DeletionPolicy', ['<b>언제</b>: 스택이나 리소스 정의를 <b>지울 때</b>', '<b>안 적으면</b>: 대부분 함께 삭제(클러스터 밖 RDS DB는 스냅샷 뒤 삭제)', '<b>이 수업</b>: 6장 — 스택을 지웠는데 DB가 남았어요']) +
+      col('l1', 'DeletionPolicy', ['<b>언제</b>: 스택이나 리소스 정의를 <b>지울 때</b>', '<b>안 적으면</b>: 대부분 함께 삭제(클러스터로 묶지 않은 RDS DB는 스냅샷 뒤 삭제)', '<b>이 수업</b>: 6장 — 스택을 지웠는데 DB가 남았어요']) +
       '<div class="vs">VS</div>' +
       col('l2', 'UpdateReplacePolicy', ['<b>언제</b>: 업데이트로 리소스가 <b>새것으로 교체될 때</b>', '<b>안 적으면</b>: 옛 리소스는 삭제돼요. 교체에는 <code>DeletionPolicy</code>가 적용되지 않아요', '<b>이 수업</b>: 심화 — 암호화를 켜자 DB가 교체됐어요']) + '</div>';
     return { title: '지울 때와 교체될 때는 정책이 달라요',
@@ -503,7 +503,7 @@
   function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; if (modalFrom && document.contains(modalFrom) && !modalFrom.disabled) modalFrom.focus(); else { const c = $('.cta'); if (c && !c.disabled) c.focus(); } modalFrom = null; }
   function openFinish() {
     const n = Flow.unlocked(P).length, sk = Flow.skipped(P);
-    showModal('<div class="mbox" role="document"><h3>수업 완료</h3><p>스택을 지웠는데 구매 내역이 함께 사라진 이유를 <b>템플릿 · 스택 · 실제 리소스</b>로 나눠 보고, <code>DeletionPolicy</code>로 고쳐 봤어요. 개념 노트 ' + n + '개가 쌓였어요.</p><ul><li>스택을 지워도 계속 써야 하는 DB라면 <b>Retain</b>, 되살릴 사본이면 충분하면 <b>Snapshot</b></li><li>파일을 고쳐도 <b>스택 업데이트</b>로 반영해야 적용돼요</li><li>종료 방지는 스택 <b>전체</b>의 삭제를 막아요</li></ul>' +
+    showModal('<div class="mbox" role="document"><h3>수업 완료</h3><p>스택을 지웠는데 구매 내역이 함께 사라진 이유를 <b>템플릿 · 스택 · 실제 리소스</b>로 나눠 보고, <code>DeletionPolicy</code>로 고쳐 봤어요. 개념 노트 ' + n + '개가 쌓였어요.</p><ul><li>스택을 지워도 계속 써야 하는 DB라면 <b>Retain</b>, 되살릴 사본만 필요하면 <b>Snapshot</b></li><li>파일을 고쳐도 <b>스택 업데이트</b>로 반영해야 적용돼요</li><li>종료 방지는 스택 <b>전체</b>의 삭제를 막아요</li></ul>' +
       (sk.length ? '<p>건너뛴 단계가 ' + sk.length + '개 있어요. 직접 해 보면 결과가 더 잘 남아요.</p>' : '') +
       '<div class="mbtns">' + (sk.length ? '<button type="button" data-m="skipped">안 해 본 단계부터 하기</button>' : '') + '<button type="button" data-m="restart">처음부터 다시</button><button type="button" data-m="deep">선택 심화 · DB가 교체되는 경우</button><button type="button" data-m="summary">요약집 다시 보기</button><button type="button" class="p" data-m="close">닫기</button></div></div>');
   }

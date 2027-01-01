@@ -225,11 +225,11 @@
 
   var CONCEPTS = [
     { id: 'cfn', term: 'CloudFormation', unlock: '1', body: 'AWS에 만들 것을 파일에 적어 두면 그대로 만들고, 고치고, 지워 주는 서비스. 사용료는 만들어진 리소스에 대해 나와요.' },
-    { id: 'model', term: '이 모형의 단순화', unlock: '1', body: '시각·ID는 가상 값이고 템플릿은 두 리소스만 줄여 적었어요. DB가 쓰는 네트워크는 스택 밖에 이미 있다고 봐요. 이벤트는 핵심 줄만 시간순으로 보여 줘요. DB는 Aurora 클러스터에 속하지 않은 RDS DB 하나예요. DB 자체의 삭제 방지 설정과 자동 백업은 다루지 않아요.' },
+    { id: 'model', term: '이 모형의 단순화', unlock: '1', body: '시각·ID는 가상 값이고 템플릿은 두 리소스만 줄여 적었어요. DB가 쓰는 네트워크는 스택 밖에 이미 있다고 봐요. 이벤트는 핵심 줄만 시간순으로 보여 줘요. DB는 RDS DB 하나예요. DB 여러 대를 묶은 클러스터(예: Aurora라는 AWS DB)는 다루지 않아요. DB 자체의 삭제 방지 설정과 자동 백업은 다루지 않아요.' },
     { id: 'template', term: '템플릿', unlock: 'term:1', body: '만들 리소스를 적은 설계도 파일(YAML 또는 JSON). 파일만으로는 아무것도 실행되지 않아요.' },
     { id: 'stack', term: '스택', unlock: 'term:2', body: '템플릿으로 만든 리소스를 한 묶음으로 만들고 고치고 지우는 단위. 템플릿 속 이름과 실제 ID를 짝지어 관리해요.' },
     { id: 'resource', term: '실제 리소스', unlock: 'term:3', body: '지금 돌아가는 서버와 DB. 데이터와 요금은 여기에 있어요.' },
-    { id: 'default', term: '정책을 안 적으면', unlock: '3', body: '스택을 지우면 대부분의 리소스는 함께 삭제돼요. Aurora 클러스터에 속하지 않은 RDS DB는 스냅샷을 만든 뒤 삭제하는 것이 기본이에요.' },
+    { id: 'default', term: '정책을 안 적으면', unlock: '3', body: '스택을 지우면 대부분의 리소스는 함께 삭제돼요. 단, 클러스터(DB 여러 대를 묶은 것)에 속하지 않은 RDS DB는 스냅샷을 만든 뒤 삭제하는 것이 기본이에요.' },
     { id: 'snapshot', term: 'DB 스냅샷', unlock: '3', body: '한 시점의 DB 사본. 바로 조회할 수 없고, 복원하면 새 DB가 만들어져요. 지울 때까지 보관 요금이 나와요.' },
     { id: 'protect', term: '종료 방지', unlock: '4', body: '스택 삭제 요청 자체를 거부하게 하는 설정. 스택 전체를 지키며, 리소스 하나만 골라 남기는 기능은 아니에요. 기본은 꺼져 있어요.' },
     { id: 'retain', term: 'DeletionPolicy: Retain', unlock: '4', body: '스택을 지워도 그 리소스는 지우지 않게 하는 정책. 템플릿에서 리소스마다 적어요.' },

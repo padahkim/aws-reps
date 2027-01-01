@@ -309,7 +309,7 @@ const NOTES = [
   { t: 'CreationPolicy', on: 'sig', b: '성공 신호가 정한 개수만큼 올 때까지 완료로 보지 않아요. 기본은 신호 1개, 5분이고 최대 12시간까지 기다려요. 서버를 새로 만들 때만 작동해요.' },
   { t: 'cfn-signal', on: 'sig', b: '서버 안에서 CloudFormation으로 신호를 보내는 도구예요. <code>-e $?</code>를 붙이면 바로 앞 명령의 성공·실패를 그대로 보내요.' },
   { t: 'WaitCondition', on: 'bug', b: '스택 밖에서 하는 작업을 기다릴 때 쓰는 별도 리소스예요. EC2와 Auto Scaling 그룹에는 CreationPolicy를 쓰라고 권장해요.' },
-  { t: '이 모형의 단순화', on: null, b: '걸리는 시간은 모두 가상 값이에요. 앱은 DB가 없으면 다시 시도하지 않고 바로 실패한다고 봤어요. 네트워크와 보안 설정은 그리지 않았어요.' }];
+  { t: '이 모형의 단순화', on: null, b: '걸리는 시간은 모두 가상 값이에요. 앱은 DB가 없으면 다시 시도하지 않고 바로 실패한다고 봤어요. 네트워크와 보안 설정은 그리지 않았어요.<br>템플릿도 줄여 적었어요. 실제 <code>cfn-signal</code>에는 스택 이름(<code>--stack</code>)과 리소스 이름(<code>--resource</code>)을 꼭 적고, 기본값인 us-east-1이 아닌 리전에서는 <code>--region</code>도 적어요. 제한 시간은 <code>CreationPolicy</code> 아래 <code>ResourceSignal</code>에 <code>Timeout: PT5M</code>(5분)처럼 적어요.' }];
 
 /* ── 3. 그림(960×500) ────────────────────────────────────── */
 const X = t => 414 + t * 26;
