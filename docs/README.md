@@ -12,6 +12,10 @@ aws-reps의 프로젝트 문서 모음. 코드가 아닌 **설명·근거·계�
 | [`EXAM_TASK_MAP.md`](EXAM_TASK_MAP.md) | **시험 과제 맵 (DVA-C03)** — 공식 가이드 Task·Skill ↔ 커리큘럼 챕터 매핑, 역인덱스, 갭 목록. C02판은 `_frozen/` | 시험 가이드 개정 시 |
 | [`VERIFIED_FACTS.md`](VERIFIED_FACTS.md) | AWS 사실 검증 캐시 (구성기 부산물 — 콘텐츠 작성 참고용, 코드 미참조. _frozen 이동 후보) | — |
 
+## SAA 학습 설계 참고 자료
+
+[CloudFormation 실습을 설계한 과정](references/saa-learning/README.md)에서 외부 저장소 4개를 조사한 기록, 수업 기획 양식, 초기 실험과 피드백을 볼 수 있다.
+
 ## `prompts/` — 문서 재생성 엔진
 
 위 안내서·진단은 이 프롬프트를 **재실행해 다시 그린다** (손으로 갱신하지 않는다).
