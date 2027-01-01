@@ -328,3 +328,4 @@
 | VPC | 서브넷 경계의 검사 순서 | 들어올 때 IGW → NACL → SG → 인스턴스(서브넷 라우팅 테이블 없음), 답장은 SG → NACL → 라우팅 테이블 → IGW | https://docs.aws.amazon.com/vpc/latest/reachability/getting-started-cli.html | 2027-01-01 |
 | VPC | ⚠️ IPv6 주소 | 공개·프라이빗 IPv6 둘 다 있음. 프라이빗 IPv6는 IGW·외부 전용 IGW로도 인터넷에 못 나감 | https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html | 2027-01-01 |
 | VPC | 막은 설정 찾기 | Flow Logs는 ACCEPT/REJECT만, 막은 구성 요소는 Reachability Analyzer가 짚어 줌 | https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html | 2027-01-01 |
+| VPC | 인터넷 게이트웨이 | 자체 요금 없음(EC2 데이터 전송 요금은 별도). 수평 확장·이중화되어 가용성 위험을 만들지 않음 | https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html | 2027-01-01 |

@@ -71,6 +71,7 @@
     w.go(nat, "NAT 게이트웨이가 자기 주소로 바꿔서 내보내요." + (s3 ? " 지나간 데이터만큼 처리 요금이 나와요." : ""));
     if (nat === "natA" && s.naclOut === "none") return w.stop("nacl", "NAT 게이트웨이가 놓인 퍼블릭 서브넷의 NACL이 나가는 통신을 모두 막아요.");
     if (nat === "natA") {
+      if (s.nacl) w.go("nacl", s.naclOut === "all" ? "NACL: 모두 허용해요." : "NACL: 443 포트로 나가는 요청을 허용해요.");
       if (s.rtPub !== "igw") return w.stop("rtPub", "NAT 게이트웨이가 놓인 서브넷의 라우팅 테이블에 인터넷 게이트웨이로 가는 줄이 없어요.");
       w.go("rtPub", "NAT 게이트웨이가 놓인 서브넷의 라우팅 테이블: 0.0.0.0/0은 인터넷 게이트웨이로 가요.");
     }
@@ -96,7 +97,7 @@
     var w = walk();
     w.go("web", "웹 서버가 앱 서버의 8080 포트로 요청을 보냈어요.");
     if (s.naclOut === "none" || s.naclOut === "443") return w.stop("nacl", "웹 서버 쪽 서브넷의 NACL이 8080 포트로 나가는 통신을 허용하지 않아요.");
-    w.go("rtPub", "라우팅 테이블: 같은 VPC 안은 처음부터 길이 있어요(local).");
+    w.go("nacl", "NACL: 8080 포트로 나가는 통신을 허용해요. 같은 VPC 안이라 라우팅 테이블에도 처음부터 길이 있어요(local).");
     if (s.sgApp === "none" || s.sgApp === "web443") {
       return w.stop("sgApp", s.sgApp === "none" ? "앱 서버의 보안 그룹에 허용 규칙이 없어요." : "앱 서버의 보안 그룹이 443만 허용해요. 이 요청은 8080이에요.");
     }
