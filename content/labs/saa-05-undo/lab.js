@@ -111,7 +111,7 @@
         id: "stack", drag: true, nav: "쌓이는 종이", title: "켜 둔 버킷에서 지우면 무엇이 남을까요?",
         ctx: "버전 관리를 켰어요. 어제 것은 민서 님이 다시 만들어 줬어요",
         text: s => s.done ? "<p>손님 화면과 더미를 견줘 보세요.</p>" : s.pile.length < 3
-          ? "<p>새 포스터 두 장을 <b>차례로 끌어</b> 버킷에 올려 보세요. 이름은 모두 <code>poster.png</code>예요.</p>"
+          ? "<p>새 포스터 두 장을 <b>한 장씩 차례로</b> 버킷에 올려 보세요. 이름은 모두 <code>poster.png</code>예요.</p>"
           : "<p>누가 <code>poster.png</code>를 지우려고 해요. 지우고 나면 더미에 <b>남아 있을 종이를 모두</b> 눌러 보세요.</p>",
         init: () => ({ ...pile("typo"), guess: {}, zero: false, done: false }),
         act: {
@@ -124,7 +124,7 @@
           : s.pile.length > 1 ? ["", `${s.pile.length}장이 됐어요`, `손님은 맨 위 것만 봐요. 보관료는 <b>버전마다</b> 내요. 바뀐 부분이 아니라 파일 전체 값이에요.`] : null,
         board: s => scene(s, {
           tray: s.pile.length < 3, pick: s.pile.length >= 3 && !s.done ? s.guess : null,
-          below: s.done ? "" : s.pile.length < 3 ? tray(["good", "hot"].filter(p => !has(s, p)), "올릴 포스터")
+          below: s.done ? "" : s.pile.length < 3 ? tray(["good", "hot"].filter(p => !has(s, p)).slice(0, 1), has(s, "good") ? "이어서 올릴 포스터" : "올릴 포스터")
             : `<div class="below"><button type="button" class="do" data-act="zero" aria-pressed="${s.zero}">하나도 안 남아요</button><button type="button" class="do main" data-act="cut" ${s.zero || Object.values(s.guess).some(Boolean) ? "" : "disabled"}>이 예상으로 지워 보기</button></div>`
         }),
         hint: s => s.pile.length < 3 ? ["아래의 포스터를 버킷 위로 가져가세요.", "포스터를 한 번 누르고 버킷을 누르세요. 두 장 모두 올리면 돼요."] : ["맞히지 않아도 괜찮아요. 남을 것 같은 종이를 누르세요.", "종이를 누르거나 ‘하나도 안 남아요’를 누르면 지우기 버튼이 켜져요."],

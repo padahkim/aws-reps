@@ -48,7 +48,8 @@
   }
   const road = (s, o = {}) => `<div class="road ${s.link ? "on" : ""} ${s.refuse ? "refuse" : ""}"><span>${s.link ? "복제 규칙 켜짐" : s.refuse ? "안 이어져요" : "이어지지 않음"}</span><div class="wire" ${o.job ? 'data-drop="road" aria-label="서울에서 도쿄로 가는 길"' : ""}>${s.link ? s.way.filter(w => w.at + LAG > s.t).map(w => `<i data-k="w${w.id}" style="left:${Math.max(4, (s.t - w.at) / LAG * 92)}%" title="${NAME[w.f]}"></i>`).join("") : ""}</div>${o.plug && !s.link ? '<button type="button" class="plug" data-drag="plug">복제 규칙<small>도쿄로 끌기</small></button>' : ""}${s.link && s.way.some(w => w.at + LAG > s.t) ? "<small>가는 중</small>" : ""}</div>`;
   const pair = (s, o = {}) => `<div class="pair">${bucket(s, "s", o)}${road(s, o)}${bucket(s, "t", o)}</div>`;
-  const time = (s, max = 60) => `<div class="time"><label><b>${s.t}분 뒤</b><input type="range" min="0" max="${max}" value="${s.t}" data-act="t" aria-label="시간 흘려 보내기"></label></div>`;
+  // 늦게 올린 파일도 도착할 때까지 밀 수 있게 막대 끝을 늘린다
+  const time = (s, max = Math.max(60, ...s.way.map(w => w.at + LAG))) => `<div class="time"><label><b>${s.t}분 뒤</b><input type="range" min="0" max="${max}" value="${s.t}" data-act="t" aria-label="시간 흘려 보내기"></label></div>`;
   const t = (s, v) => { const last = Math.max(0, ...s.way.map(w => w.at)); s.t = Math.max(v, last); };
 
   /* ── 사고 세 건 ──
@@ -155,7 +156,7 @@
             batch: ["", `${s.sent}개가 건너갔고, ${rest}개가 남았어요`, "고른 파일만 보내요. 나머지도 골라서 한 번 더 돌려 보세요."] }[s.did] || null;
         },
         board: s => { const n = OLD.filter(f => s.pick[f]).length;
-          return pair(s, { rows: [...OLD, "next"], guess: s.pick, skip: ["next"] }) + `<div class="dock work"><button type="button" class="sw" role="switch" aria-checked="${s.link}" data-act="rule"><i></i>복제 규칙</button>${time(s, 60)}</div><div class="dock"><button type="button" class="do" data-act="all">${n === OLD.length ? "고르기 취소" : "다섯 개 모두 고르기"}</button><span class="arrow">고른 ${n}개로</span><button type="button" class="do" data-act="up" ${n ? "" : "disabled"}>서울에 다시 올리기</button><button type="button" class="do" data-act="batch" ${n ? "" : "disabled"}>Batch Replication 돌리기</button></div>`; },
+          return pair(s, { rows: [...OLD, "next"], guess: s.pick, skip: ["next"] }) + `<div class="dock work"><button type="button" class="sw" role="switch" aria-checked="${s.link}" data-act="rule"><i></i>복제 규칙</button>${time(s)}</div><div class="dock"><button type="button" class="do" data-act="all">${n === OLD.length ? "고르기 취소" : "다섯 개 모두 고르기"}</button><span class="arrow">고른 ${n}개로</span><button type="button" class="do" data-act="up" ${n ? "" : "disabled"}>서울에 다시 올리기</button><button type="button" class="do" data-act="batch" ${n ? "" : "disabled"}>Batch Replication 돌리기</button></div>`; },
         hint: ["규칙은 켠 뒤의 새 파일만 봐요. 서울에 새로 올리지 않고 보내는 작업이 필요해요.", "규칙을 켠 채로 ‘다섯 개 모두 고르기’를 누르고, ‘Batch Replication 돌리기’를 누르세요."],
         next: "사고 세 건이 들어왔어요"
       },
