@@ -53,29 +53,28 @@
   const tray = (list, label) => `<div class="tray"><span>${label}</span><div>${list.map(p => `<button type="button" class="card" data-k="n${p}" data-drag="new:${p}">${art(p)}<span class="what"><b>${POSTER[p][0]}</b><small>${POSTER[p][1]}</small></span></button>`).join("")}</div></div>`;
   const MAP = `<div class="map" role="img" aria-label="서울 리전 안에 S3 버킷과 VPC가 나란히 있다. 버킷은 VPC 밖에 있다."><b>서울 리전</b><span class="here">S3 버킷<small>지금 보는 곳</small></span><span>VPC<small>섹션 1에서 본 내 네트워크</small></span></div>`;
 
-  /* ── 옛 버전 남기기(bill) ── */
+  /* ── 옛 버전 남기기(bill) ──
+     가로축은 '이전 버전이 된 지 며칠'이다. cut 을 넘긴 종이는 규칙이 지운다. back 은 꺼내 보려는 종이의 나이. */
+  const ALL = Infinity;
   const JOB = {
-    poster: { name: "포스터 버킷", every: 1, span: 100, back: 10, edit: "날마다 한 번 고쳐 올림", unit: d => `${Math.round(d)}일째`, ask: "열흘 전에 덮어쓴 것으로 돌려주세요." },
-    deal: { name: "계약서 버킷", every: 30, span: 720, back: 360, edit: "한 달에 한 번 고쳐 올림", unit: d => `${Math.round(d / 30)}개월째`, ask: "1년 전에 덮어쓴 계약서를 보여 주세요." }
+    poster: { name: "포스터 버킷", edit: "백 일 동안 날마다 한 번 덮어썼어요", every: 1, span: 100, need: 14, cap: 3500, max: 101, cut: v => v > 100 ? ALL : v, back: v => v, ago: v => `${v}일 전`, marks: [[14, "2주"], [30, "30일"], [60, "60일"], [100, "100일"]] },
+    deal: { name: "계약서 버킷", edit: "26개월 동안 한 달에 한 번 덮어썼어요", every: 30, span: 780, need: 720, cap: 0, max: 26, cut: v => v > 25 ? ALL : v === 24 ? 730 : v * 30, back: v => v * 30, ago: v => v % 12 ? `${v}개월 전` : `${v / 12}년 전`, marks: [[180, "6개월"], [360, "1년"], [720, "2년"]] }
   };
-  const KEEP = { 7: "7일 뒤 지우기", 30: "30일 뒤 지우기", all: "지우지 않기" };
-  const count = (j, keep, d) => 1 + Math.floor(Math.min(d, keep === "all" ? Infinity : +keep) / j.every);
-  const found = (j, keep) => keep === "all" || +keep >= j.back;
+  const left = (j, cut) => 1 + Math.floor(Math.min(j.span, cut) / j.every);
+  const inCap = (j, cut) => !j.cap || left(j, cut) * 100 <= j.cap;
+  const state = (id, s) => { const j = JOB[id], r = s[id], cut = j.cut(r.cut), back = j.back(r.back), n = left(j, cut); return { j, r, cut, back, n, got: back <= cut, cap: inCap(j, cut) }; };
+  const billOk = (id, s) => { const x = state(id, s); return x.got && x.cap && x.back >= x.j.need && x.cut >= x.j.need; };
+  const cutName = (id, v) => { const c = JOB[id].cut(v); return c === ALL ? "지우지 않기" : `${c}일 뒤 지우기`; };
   function job(id, s) {
-    const j = JOB[id], r = s[id], max = count(j, "all", j.span), now = r.keep ? count(j, r.keep, r.day) : 1, end = r.day >= j.span, hit = end && found(j, r.keep);
-    const W = 300, Hh = 84, x = d => d / j.span * W, y = n => Hh - n / max * (Hh - 6);
-    let line = `M0 ${y(1)}`;
-    if (r.keep) for (let d = j.every; d <= r.day + .01; d += j.every) line += `H${x(d).toFixed(1)}V${y(count(j, r.keep, d)).toFixed(1)}`;
-    line += `H${x(r.day).toFixed(1)}`;
-    const at = Math.round(j.back / j.every);
+    const { j, r, cut, back, n, got, cap } = state(id, s), N = Math.floor(j.span / j.every), pc = d => (d / j.span * 100).toFixed(2) + "%";
+    const top = id === "poster" ? 101 : 26, top2 = id === "poster" ? 100 : 26;
     return `<section class="job" data-k="${id}"><header><b>${j.name}</b><span>${j.edit}</span></header>
-      <div class="opts row" role="group" aria-label="${j.name}의 옛 버전은 언제 지울까요">${Object.keys(KEEP).sort((a, b) => a === "all" ? 1 : b === "all" ? -1 : a - b).map(k => `<button type="button" data-act="keep" data-arg="${id}:${k}" aria-pressed="${r.keep === k}">${KEEP[k]}</button>`).join("")}</div>
-      <div class="grow"><div class="thin" style="--n:${now};--max:${max}"><i>${hit ? `<u style="top:${(at / now * 100).toFixed(1)}%"></u>` : ""}</i>${end ? `<em class="${hit ? "ok" : "no"}" style="--at:${Math.min(at, max)}">${hit ? OK : NO}<span>${hit ? "찾는 종이가 있어요" : "찾는 종이가 없어요"}</span></em>` : ""}</div>
-      <figure><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="${line}V${Hh}H0Z"/><path class="line" d="${line}"/></svg><figcaption><b>${j.unit(r.day)}</b> 종이 ${now}장 · 한 달 ${(now * 100).toLocaleString()}원</figcaption></figure></div>
-      ${end ? `<p class="req">“${j.ask}”</p>` : ""}</section>`;
+      <div class="ages"><div class="strip" role="img" aria-label="종이 ${n}장이 남고 ${N + 1 - n}장은 지워져요">${Array.from({ length: N }, (_, i) => `<i class="${(i + 1) * j.every <= cut ? "" : "cut"}"></i>`).join("")}<u class="${got ? "ok" : "no"}" style="left:${pc(back)}"><span class="${back / j.span > .6 ? "l" : ""}">${got ? OK : NO}${j.ago(r.back)} 종이 ${got ? "있어요" : "지워졌어요"}</span></u></div>
+      <div class="marks2"><span>지금</span>${j.marks.map(([d, t]) => `<span style="left:${pc(d)}">${t}</span>`).join("")}</div></div>
+      <div class="dials"><label><span>옛 버전이 된 지 <b>${cutName(id, r.cut)}</b></span><input type="range" min="1" max="${top}" value="${r.cut}" data-act="${id}Cut" aria-label="${j.name}: 옛 버전을 지울 날" aria-valuetext="${cutName(id, r.cut)}"></label>
+      <label><span>꺼내 볼 종이 <b>${j.ago(r.back)}</b></span><input type="range" min="1" max="${top2}" value="${r.back}" data-act="${id}Back" aria-label="${j.name}: 꺼내 볼 종이" aria-valuetext="${j.ago(r.back)}"></label>
+      <p class="pay ${cap ? "" : "no"}"><b>종이 ${n}장 · 한 달 ${(n * 100).toLocaleString()}원</b><small>${j.cap ? `${cap ? "한도" : "한도를 넘었어요."} ${j.cap.toLocaleString()}원` : "정해 둔 한도 없음"}</small></p></div></section>`;
   }
-  const posterOk = s => s.poster.day >= JOB.poster.span && s.poster.keep === "30";
-  const dealOk = s => s.deal.day >= JOB.deal.span && s.deal.keep === "all";
 
   Lab.start({
     key: "saa-05-undo.v1",
@@ -84,7 +83,7 @@
     bye: "<b>여기까지 했어요.</b> 그림은 그대로 마음대로 써 봐도 돼요. 다음은 실습 ‘싼 곳으로 옮겼는데 요금이 늘었다’예요. 큰 화면에서 열려요. 휴대폰이라면 ‘영수증 한 장만 보여 주기’로 가세요.",
     notes: [
       { on: "lost", t: "S3 버킷과 객체", b: "S3는 파일을 맡기는 AWS 서비스예요. 버킷은 파일을 담는 통이고, 담긴 파일 하나를 객체라고 불러요. 객체는 이름(키)으로 찾아요. 버킷은 리전 하나에 속하고 VPC 밖에 있어요." },
-      { on: "lost", t: "버전 관리(Versioning)", b: "켜 두면 같은 이름으로 덮어쓰거나 지워도 이전 것이 남아요. 처음에는 꺼져 있고, 켜기 전에 덮어쓴 것은 돌아오지 않아요." },
+      { on: "lost", t: "버전 관리(Versioning)", b: "켜 두면 같은 이름으로 덮어써도 이전 것이 남아요. 처음에는 꺼져 있고, 켜기 전에 덮어쓴 것은 돌아오지 않아요." },
       { on: "stack", t: "삭제 마커", b: "버전 관리를 켠 버킷에서 이름만 대고 지우면 얹히는 ‘지웠다’는 표시예요. 아래 버전은 그대로 남아요." },
       { on: "back", t: "되살리는 두 길", b: "맨 위에 있는 것(삭제 마커나 새 버전)을 지우거나, 옛 버전을 복사해 맨 위에 올려요. 복사하면 사라지는 버전이 없어요." },
       { on: "bill", t: "이전 버전을 지우는 규칙", b: "수명 주기 규칙으로 ‘이전 버전이 된 지 며칠이 지나면 지우기’를 걸어요. 버전마다 파일 전체 값을 내기 때문에 필요해요. 규칙이 지운 버전은 되살릴 수 없어요." },
@@ -100,19 +99,19 @@
           word("S3", "파일을 맡기는 AWS 서비스예요.") + word("버킷", "파일을 담는 통이에요. 이름으로 파일을 찾아요."),
         init: () => ({ ...pile("typo"), ver: false, open: false }),
         act: { find: s => { s.open = true; }, ver: s => { if (s.ver) return false; s.ver = true; } },
-        goals: s => [["버킷에서 어제 것을 찾아본다", s.open], ["버전 관리를 켜고 더미를 다시 본다", s.open && s.ver]],
+        goals: s => [["버킷에서 어제 것을 찾아본다", s.open], ["버전 관리를 켜고 버킷을 다시 본다", s.open && s.ver]],
         tell: s => s.open && s.ver ? ["no", "켰지만 어제 것은 돌아오지 않아요", "버전 관리는 <b>켠 뒤에</b> 바뀌는 것부터 남겨요. 지금 있는 한 장부터 쌓이기 시작해요."]
           : s.open ? ["no", "한 장뿐이에요", "같은 이름으로 올리면 덮어써요. 어제 것은 오늘 아침에 사라졌어요. 옛것을 남기는 설정인 <b>버전 관리</b>가 꺼져 있었거든요."]
-          : s.ver ? ["", "버전 관리를 켰어요", "켜 두면 덮어써도 옛것이 남는 설정이에요. 이제 더미를 열어 어제 것이 있는지 보세요."] : null,
+          : s.ver ? ["", "버전 관리를 켰어요", "켜 두면 덮어써도 옛것이 남는 설정이에요. 이제 버킷을 열어 어제 것이 있는지 보세요."] : null,
         board: s => MAP + scene(s, { closed: !s.open, noCost: true, sw: `<button type="button" class="sw" role="switch" aria-checked="${s.ver}" data-act="ver"><i></i>버전 관리</button>` }),
         hint: ["먼저 버킷 안을 열어 보세요.", "‘poster.png 열어서 어제 것 찾기’를 누르고, 그다음 ‘버전 관리’ 스위치를 켜세요."],
         next: "이번에는 켜 두고 덮어써 보기"
       },
       {
-        id: "stack", nav: "쌓이는 종이", title: "켜 둔 버킷에서 지우면 무엇이 남을까요?",
+        id: "stack", drag: true, nav: "쌓이는 종이", title: "켜 둔 버킷에서 지우면 무엇이 남을까요?",
         ctx: "버전 관리를 켰어요. 어제 것은 민서 님이 다시 만들어 줬어요",
         text: s => s.done ? "<p>손님 화면과 더미를 견줘 보세요.</p>" : s.pile.length < 3
-          ? "<p>새 포스터 두 장을 <b>차례로 끌어</b> 버킷에 올려 보세요. 이름은 모두 <code>poster.png</code>예요.</p><p>끌기 어려우면 한 번 눌러 집고, 버킷을 누르세요.</p>"
+          ? "<p>새 포스터 두 장을 <b>차례로 끌어</b> 버킷에 올려 보세요. 이름은 모두 <code>poster.png</code>예요.</p>"
           : "<p>누가 <code>poster.png</code>를 지우려고 해요. 지우고 나면 더미에 <b>남아 있을 종이를 모두</b> 눌러 보세요.</p>",
         init: () => ({ ...pile("typo"), guess: {}, zero: false, done: false }),
         act: {
@@ -132,7 +131,7 @@
         next: "지운 포스터 되살리기"
       },
       {
-        id: "back", nav: "되살리기", title: "지운 포스터를 다시 보여 주세요",
+        id: "back", drag: true, nav: "되살리기", title: "지운 포스터를 다시 보여 주세요",
         ctx: "방금 지워서 손님 화면이 비었어요",
         text: says("민서", "공연 기획팀", "앗, 지우면 안 되는 거였어요. 지우기 직전 포스터가 다시 나오게 해 주세요.") + "<p>종이와 삭제 마커를 끌어서 옮길 수 있어요. <b>위</b>에 놓으면 복사되고, <b>아래</b>에 놓으면 그것만 영영 지워져요.</p>",
         init: () => pile("mark", "hot", "good", "typo"),
@@ -146,7 +145,7 @@
         next: "지운 게 아니라 덮어썼다면?"
       },
       {
-        id: "swap", nav: "둘 다 필요할 때", title: "옛것을 보여 주고, 새것도 지켜 주세요",
+        id: "swap", drag: true, nav: "둘 다 필요할 때", title: "옛것을 보여 주고, 새것도 지켜 주세요",
         ctx: "이번에는 지운 것이 아니라 덮어썼어요",
         text: says("민서", "공연 기획팀", "내일 알릴 연장 공연 포스터를 하루 일찍 올려 버렸어요. 오늘은 전 포스터를 보여 주세요. 새것은 내일 다시 쓸 거예요.") + "<p>조금 전에는 맨 위의 것을 떼어 냈죠. 이번에도 그러면 될까요?</p>",
         init: () => pile("more", "hot", "good"),
@@ -160,29 +159,30 @@
       },
       {
         id: "bill", nav: "언제까지 남길까", title: "옛 버전을 며칠이나 남길까요?",
-        ctx: "복사할 때마다, 덮어쓸 때마다 종이가 늘었어요",
-        text: s => (posterOk(s) || s.two
-          ? says("도윤", "계약 담당", "계약서는 2년 안에 쓰던 것이면 어느 버전이든 내놓아야 해요.") + "<p>계약서 버킷도 같은 날수로 하면 될까요?</p>"
-          : says("민서", "공연 기획팀", "잘못 고친 건 보통 며칠 안에 알아채요. 2주 안에만 되돌릴 수 있으면 돼요.") + "<p>그보다 오래된 종이에 계속 돈을 내고 싶지는 않아요. 날수를 고르고 시간을 돌려 보세요.</p>") +
+        ctx: "덮어쓸 때마다 종이가 늘었어요",
+        text: s => (s.two
+          ? says("도윤", "계약 담당", "계약서는 2년 안에 쓰던 것이면 어느 버전이든 내놓아야 해요.") + "<p>계약서 버킷에도 포스터처럼 30일을 걸어 뒀어요. 그대로 두어도 될까요?</p>"
+          : says("민서", "공연 기획팀", "잘못 고친 건 2주 안에만 되돌릴 수 있으면 돼요. 옛것까지 해서 한 달 3,500원은 넘기지 말고요.") + "<p>첫째 막대로 <b>며칠이 지나면 지울지</b> 정하고, 둘째 막대로 <b>옛 종이를 꺼내</b> 보세요.</p>") +
           word("수명 주기 규칙", "날짜가 되면 S3가 알아서 옮기거나 지우는 규칙이에요. 여기서는 이전 버전이 된 날부터 세요."),
-        init: () => ({ poster: { keep: null, day: 0 }, deal: { keep: null, day: 0 }, two: false }),
-        act: {
-          keep: (s, a) => { const [id, k] = a.split(":"); s[id] = { keep: k, day: 0 }; s.on = id; return { play: [id + "Day", 0, JOB[id].span, 1800] }; },
-          posterDay: (s, d) => { s.poster.day = d; if (posterOk(s)) s.two = true; },
-          dealDay: (s, d) => { s.deal.day = d; }
-        },
-        goals: s => [["포스터: 2주 안의 것은 되돌리고, 끝없이 쌓지 않는다", posterOk(s)], ["계약서: 2년 안의 어느 버전이든 내놓는다", dealOk(s)]],
+        init: () => ({ poster: { cut: 101, back: 3 }, deal: { cut: 1, back: 1 }, two: false }),
+        act: Object.fromEntries(["poster", "deal"].flatMap(id => ["cut", "back"].map(k => [id + (k === "cut" ? "Cut" : "Back"), (s, v) => { s[id][k] = v; s.on = id; if (billOk("poster", s)) s.two = true; }]))),
+        goals: s => [["포스터: 2주 전 것을 꺼내고, 한도 안에서 낸다", billOk("poster", s)], ["계약서: 2년 전 것을 꺼낸다", billOk("deal", s)]],
         tell: s => {
-          if (!s.on || s[s.on].day < JOB[s.on].span) return null;
-          const k = s[s.on].keep;
-          if (s.on === "poster") return k === "7" ? ["no", "열흘 전 종이가 이미 지워졌어요", "7일이 지난 것은 규칙이 지웠어요. 규칙이 지운 버전은 되살릴 수 없어요. 2주 안에는 되돌려야 했죠."]
-            : k === "all" ? ["no", "되돌릴 수는 있지만 101장 값을 내요", "필요한 것은 2주치예요. 그런데 백 일 전 종이까지 모두 돈을 내고 있어요. 내일은 한 장 더 늘어요."]
-            : ["ok", "열흘 전 것이 있고, 더는 늘지 않아요", "30일이 지난 종이부터 차례로 사라져서 31장에서 멈춰요. 남아 있는 동안은 <b>버전마다</b> 값을 내요."];
-          return k === "all" ? ["ok", "1년 전 계약서를 내놓았어요", "이번에는 오래된 것도 필요해서 지우지 않는 편이 맞아요. 정해진 2년이 지난 것만 지우고 싶다면 날수를 730일로 적을 수도 있어요."]
-            : ["no", "1년 전 계약서가 없어요", `${k}일이 지난 것은 이미 지워졌어요. 포스터에 맞던 날수라도, <b>2년 동안</b> 필요하다는 조건에서는 모자라요.`];
+          if (!s.on) return null;
+          const { j, r, cut, back, n, got, cap } = state(s.on, s), d = cut === ALL ? "" : `${cut}일`;
+          if (s.on === "poster") {
+            if (!cap) return ["no", `되돌릴 수는 있지만 ${n}장 값을 내요`, "필요한 것은 2주치예요. 그보다 오래된 종이에도 <b>버전마다</b> 파일 전체 값을 내고 있어요."];
+            if (!got) return cut < 14 ? ["no", `${back}일 전 종이가 이미 지워졌어요`, `규칙이 ${d}이 지난 것을 지웠어요. 규칙이 지운 버전은 되살릴 수 없어요. 2주 안에는 되돌려야 했죠.`] : ["", "2주보다 오래된 종이예요", "이건 없어도 괜찮아요. ‘꺼내 볼 종이’를 2주에 맞춰 보세요."];
+            if (back < 14) return ["", `값은 한도 안이고, ${back}일 전 것은 있어요`, "2주 전 것도 있을까요? ‘꺼내 볼 종이’를 더 끌어 보세요."];
+            return ["ok", "2주 전 것이 있고, 더는 늘지 않아요", `${d}이 지난 종이부터 차례로 사라져서 ${n}장에서 멈춰요. 남아 있는 동안은 <b>버전마다</b> 값을 내요.`];
+          }
+          if (!got && cut >= 720) return ["", "2년보다 오래된 계약서예요", "이건 없어도 괜찮아요. ‘꺼내 볼 종이’를 2년에 맞춰 보세요."];
+          if (!got) return ["no", `${j.ago(r.back)} 계약서가 없어요`, `${d}이 지난 것은 이미 지워졌어요. 포스터에 맞던 날수라도, <b>2년 동안</b> 필요하다는 조건에서는 모자라요.`];
+          if (back < 720) return ["", `${j.ago(r.back)} 계약서는 있어요`, "2년 전 것을 달라고 할 수도 있어요. ‘꺼내 볼 종이’를 2년까지 끌어 보세요."];
+          return ["ok", "2년 전 계약서를 내놓았어요", cut === ALL ? "이번에는 오래된 것도 필요해서 지우지 않아도 돼요. 2년이 지난 것을 지우고 싶다면 날수를 그보다 길게 적으면 돼요." : "2년 치를 남겨서 모두 찾을 수 있어요. 아예 지우지 않아도 조건은 지켜요."];
         },
         board: s => `<div class="jobs">${job("poster", s)}${s.two ? job("deal", s) : ""}<p class="fine">요금은 가상 값이에요. 종이 한 장을 한 달 두면 100원으로 셌어요.</p></div>`,
-        hint: s => s.two ? ["1년 전 것을 달라고 할 수도 있어요.", "계약서 버킷에서 ‘지우지 않기’를 눌러 보세요."] : ["2주보다 짧으면 못 찾고, 끝이 없으면 계속 늘어요.", "포스터 버킷에서 ‘30일 뒤 지우기’를 눌러 보세요."],
+        hint: s => s.two ? ["계약서는 2년 안의 것이 모두 필요해요. 30일로는 모자라요.", "계약서 버킷의 두 막대를 모두 오른쪽 끝으로 끌어 보세요."] : ["2주보다 짧으면 못 찾고, 너무 길면 한도를 넘어요.", "첫째 막대를 30일쯤에, 둘째 막대를 14일 전에 맞춰 보세요."],
         next: "배운 것을 내 말로 정리하기"
       },
       {

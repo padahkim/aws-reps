@@ -337,6 +337,9 @@
 | S3 | 보관 등급 고르는 기준 | Standard-IA 월 1회쯤 / Glacier Instant 분기 1회쯤 / Flexible 연 1회쯤 / Deep Archive 연 1회 미만. One Zone-IA는 다시 만들 수 있는 것만 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html | 2027-01-02 |
 | S3 | Intelligent-Tiering | 30일 안 읽으면 IA 단계, 90일이면 Archive Instant 단계, 읽으면 자주 읽는 단계로 복귀. 꺼내는 요금 없음, 객체별 모니터링 요금 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html | 2027-01-02 |
 | S3 | 기존 객체 복제 | 라이브 복제는 새 객체만. 기존 객체는 Batch Replication, 원본 버킷에 복제 구성이 있어야 함 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html | 2027-01-02 |
+| S3 | Batch Replication이 보내는 버전 | 아직 복제하지 않은 객체의 대상 버전을 모두 보냄(현재 버전만이 아님) | https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html | 2027-01-02 |
+| S3 | 수명 주기 만료(Expiration) | 버전 관리가 꺼진 버킷은 영구 삭제, 켠 버킷은 현재 버전에 삭제 마커만 얹음. 이전 버전은 NoncurrentVersionExpiration으로 따로 지움 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html | 2027-01-02 |
+| S3/CloudFront | 퍼블릭 액세스 차단과 OAC 정책 | 고정된 서비스 주체·배포로 좁힌 정책은 공개 정책이 아니어서, 차단을 켠 채로 붙일 수 있음 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html | 2027-01-02 |
 | S3 | 삭제 마커 복제 | 기본은 복제 안 함. 규칙에서 켤 수 있음 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html | 2027-01-02 |
 | S3 | 객체 잠금 | 버전 관리 필요, 잠근 버전만 보호. compliance는 루트 사용자도 못 지우고 기간을 못 줄임. governance는 특별 권한으로 우회. 법적 보존은 끝나는 날이 없고 권한자가 해제 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html | 2027-01-02 |
 | S3 | 요청 수 과금 | PUT·GET은 크기가 아니라 횟수로 셈 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/aws-usage-report-understand.html · https://aws.amazon.com/blogs/storage/analyzing-request-and-data-retrieval-charges-to-optimize-amazon-s3-cost/ | 2027-01-02 |

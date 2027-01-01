@@ -9,47 +9,75 @@
   const NAME = { seat: "좌석표", poster: "포스터", map: "공연장 지도", terms: "이용 약관", logo: "로고", next: "내일 좌석표" };
   const OLD = ["seat", "poster", "map", "terms", "logo"];
 
-  /* ── 상태 ── */
-  const start = o => ({ sv: true, tv: true, link: true, down: false, t: 0, n: 0, seoul: {}, tokyo: {}, way: [], ...o });
+  /* ── 상태 ──
+     버전 하나 = { k: 내용, v: 번호 }. 번호가 클수록 나중에 올린 것이고, 사본도 같은 번호를 쓴다.
+     그래서 옛 버전이 늦게 도착해도 도쿄에서 제자리(아래)에 쌓인다. */
+  const files = o => Object.fromEntries(Object.entries(o).map(([f, l]) => [f, l.map((k, i) => ({ k, v: l.length - i }))]));
+  const start = o => ({ sv: true, tv: true, link: true, down: false, t: 0, n: 0, way: [], ...o, seoul: files(o.seoul || {}), tokyo: files(o.tokyo || {}) });
   const fresh = names => Object.fromEntries(names.map(f => [f, ["ok"]]));
-  const arrived = s => { const T = structuredClone(s.tokyo); s.way.filter(w => w.at + LAG <= s.t).forEach(w => { (T[w.f] ||= []).unshift(w.k); }); return T; };
+  const arrived = s => { const T = structuredClone(s.tokyo); s.way.filter(w => w.at + LAG <= s.t).forEach(w => { const l = T[w.f] ||= []; if (!l.some(x => x.v === w.v)) { l.push({ k: w.k, v: w.v }); l.sort((a, b) => b.v - a.v); } }); return T; };
+  const send = (s, f, x, at = s.t) => s.way.push({ f, k: x.k, v: x.v, at, id: s.n++ });
   function put(s, f, k) {
-    s.seoul[f] = s.sv ? [k, ...(s.seoul[f] || [])] : [k];
-    if (s.link && k !== "mark") s.way.push({ f, k, at: s.t, id: s.n++ });
+    const l = s.seoul[f] || [], x = { k, v: (l[0] ? l[0].v : 0) + 1 };
+    s.seoul[f] = s.sv ? [x, ...l] : [x];
+    if (s.link && k !== "mark") send(s, f, x);
   }
-  const topOf = (B, f) => B[f] && B[f][0];
+  /** 도착한 것을 굳히고 시계를 0으로 — 막대를 다시 처음부터 쓰게 */
+  const rebase = s => { s.tokyo = arrived(s); s.way = []; s.t = 0; };
+  /** Batch Replication: 고른 파일에서 아직 도쿄에 없는 버전을 모두 보낸다(삭제 마커는 기본 설정대로 뺀다). 보낸 수를 돌려준다. */
+  function batch(s, names) {
+    const T = arrived(s); let n = 0;
+    names.forEach(f => [...(s.seoul[f] || [])].reverse().forEach(x => { if (x.k === "mark" || (T[f] || []).some(y => y.v === x.v) || s.way.some(w => w.f === f && w.v === x.v)) return; send(s, f, x); n++; }));
+    return n;
+  }
+  const good = (B, f) => !!B[f] && B[f][0].k === "ok";
 
   /* ── 그리기 ── */
   const seats = k => `<svg class="seats" viewBox="0 0 52 36" aria-hidden="true"><rect width="52" height="36" rx="4" fill="${k === "bad" ? "#f6d9d5" : "#fff"}" stroke="${k === "bad" ? "#b3261e" : "#9a8a94"}"/><path d="M16 5h20" stroke="#6d5b67" stroke-width="3"/>${[0, 1, 2].flatMap(r => [0, 1, 2, 3, 4, 5].map(c => { const j = k === "bad" ? [(r * 7 + c * 5) % 9 - 4, (r * 5 + c * 11) % 7 - 3] : [0, 0]; return `<rect x="${7 + c * 6.8 + j[0]}" y="${12 + r * 7 + j[1]}" width="4.4" height="4.4" rx="1" fill="${k === "bad" ? "#b3261e" : "#14713f"}"/>`; })).join("")}</svg>`;
   const sheet = "<svg class=\"seats\" viewBox=\"0 0 52 36\" aria-hidden=\"true\"><rect x=\"12\" y=\"1\" width=\"28\" height=\"34\" rx=\"3\" fill=\"#fff\" stroke=\"#9a8a94\"/><path d=\"M18 10h16M18 17h16M18 24h10\" stroke=\"#b9a8b2\" stroke-width=\"2.4\"/></svg>";
   const tomb = '<span class="tomb" aria-hidden="true">삭제</span>';
   const pic = (f, k) => k === "mark" ? tomb : f === "seat" || f === "next" ? seats(k) : sheet;
-  const layer = (f, k, i, side, o) => { const inner = `${pic(f, k)}<span><b>${KIND[k]}</b><small>${i ? o.mid ? "이전" : "이전 버전" : "맨 위"}</small></span>`;
-    return o.find ? `<button type="button" class="ver v-${k} ${o.found === side + i ? "got" : ""}" data-act="find" data-arg="${side}${i}:${k}">${inner}</button>` : `<div class="ver v-${k}">${inner}</div>`; };
+  const layer = (f, { k, v }, i, side, o) => { const inner = `${pic(f, k)}<span><b>${KIND[k]}</b><small>${i ? o.mid ? "이전" : "이전 버전" : "맨 위"}</small></span>`;
+    return o.find ? `<button type="button" class="ver v-${k} ${o.found === side + i ? "got" : ""}" data-act="find" data-arg="${side}${i}:${k}">${inner}</button>` : o.lift && i ? `<button type="button" class="ver v-${k}" data-drag="${side}:${f}:${v}">${inner}</button>` : `<div class="ver v-${k}">${inner}</div>`; };
   function bucket(s, side, o = {}) {
     const B = side === "s" ? s.seoul : arrived(s), ver = side === "s" ? s.sv : s.tv, off = side === "s" && s.down;
     const names = Object.keys(NAME).filter(f => B[f] || (o.rows && o.rows.includes(f)));
+    const slot = o.lift && !off ? `<div class="slot" data-drop="${side}" aria-label="${side === "s" ? "서울" : "도쿄"} 버킷의 맨 위">옛 버전을 여기 놓으면 맨 위에 복사</div>` : "";
     return `<section class="region ${off ? "off" : ""}" ${side === "s" && o.up ? 'data-drop="seoul" aria-label="서울 버킷"' : side === "t" && o.plug ? 'data-drop="tokyo" aria-label="도쿄 버킷"' : ""}><header><b>${side === "s" ? "서울 리전의 버킷" : "도쿄 리전의 버킷"}</b>${o.sw ? `<button type="button" class="sw" role="switch" aria-checked="${ver}" data-act="${side}v" ${ver && s.link ? "disabled" : ""}><i></i>버전 관리</button>` : ver ? '<span class="on">버전 관리 켜짐</span>' : ""}</header>
-      ${off ? '<p class="dead"><b>응답 없음</b>서울 리전이 멈췄어요</p>' : side === "t" && o.lid ? '<button type="button" class="lid" data-act="lid">도쿄의 좌석표 열어 보기</button>' : `<ul class="${o.big ? "big" : o.mid ? "mid" : ""}">${names.map(f => { const row = `<b>${NAME[f]}</b><div>${B[f] ? B[f].slice(0, o.mid ? 4 : 3).map((k, i) => layer(f, k, i, side, o)).join("") : '<em class="miss">없음</em>'}</div>`; return side === "s" && o.guess ? `<li data-k="${f}"><button type="button" class="file pick" data-act="guess" data-arg="${f}" aria-pressed="${!!o.guess[f]}">${row}<i class="tick">${o.guess[f] ? OK : ""}</i></button></li>` : `<li data-k="${f}"><div class="file ${side === "t" && s.way.some(w => w.f === f && w.at + LAG <= s.t) ? "came" : ""}">${row}</div></li>`; }).join("") || '<li class="empty">비어 있어요</li>'}</ul>`}</section>`;
+      ${off ? '<p class="dead"><b>응답 없음</b>서울 리전이 멈췄어요. 안에 있는 옛 버전도 못 꺼내요</p>' : side === "t" && o.lid ? '<button type="button" class="lid" data-act="lid">도쿄의 좌석표 열어 보기</button>' : `${slot}<ul class="${o.big ? "big" : o.mid ? "mid" : ""}">${names.map(f => { const row = `<b>${NAME[f]}</b><div>${B[f] ? B[f].slice(0, o.mid ? 4 : 3).map((k, i) => layer(f, k, i, side, o)).join("") : '<em class="miss">없음</em>'}</div>`; return side === "s" && o.guess && !(o.skip || []).includes(f) ? `<li data-k="${f}"><button type="button" class="file pick" data-act="guess" data-arg="${f}" aria-pressed="${!!o.guess[f]}">${row}<i class="tick">${o.guess[f] ? OK : ""}</i></button></li>` : `<li data-k="${f}"><div class="file ${side === "t" && s.way.some(w => w.f === f && w.at + LAG <= s.t) ? "came" : ""}">${row}</div></li>`; }).join("") || '<li class="empty">비어 있어요</li>'}</ul>`}</section>`;
   }
-  const road = (s, o = {}) => `<div class="road ${s.link ? "on" : ""} ${s.refuse ? "refuse" : ""}"><span>${s.link ? "복제 규칙 켜짐" : s.refuse ? "안 이어져요" : "이어지지 않음"}</span><div class="wire">${s.link ? s.way.filter(w => w.at + LAG > s.t).map(w => `<i data-k="w${w.id}" style="left:${Math.max(4, (s.t - w.at) / LAG * 92)}%" title="${NAME[w.f]}"></i>`).join("") : ""}</div>${o.plug && !s.link ? '<button type="button" class="plug" data-drag="plug">복제 규칙<small>도쿄로 끌기</small></button>' : ""}${s.link && s.way.some(w => w.at + LAG > s.t) ? "<small>가는 중</small>" : ""}</div>`;
+  const road = (s, o = {}) => `<div class="road ${s.link ? "on" : ""} ${s.refuse ? "refuse" : ""}"><span>${s.link ? "복제 규칙 켜짐" : s.refuse ? "안 이어져요" : "이어지지 않음"}</span><div class="wire" ${o.job ? 'data-drop="road" aria-label="서울에서 도쿄로 가는 길"' : ""}>${s.link ? s.way.filter(w => w.at + LAG > s.t).map(w => `<i data-k="w${w.id}" style="left:${Math.max(4, (s.t - w.at) / LAG * 92)}%" title="${NAME[w.f]}"></i>`).join("") : ""}</div>${o.plug && !s.link ? '<button type="button" class="plug" data-drag="plug">복제 규칙<small>도쿄로 끌기</small></button>' : ""}${s.link && s.way.some(w => w.at + LAG > s.t) ? "<small>가는 중</small>" : ""}</div>`;
   const pair = (s, o = {}) => `<div class="pair">${bucket(s, "s", o)}${road(s, o)}${bucket(s, "t", o)}</div>`;
   const time = (s, max = 60) => `<div class="time"><label><b>${s.t}분 뒤</b><input type="range" min="0" max="${max}" value="${s.t}" data-act="t" aria-label="시간 흘려 보내기"></label></div>`;
   const t = (s, v) => { const last = Math.max(0, ...s.way.map(w => w.at)); s.t = Math.max(v, last); };
 
-  /* ── 사고 세 건 ── */
-  const TOOL = { tokyo: ["도쿄 사본 읽기", "도쿄에 있는 맨 위 것을 쓴다"], prev: ["이전 버전 되살리기", "서울의 옛 버전을 복사해 맨 위에 올린다"], batch: ["Batch Replication 돌리기", "이미 있던 파일을 도쿄로 보낸다"] };
+  /* ── 사고 세 건 ──
+     사고마다 버킷 한 벌(s.x[사고])이 따로 있다. read 는 손님 앱이 읽는 리전이다. */
   const CASE = {
-    down: { name: "서울 리전이 멈췄다", want: "손님에게 지금 좌석표를 보여 줘야 해요", ok: "tokyo", s: () => start({ seoul: { seat: ["ok"] }, tokyo: { seat: ["ok"] }, down: true }) },
-    wrong: { name: "좌석표를 잘못 덮어썼다", want: "서울 앱에 멀쩡한 좌석표가 보여야 해요", ok: "prev", s: () => start({ seoul: { seat: ["bad", "ok"] }, tokyo: { seat: ["bad", "ok"] } }) },
-    miss: { name: "도쿄에 약관이 없다", want: "복제를 켜기 전에 올린 약관이 도쿄에도 있어야 해요", ok: "batch", s: () => start({ seoul: { seat: ["ok"], terms: ["ok"] }, tokyo: { seat: ["ok"] } }) }
+    down: { name: "서울 리전이 멈췄다", cause: "서울 리전 멈추기", f: "seat", want: "서울이 멈춰도 손님에게 지금 좌석표를 보여 줘야 해요", goal: "서울이 멈춰도 앱에 좌석표가 뜬다", s: () => start({ seoul: { seat: ["ok"] }, tokyo: { seat: ["ok"] } }) },
+    wrong: { name: "좌석표를 잘못 덮어썼다", cause: "망가진 좌석표 올리기", f: "seat", want: "서울 버킷의 맨 위가 다시 멀쩡해야 해요", goal: "서울의 맨 위 좌석표가 다시 멀쩡하다", s: () => start({ seoul: { seat: ["ok"] }, tokyo: { seat: ["ok"] } }) },
+    miss: { name: "도쿄에 약관이 없다", cause: "앱을 도쿄로 돌려 약관 열기", f: "terms", want: "복제를 켜기 전에 올린 약관이 도쿄에서도 열려야 해요", goal: "도쿄에서도 약관이 열린다", s: () => start({ seoul: { seat: ["ok"], terms: ["ok"] }, tokyo: { seat: ["ok"] } }) }
   };
-  const SAID = {
-    down: { tokyo: ["ok", "도쿄 사본으로 좌석표가 떴어요", "리전 하나가 통째로 멈추면 <b>다른 리전에 있는 사본</b>이 필요해요. 복제는 이런 사고를 위해 해 두는 거예요."], prev: ["no", "서울 버킷이 답하지 않아요", "이전 버전도 서울 안에 있어요. 리전이 멈추면 맨 위 것도, 옛것도 꺼낼 수 없어요."], batch: ["no", "보낼 수가 없어요", "멈춘 서울에서는 파일을 읽어 올 수 없어요. 좌석표 사본은 이미 도쿄에 있고요."] },
-    wrong: { tokyo: ["no", "도쿄의 맨 위도 똑같이 망가졌어요", "복제는 덮어쓴 내용도 그대로 옮겨요. 도쿄의 맨 위를 가져와도 좌석표는 여전히 망가져 있어요."], prev: ["ok", "멀쩡한 좌석표가 맨 위로 왔어요", "되돌린 것은 복제가 아니라 <b>버전 관리</b>예요. 되살린 것도 새 버전이라서 도쿄로도 이어서 가요."], batch: ["no", "망가진 것은 그대로예요", "이 작업은 파일을 도쿄로 보낼 뿐이에요. 서울 맨 위의 망가진 좌석표를 고치지 않아요."] },
-    miss: { tokyo: ["no", "도쿄에는 읽을 약관이 없어요", "복제 규칙은 켠 뒤에 올린 파일만 보내요. 약관은 그전에 올렸어요."], prev: ["no", "되살릴 이전 버전이 없어요", "서울의 약관은 멀쩡해요. 한 번도 덮어쓰지 않아서 옛 버전도 없고요. 모자란 것은 도쿄의 사본이에요."], batch: ["ok", "약관이 도쿄에 도착했어요", "복제 규칙보다 먼저 있던 파일은 Batch Replication으로 따로 보내요."] }
-  };
-  const caseState = s => { const c = CASE[s.at], x = c.s(), did = s.did[s.at]; if (did === c.ok) { if (s.at === "wrong") { x.seoul.seat.unshift("ok"); x.tokyo.seat.unshift("ok"); } if (s.at === "miss") x.tokyo.terms = ["ok"]; } return x; };
+  const appSees = (x, f) => x.read === "s" ? x.down ? null : (x.seoul[f] || [])[0] : (arrived(x)[f] || [])[0];
+  const solved = (at, x) => !!x && x.hit && ({ down: () => x.read === "t" && good(arrived(x), "seat"), wrong: () => good(x.seoul, "seat"), miss: () => !!arrived(x).terms }[at])();
+  function caseSays(at, x) {
+    if (!x.hit) return null;
+    const won = solved(at, x), going = x.way.some(w => w.at + LAG > x.t);
+    if (at === "down") {
+      if (won) return ["ok", "도쿄 사본으로 좌석표가 떴어요", "리전 하나가 통째로 멈추면 <b>다른 리전에 있는 사본</b>이 필요해요. 복제는 이런 사고를 위해 해 두는 거예요."];
+      return x.did === "batch" ? ["no", "보낼 수가 없어요", "멈춘 서울에서는 파일을 읽어 올 수 없어요. 좌석표 사본은 이미 도쿄에 있고요."] : ["no", "손님 앱이 안 열려요", "앱은 아직 멈춘 서울을 보고 있어요. 맨 위 것도, 옛 버전도 서울 안에 있으면 못 꺼내요."];
+    }
+    if (at === "wrong") {
+      if (won) return ["ok", "멀쩡한 좌석표가 맨 위로 왔어요", "되돌린 것은 복제가 아니라 <b>버전 관리</b>예요. 되살린 것도 새 버전이라서 도쿄로도 이어서 가요."];
+      if (x.did !== "batch" && !going && good(arrived(x), "seat")) return ["no", "도쿄만 고쳤어요", "도쿄에서 고친 것은 서울로 오지 않아요. 이 복제는 서울에서 도쿄로 한 방향이에요."];
+      if (x.did === "batch") return ["no", "망가진 것은 그대로예요", "이 작업은 파일을 도쿄로 보낼 뿐이에요. 서울 맨 위의 망가진 좌석표를 고치지 않아요."];
+      if (x.did === "read" && x.read === "t") return ["no", "도쿄의 맨 위도 똑같이 망가졌어요", "복제는 덮어쓴 내용도 그대로 옮겨요. 읽는 곳을 바꿔도 좌석표는 여전히 망가져 있어요."];
+      return ["no", "손님이 망가진 좌석표를 보고 있어요", "조금 뒤 도쿄에도 똑같이 도착했어요. 멀쩡한 것은 어디에 남아 있나요?"];
+    }
+    if (won) return ["ok", "약관이 도쿄에 도착했어요", "복제 규칙보다 먼저 있던 파일은 Batch Replication으로 따로 보내요."];
+    if (going) return ["", "약관이 도쿄로 가는 중이에요", "조금만 기다려 보세요."];
+    return x.read === "s" ? ["no", "서울에서는 열리지만 도쿄에는 아직 없어요", "지금은 괜찮아 보여도, 서울이 멈추면 약관을 보여 줄 수 없어요."] : ["no", "도쿄에는 읽을 약관이 없어요", "복제 규칙은 켠 뒤에 올린 파일만 보내요. 약관은 그전에 올렸어요."];
+  }
 
   Lab.start({
     key: "saa-05-copy.v1",
@@ -60,7 +88,7 @@
       { on: "same", t: "복제는 덮어쓴 것도 옮긴다", b: "서울에서 덮어쓰면 도쿄의 맨 위도 바뀌어요. 그래도 버전 관리가 켜져 있으니 이전 버전은 양쪽에 남아요." },
       { on: "link", t: "복제(Replication)", b: "새로 올린 객체를 다른 버킷으로 자동으로 복사하는 설정이에요. 조금 뒤에 도착해요. 양쪽 버킷의 버전 관리가 켜져 있어야 해요." },
       { on: "link", t: "CRR과 SRR", b: "다른 리전으로 보내면 CRR(Cross-Region Replication), 같은 리전 안에서 보내면 SRR(Same-Region Replication)이에요." },
-      { on: "old", t: "Batch Replication", b: "복제 규칙을 켜기 전부터 있던 객체를 한꺼번에 보내는 작업이에요. 규칙과 따로 돌려요." },
+      { on: "old", t: "Batch Replication", b: "복제 규칙을 켜기 전부터 있던 객체를 한꺼번에 보내는 작업이에요. 옛 버전도 함께 가요. 복제 규칙이 걸려 있어야 돌릴 수 있어요." },
       { on: "cases", t: "삭제 마커는 안 간다", b: "기본 설정에서는 서울에서 지워도 삭제 마커가 도쿄로 가지 않아요. 마커도 보내도록 켤 수 있어요. 버전을 콕 집어 지운 것은 복제하지 않아요." },
       { on: "same", t: "이 모형의 단순화", b: "사본이 12분 뒤 도착한다고 셌어요. 실제로는 더 빠를 때가 많고, 큰 객체는 몇 시간이 걸리기도 해요. 복제에 필요한 역할(Role)과 요금은 뺐어요." }
     ],
@@ -80,7 +108,7 @@
         next: "복제를 처음부터 이어 보기"
       },
       {
-        id: "link", nav: "복제 잇기", title: "복제를 켜면 무엇이 도쿄로 갈까요?",
+        id: "link", drag: true, nav: "복제 잇기", title: "복제를 켜면 무엇이 도쿄로 갈까요?",
         ctx: "복제를 켜기 전으로 돌아왔어요",
         text: s => s.link ? s.up ? "<p>아래 막대를 끌어 시간을 보내 보세요. 무엇이 도쿄에 도착하나요?</p>" : "<p>이제 <b>새 파일</b>을 서울 버킷으로 끌어 올려 보세요.</p>"
           : s.set ? "<p>가운데의 ‘복제 규칙’을 도쿄 버킷으로 끌어 이어 보세요. 안 이어지면 까닭을 찾아보세요.</p>" : "<p>서울에는 파일이 다섯 개 있고, 도쿄는 비어 있어요. 복제를 켜는 순간 <b>도쿄로 갈 파일을 모두</b> 눌러 보세요.</p>",
@@ -100,38 +128,63 @@
           return arrived(s).next ? ["ok", "새 파일만 도착했어요", "올리자마자가 아니라 <b>조금 뒤에</b> 도착해요. 이렇게 다른 리전으로 보내는 복제를 CRR이라고 불러요."] : ["", "서울에는 바로 올라갔어요", "도쿄로는 아직 가는 중이에요. 시간을 더 보내 보세요."];
         },
         board: s => pair(s, { sw: true, plug: s.set, up: s.link && !s.up, guess: s.set ? null : s.guess }) + `<div class="dock">${!s.set ? `<button type="button" class="do" data-act="set" data-arg="0">하나도 안 간다</button><button type="button" class="do main" data-act="set" data-arg="1" ${Object.values(s.guess).some(Boolean) ? "" : "disabled"}>이 파일들이 간다</button>` : s.link && !s.up ? `<button type="button" class="ver new" data-drag="new">${seats("ok")}<span><b>내일 좌석표</b><small>서울로 끌어 올리기</small></span></button>` : s.up ? time(s, 30) : ""}</div>`,
-        hint: s => !s.set ? ["맞히지 않아도 괜찮아요.", "파일을 누르고 ‘이 파일들이 간다’를 누르거나, ‘하나도 안 간다’를 누르세요."] : !s.link ? ["도쿄 버킷의 스위치를 보세요.", "도쿄의 버전 관리를 켜고, ‘복제 규칙’을 도쿄로 끄세요. 눌러서 집고 도쿄를 눌러도 돼요."] : ["새 파일을 올려야 복제가 일을 해요.", "‘내일 좌석표’를 서울로 끌고, 시간 막대를 12분 뒤로 끄세요."],
+        hint: s => !s.set ? ["맞히지 않아도 괜찮아요.", "파일을 누르고 ‘이 파일들이 간다’를 누르거나, ‘하나도 안 간다’를 누르세요."] : !s.link ? ["도쿄 버킷의 스위치를 보세요.", "도쿄의 버전 관리를 켜고, ‘복제 규칙’을 도쿄에 놓으세요."] : ["새 파일을 올려야 복제가 일을 해요.", "‘내일 좌석표’를 서울로 끌고, 시간 막대를 12분 뒤로 끄세요."],
         next: "먼저 있던 다섯 개는?"
       },
       {
         id: "old", nav: "빠진 다섯 개", title: "먼저 있던 파일도 도쿄로 보내 주세요",
         ctx: "새 파일만 도쿄에 있어요",
-        text: says("지안", "좌석 담당", "서울이 멈추면 포스터도 지도도 도쿄에서 꺼내야 해요. 다섯 개도 보내 주세요.") + "<p>아래 방법을 하나씩 써 보세요.</p>",
-        init: () => ({ ...start({ seoul: fresh([...OLD, "next"]), tokyo: { next: ["ok"] } }), did: null }),
+        text: says("지안", "좌석 담당", "서울이 멈추면 포스터도 지도도 도쿄에서 꺼내야 해요. 다섯 개도 보내 주세요. 버전이 늘면 보관료도 느니까 서울 것은 그대로 두고요.") + "<p>시간을 보내고, 규칙을 껐다 켜고, 파일을 골라 보내 보세요. <b>순서는 마음대로</b>예요.</p>" + word("Batch Replication", "고른 파일을 지금 한 번 복제하는 작업이에요."),
+        init: () => ({ ...start({ seoul: fresh([...OLD, "next"]), tokyo: { next: ["ok"] } }), pick: {}, did: null }),
         act: {
-          wait: s => { s.did = "wait"; s.t = 1440; }, again: s => { s.did = "again"; },
-          batch: s => { if (s.did === "batch") return false; s.did = "batch"; s.t = 0; s.way = OLD.map((f, i) => ({ f, k: "ok", at: i * 3, id: i })); return { play: ["run", 0, 30, 2200] }; }, run: (s, v) => { s.t = v; }
+          t: (s, v) => { t(s, v); if (!s.way.length) s.did = "wait"; },
+          rule: s => { s.link = !s.link; s.did = s.link ? "again" : "off"; },
+          guess: (s, f) => { s.pick[f] = !s.pick[f]; }, all: s => { const on = OLD.every(f => s.pick[f]); OLD.forEach(f => { s.pick[f] = !on; }); },
+          up: s => { const l = OLD.filter(f => s.pick[f]); if (!l.length) return false; rebase(s); l.forEach(f => put(s, f, "ok")); s.pick = {}; s.did = "up"; s.sent = l.length; return s.link ? { play: ["t", 0, 20, 1500] } : undefined; },
+          batch: s => { const l = OLD.filter(f => s.pick[f]); if (!l.length) return false; if (!s.link) { s.did = "norule"; return; } rebase(s); s.sent = batch(s, l); s.way.forEach((w, i) => { w.at = i * 3; }); s.pick = {}; s.did = s.sent ? "batch" : "none"; return s.sent ? { play: ["t", 0, 30, 2000] } : undefined; }
         },
-        goals: s => [["여섯 개가 모두 도쿄에도 있다", OLD.every(f => arrived(s)[f])]],
-        tell: s => ({ wait: ["no", "하루가 지나도 오지 않았어요", "늦게 오는 것이 아니에요. 복제 규칙은 켜기 전에 올린 파일을 <b>처음부터 보내지 않아요</b>."], again: ["no", "껐다 켜도 그대로예요", "다시 켜도 그 뒤에 올린 파일만 보내요. 먼저 있던 것은 따로 보내야 해요."], batch: ["ok", "다섯 개가 모두 건너갔어요", "<b>Batch Replication</b>은 이미 있던 객체를 한꺼번에 보내는 작업이에요. 복제 규칙을 둔 채로 따로 돌려요."] })[s.did] || null,
-        board: s => pair(s, { rows: [...OLD, "next"] }) + `<div class="dock"><button type="button" class="do" data-act="wait" ${s.did === "batch" ? "disabled" : ""}>하루 기다리기</button><button type="button" class="do" data-act="again" ${s.did === "batch" ? "disabled" : ""}>복제 규칙 껐다 켜기</button><button type="button" class="do" data-act="batch">Batch Replication 돌리기</button></div>`,
-        hint: ["규칙은 켠 뒤의 새 파일만 봐요. 규칙 말고 다른 작업이 필요해요.", "‘Batch Replication 돌리기’를 눌러 보세요."],
+        goals: s => { const T = arrived(s); return [["먼저 있던 다섯 개가 도쿄에도 있다", OLD.every(f => T[f])], ["서울에 버전을 더 쌓지 않는다", OLD.every(f => T[f]) && OLD.every(f => s.seoul[f].length === 1)]]; },
+        tell: s => {
+          const T = arrived(s), rest = OLD.filter(f => !T[f]).length, more = OLD.some(f => s.seoul[f].length > 1);
+          if (s.did === "up" || (more && !rest)) return s.link || !rest ? ["no", "새로 올린 셈이라 서울에 버전이 늘었어요", "켠 뒤에 올린 파일이니 도쿄로는 가요. 대신 똑같은 파일이 서울에 한 벌 더 쌓여 보관료를 더 내요. ‘한 번 전으로’를 누르고 다른 방법을 써 보세요."] : ["no", "서울에 버전만 늘었어요", "규칙이 꺼져 있어서 도쿄로는 가지도 않았어요. ‘한 번 전으로’를 누르세요."];
+          if (!rest) return ["ok", "다섯 개가 모두 건너갔어요", "<b>Batch Replication</b>은 이미 있던 객체를 한꺼번에 보내는 작업이에요. 서울에 새 버전도 생기지 않았어요."];
+          return { wait: s.t >= 40 ? ["no", `${s.t}분이 지나도 오지 않아요`, "하루를 기다려도 같아요. 늦게 오는 것이 아니라, 복제 규칙은 켜기 전에 올린 파일을 <b>처음부터 보내지 않아요</b>."] : ["", `${s.t}분이 지났어요`, "새 파일은 12분이면 왔죠. 시간을 더 보내 볼까요?"],
+            off: ["", "복제 규칙을 껐어요", "이제 새 파일도 안 가요. 다시 켜면 먼저 있던 것도 갈까요?"], again: ["no", "껐다 켜도 그대로예요", "다시 켜도 그 뒤에 올린 파일만 보내요. 먼저 있던 것은 따로 보내야 해요."],
+            norule: ["no", "복제 규칙이 꺼져 있어서 못 돌려요", "Batch Replication은 서울 버킷에 걸린 복제 규칙을 보고 어디로 보낼지 알아요. 규칙을 먼저 켜세요."],
+            none: ["", "고른 파일은 이미 도쿄에 있어요", "도쿄에 ‘없음’이라고 적힌 파일을 골라 보세요."],
+            batch: ["", `${s.sent}개가 건너갔고, ${rest}개가 남았어요`, "고른 파일만 보내요. 나머지도 골라서 한 번 더 돌려 보세요."] }[s.did] || null;
+        },
+        board: s => { const n = OLD.filter(f => s.pick[f]).length;
+          return pair(s, { rows: [...OLD, "next"], guess: s.pick, skip: ["next"] }) + `<div class="dock work"><button type="button" class="sw" role="switch" aria-checked="${s.link}" data-act="rule"><i></i>복제 규칙</button>${time(s, 60)}</div><div class="dock"><button type="button" class="do" data-act="all">${n === OLD.length ? "고르기 취소" : "다섯 개 모두 고르기"}</button><span class="arrow">고른 ${n}개로</span><button type="button" class="do" data-act="up" ${n ? "" : "disabled"}>서울에 다시 올리기</button><button type="button" class="do" data-act="batch" ${n ? "" : "disabled"}>Batch Replication 돌리기</button></div>`; },
+        hint: ["규칙은 켠 뒤의 새 파일만 봐요. 서울에 새로 올리지 않고 보내는 작업이 필요해요.", "규칙을 켠 채로 ‘다섯 개 모두 고르기’를 누르고, ‘Batch Replication 돌리기’를 누르세요."],
         next: "사고 세 건이 들어왔어요"
       },
       {
-        id: "cases", nav: "사고 세 건", title: "사고마다 무엇을 써야 할까요?",
-        ctx: "이제 도구가 셋이에요",
-        text: s => `<p>사고를 고르고, 도구 하나를 <b>두 버킷 위로</b> 끌어다 써 보세요. 같은 도구가 어떤 사고에는 맞고 어떤 사고에는 안 맞아요.</p>` + says("지안", "좌석 담당", CASE[s.at].want + "."),
-        init: () => ({ at: "down", did: {}, won: {} }),
-        act: { at: (s, k) => { if (s.at === k) return false; s.at = k; }, drop: (s, [w, z]) => { if (!TOOL[w] || z !== "both") return false; s.did[s.at] = w; } },
-        goals: s => Object.entries(CASE).map(([k, c]) => [c.name, s.did[k] === c.ok]),
-        tell: s => s.did[s.at] ? SAID[s.at][s.did[s.at]] : null,
-        board: s => { const x = caseState(s), did = s.did[s.at];
-          const app = !did ? "" : `<p class="app ${did === CASE[s.at].ok ? "ok" : "no"}">${did === CASE[s.at].ok ? OK : NO}<b>${s.at === "miss" ? "도쿄의 약관" : "손님 앱의 좌석표"}</b> ${{ down: did === "tokyo" ? "도쿄에서 읽어 왔어요" : "안 열려요", wrong: did === "prev" ? "멀쩡해요" : "여전히 망가졌어요", miss: did === "batch" ? "있어요" : "없어요" }[s.at]}</p>`;
-          return `<div class="tabs" role="group" aria-label="사고 고르기">${Object.entries(CASE).map(([k, c]) => `<button type="button" data-act="at" data-arg="${k}" aria-pressed="${s.at === k}">${s.did[k] === c.ok ? OK : ""}${c.name}</button>`).join("")}</div>
-            <div class="both" data-drop="both" aria-label="두 버킷에 쓰기">${pair(x, { mid: true, rows: s.at === "miss" ? ["seat", "terms"] : ["seat"] })}${app}</div>
-            <div class="tools3">${Object.entries(TOOL).map(([k, [n, d]]) => `<button type="button" class="tool" data-drag="${k}" ${did === k ? 'data-used="1"' : ""}><b>${n}</b><small>${d}</small></button>`).join("")}</div>`; },
-        hint: s => [{ down: "서울이 아예 답하지 않아요. 서울 밖에 있는 것은?", wrong: "도쿄의 맨 위도 같이 망가졌어요. 멀쩡한 것은 몇 번째에 있나요?", miss: "복제를 켜기 전에 올린 파일이에요. 조금 전 장면을 떠올려 보세요." }[s.at], { down: "‘도쿄 사본 읽기’를 두 버킷 위로 끄세요.", wrong: "‘이전 버전 되살리기’를 두 버킷 위로 끄세요.", miss: "‘Batch Replication 돌리기’를 두 버킷 위로 끄세요." }[s.at]],
+        id: "cases", drag: true, nav: "사고 세 건", title: "사고를 내고, 직접 수습해 보세요",
+        ctx: "이제 손쓸 방법이 셋이에요",
+        text: s => says("지안", "좌석 담당", CASE[s.at].want + ".") + (s.x[s.at].hit ? "<p>앱이 <b>읽는 곳</b>을 바꾸거나, <b>옛 버전</b>을 맨 위로 옮기거나, <b>Batch Replication</b>을 두 버킷 사이 선에 놓아 보세요.</p>" : "<p>위에서 사고를 고르고, 먼저 <b>사고를 일으켜</b> 무엇이 달라지는지 보세요.</p>"),
+        init: () => ({ at: "down", x: Object.fromEntries(Object.entries(CASE).map(([k, c]) => [k, { ...c.s(), hit: false, read: "s", did: null }])) }),
+        act: {
+          at: (s, k) => { if (s.at === k) return false; s.at = k; },
+          hit: s => { const x = s.x[s.at]; if (x.hit) return false; x.hit = true; if (s.at === "down") x.down = true; if (s.at === "miss") x.read = "t"; if (s.at === "wrong") { put(x, "seat", "bad"); return { play: ["tick", 0, 15, 1400] }; } },
+          read: (s, w) => { const x = s.x[s.at]; if (x.read === w) return false; x.read = w; x.did = "read"; },
+          tick: (s, v) => { s.x[s.at].t = v; },
+          drop: (s, [w, z]) => {
+            const x = s.x[s.at]; if (!x.hit) return false;
+            if (w === "batch") { if (z !== "road") return false; x.did = "batch"; if (x.down) return; rebase(x); return batch(x, Object.keys(x.seoul)) ? { play: ["tick", 0, 15, 1400] } : undefined; }
+            const [side, f, v] = w.split(":"); if (side !== z) return false;
+            if (side === "s") { const o = x.seoul[f].find(y => y.v === +v); rebase(x); put(x, f, o.k); x.did = "liftS"; return { play: ["tick", 0, 15, 1400] }; }
+            rebase(x); const l = x.tokyo[f], o = l.find(y => y.v === +v); l.unshift({ k: o.k, v: l[0].v + .5 }); x.did = "liftT";
+          }
+        },
+        goals: s => Object.entries(CASE).map(([k, c]) => [c.goal, solved(k, s.x[k])]),
+        tell: s => caseSays(s.at, s.x[s.at]),
+        board: s => { const c = CASE[s.at], x = s.x[s.at], see = appSees(x, c.f), fine = see && see.k === "ok";
+          return `<div class="tabs" role="group" aria-label="사고 고르기">${Object.entries(CASE).map(([k, y]) => `<button type="button" data-act="at" data-arg="${k}" aria-pressed="${s.at === k}">${solved(k, s.x[k]) ? OK : ""}${y.name}</button>`).join("")}</div>
+            ${pair(x, { mid: true, rows: s.at === "miss" ? ["seat", "terms"] : ["seat"], lift: x.hit && s.at === "wrong", job: x.hit })}
+            <div class="client ${fine ? "ok" : "no"}"><b>손님 앱</b><div class="opts" role="group" aria-label="손님 앱이 읽는 곳"><button type="button" data-act="read" data-arg="s" aria-pressed="${x.read === "s"}" ${x.hit ? "" : "disabled"}>서울에서 읽기</button><button type="button" data-act="read" data-arg="t" aria-pressed="${x.read === "t"}" ${x.hit ? "" : "disabled"}>도쿄에서 읽기</button></div><span>${see ? pic(c.f, see.k) : ""}${fine ? OK : NO}${NAME[c.f]} ${!see ? "안 열려요" : fine ? "멀쩡해요" : "망가졌어요"}</span></div>
+            <div class="dock">${x.hit ? `<button type="button" class="tool" data-drag="batch"><b>Batch Replication</b><small>이미 있던 파일을 도쿄로 보낸다</small></button>` : `<button type="button" class="do main" data-act="hit">${c.cause}</button>`}</div>`; },
+        hint: s => !s.x[s.at].hit ? ["사고가 나기 전에는 고칠 것이 없어요.", `아래의 ‘${CASE[s.at].cause}’를 누르세요.`] : [{ down: "서울이 아예 답하지 않아요. 서울 밖에 있는 것은?", wrong: "도쿄의 맨 위도 같이 망가졌어요. 멀쩡한 것은 몇 번째에 있나요?", miss: "복제를 켜기 전에 올린 파일이에요. 조금 전 장면을 떠올려 보세요." }[s.at], { down: "손님 앱 줄에서 ‘도쿄에서 읽기’를 누르세요.", wrong: "서울 버킷에서 ‘이전’이라고 적힌 멀쩡한 좌석표를 위쪽 점선 칸으로 끄세요.", miss: "‘Batch Replication’을 두 버킷 사이의 선에 놓으세요." }[s.at]],
         next: "배운 것을 내 말로 정리하기"
       },
       {
@@ -149,7 +202,7 @@
           bad: s => { put(s, "seat", "bad"); s.log = `서울의 좌석표를 잘못 덮어썼어요.${s.link ? " 도쿄로도 가는 중이에요." : ""}`; },
           good: s => { put(s, "seat", "ok"); s.log = `서울에 멀쩡한 좌석표를 올렸어요.${s.link ? " 도쿄로도 가는 중이에요." : ""}`; },
           del: s => { put(s, "seat", "mark"); s.log = "서울의 좌석표를 지웠어요. 삭제 마커는 기본 설정에서 도쿄로 가지 않아요."; },
-          bulk: s => { if (!s.link) { s.log = "Batch Replication은 복제 규칙이 있어야 돌릴 수 있어요."; return; } const T = arrived(s); let n = 0; Object.keys(s.seoul).forEach(f => { if (!T[f] && !s.way.some(w => w.f === f) && s.seoul[f][0] !== "mark") { [...s.seoul[f]].reverse().filter(k => k !== "mark").forEach(k => s.way.push({ f, k, at: s.t, id: s.n++ })); n++; } }); s.log = n ? "먼저 있던 파일을 도쿄로 보내는 중이에요." : "새로 보낼 파일이 없어요."; },
+          bulk: s => { if (!s.link) { s.log = "Batch Replication은 복제 규칙이 있어야 돌릴 수 있어요."; return; } const n = batch(s, Object.keys(s.seoul)); s.log = n ? `아직 안 간 버전 ${n}개를 도쿄로 보내는 중이에요. 옛 버전도 함께 가요.` : "도쿄에 없는 버전이 없어요."; },
           down: s => { s.down = !s.down; s.log = s.down ? "서울 리전이 멈췄어요. 도쿄에 도착한 것만 쓸 수 있어요." : "서울 리전이 돌아왔어요."; }
         },
         board: s => pair(s, { mid: true }) + `<p class="log">${s.log}</p><div class="dock free"><button type="button" class="do" data-act="rule">${s.link ? "복제 끄기" : "복제 켜기"}</button>${[["good", "좌석표 올리기"], ["bad", "잘못 덮어쓰기"], ["del", "지우기"], ["bulk", "Batch Replication"]].map(([a, n]) => `<button type="button" class="do" data-act="${a}" ${s.down ? "disabled" : ""}>${n}</button>`).join("")}<button type="button" class="do" data-act="down">${s.down ? "서울 켜기" : "서울 멈추기"}</button></div>${time(s)}`

@@ -4,7 +4,8 @@
    장면 = { id, nav, ctx, title, text, init(), act{}, goals(s), tell(s), board(s), hint[2], next }
    상태는 장면마다 따로 쌓는다. act 는 복사본을 고치고, false 를 돌려주면 없던 일이 된다.
    누르는 것은 data-act(+ data-arg), 막대는 input[data-act], 끄는 것은 data-drag → data-drop 이고 act.drop([무엇, 어디]) 로 온다.
-   끄는 대신 한 번 눌러 집고, 놓을 곳을 눌러도 된다(키보드도 같다). */
+   끄는 대신 한 번 눌러 집고, 놓을 곳을 눌러도 된다(키보드도 같다). 끄는 것이 있는 장면은 drag: true 를 적어 두 방법을 함께 안내한다.
+   손가락으로 끌 때는 집은 것만 화면을 밀지 않고(touch-action), 화면 끝에 닿으면 저절로 민다. */
 (() => {
   "use strict";
   const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]fast=1/.test(location.search);
@@ -55,7 +56,7 @@
   function start(L) {
     const scenes = L.scenes, ids = scenes.map(s => s.id), wide = document.body.hasAttribute("data-wide");
     const P = load();
-    let cur = Math.max(0, ids.indexOf(P.at)), hist = {}, hint = 0, held = null, busy = null, lastSoft = null, drag = null, noteOpen = false, sure = false, essay = { text: "", open: false, marks: {} };
+    let cur = Math.max(0, ids.indexOf(P.at)), hist = {}, hint = 0, held = null, moved = null, busy = null, lastSoft = null, drag = null, noteOpen = false, sure = false, essay = { text: "", open: false, marks: {} };
 
     function load() {
       const p = { done: {}, at: ids[0] };
@@ -117,22 +118,33 @@
         ? (essay.text.trim() ? `<p class="mine">${esc(essay.text)}</p>` : "") + `<p class="ask">내 답에 들어 있던 것을 눌러 표시하세요.</p><ul class="marks">${marks}</ul><p class="model"><b>이렇게 답할 수도 있어요</b>${S.answer}</p>`
         : `<label class="ask" for="essay">${S.ask}</label><textarea id="essay" rows="3" placeholder="편하게 써 보세요. 소리 내어 말해도 좋아요."></textarea>`;
     }
+    /* 다시 그리면서 누른 것이 사라지거나 꺼지면 초점이 맨 위로 튄다 — 같은 조작, 없으면 결과 칸으로 돌려놓는다 */
+    const sameAs = el => { const k = ["drag", "act", "ui", "go", "drop"].find(n => el.dataset && el.dataset[n] !== undefined); return k && `[data-${k}="${CSS.escape(el.dataset[k])}"]${el.dataset.arg !== undefined ? `[data-arg="${CSS.escape(el.dataset.arg)}"]` : ""}:not(:disabled)`; };
     function render() {
+      const was = document.activeElement, sel = was && was !== document.body ? sameAs(was) : null;
+      draw();
+      // 놓을 곳은 놓고 나면 초점을 받을 수 없는 칸으로 돌아간다 → 방금 옮긴 것으로
+      const zone = was && was.dataset && was.dataset.drop !== undefined && !was.hasAttribute("tabindex");
+      if (!was || was === document.body || (was.isConnected && !was.disabled && !zone && document.activeElement === was)) return;
+      const to = zone ? (moved !== null && $(`[data-drag="${CSS.escape(moved)}"]:not(:disabled)`)) || $("#result") : (sel && $(sel)) || (essay.open && $("[data-mark]")) || $("#result");
+      to.focus({ preventScroll: true });
+    }
+    function draw() {
       const S = sc(), s = top(), G = goals(), met = G.every(g => g[1]), open = met || P.done[S.id], tell = S.say ? null : busy ? null : S.tell(s), last = cur === scenes.length - 1;
       const skipped = scenes.slice(0, cur).filter(x => !P.done[x.id]).length;
       paint($("#steps"), `<button type="button" class="ar" data-go="${cur - 1}" ${cur ? "" : "disabled"} aria-label="앞 장면">${svg("M10 3.5 5.5 8l4.5 4.5")}</button>
         <div class="at"><span><b>${cur + 1}/${scenes.length}</b> ${S.nav}</span><ol>${scenes.map((x, i) => `<li><button type="button" data-go="${i}" class="${P.done[x.id] ? "fin" : ""}" ${i === cur ? 'aria-current="step"' : ""} aria-label="${i + 1}번 장면 ${x.nav}${P.done[x.id] ? ", 해 봄" : ""}"></button></li>`).join("")}</ol></div>
         <button type="button" class="ar" data-go="${cur + 1}" ${last ? "disabled" : ""} aria-label="다음 장면">${svg("M6 3.5 10.5 8 6 12.5")}</button>`);
-      paint($("#brief"), `${skipped ? `<p class="skip">안 해 본 장면이 ${skipped}개 있어요. 앞의 일이 이미 일어난 것으로 보여 드려요.</p>` : ""}<p class="ctx">${val(S.ctx, s) || ""}</p><h2 id="ttl" tabindex="-1">${S.title}</h2><div class="text">${val(S.text, s)}</div>${S.say ? sayBox(S.say) : ""}`);
+      paint($("#brief"), `${skipped ? `<p class="skip">안 해 본 장면이 ${skipped}개 있어요. 앞의 일이 이미 일어난 것으로 보여 드려요.</p>` : ""}<p class="ctx">${val(S.ctx, s) || ""}</p><h2 id="ttl" tabindex="-1">${S.title}</h2><div class="text">${val(S.text, s)}${S.drag ? '<p class="how">끌어서 옮겨요. 한 번 눌러 집고, 놓을 곳을 눌러도 돼요.</p>' : ""}</div>${S.say ? sayBox(S.say) : ""}`);
       paint($("#board"), S.board(s, { busy: !!busy, held }));
       const tip = val(S.hint, s), end = last && open;
       paint($("#result"), `<div class="tell ${tell ? tell[0] : "idle"}">${busy ? "<b>시간이 흐르고 있어요</b>" : tell ? `<b>${tell[1]}</b><p>${tell[2]}</p>` : ""}</div>` +
         (S.say ? "" : `<ul class="goals" aria-label="목표">${G.map(g => Lab.rule(g[0], g[1] ? true : null)).join("")}</ul>`) +
-        (end ? `<p class="bye">${L.bye}</p>` : "") +
         (hint && tip && !met ? `<p class="hint">${tip[hint - 1]}</p>` : "") +
         `<div class="foot">${busy ? '<button type="button" class="cta" data-ui="skip">끝까지 바로 보기</button>'
           : S.say ? (essay.open ? '<button type="button" class="sub" data-ui="rewrite">다시 써 보기</button>' : '<button type="button" class="cta" data-ui="reveal">내 답 확인하기</button>')
           : end ? "" : `<button type="button" class="cta" data-go="${cur + 1}" ${open ? "" : "disabled"}>${open ? S.next : "목표를 이루면 다음으로 가요"}</button>` + (tip && !met && hint < 2 ? `<button type="button" class="sub" data-ui="hint">${hint ? "하나 더 알려 주세요" : "막히면 힌트 보기"}</button>` : "")}</div>`);
+      paint($("#bye"), end ? `<p>${L.bye}</p>` : "");
       $("#undo").disabled = !!busy || H().length < 2; $("#redo").disabled = !!busy || H().length < 2;
       if ($("#essay") && $("#essay").value !== essay.text) $("#essay").value = essay.text;
       // 집은 것이 있으면 놓을 수 있는 곳을 누를 수 있게 한다
@@ -146,7 +158,7 @@
     }
 
     /* ── 누르기와 끌기 ── */
-    const drop = (what, el) => act("drop", [what, el.dataset.drop]);
+    const drop = (what, el) => { moved = what; act("drop", [what, el.dataset.drop]); };
     let skipClick = false;
     document.addEventListener("click", e => {
       if (skipClick) { skipClick = false; e.preventDefault(); return; }
@@ -185,6 +197,7 @@
     const over = (x, y) => { const n = document.elementFromPoint(x, y); return n && n.closest("[data-drop]"); };
     function endDrag() {
       if (!drag) return;
+      cancelAnimationFrame(drag.roll);
       if (drag.ghost) drag.ghost.remove();
       document.querySelectorAll(".over").forEach(n => n.classList.remove("over"));
       document.body.classList.remove("dragging"); drag = null;
@@ -192,22 +205,34 @@
     document.addEventListener("pointerdown", e => {
       skipClick = false;
       const el = e.target.closest("[data-drag]");
-      if (el && !el.disabled && !e.button && !busy) drag = { el, id: el.dataset.drag, x: e.clientX, y: e.clientY };
+      if (el && !el.disabled && !e.button && !busy) drag = { el, id: el.dataset.drag, x: e.clientX, y: e.clientY, slack: e.pointerType === "mouse" ? 6 : 10 };
     });
+    /* 놓을 곳이 화면 밖에 있을 수 있다. 끌고 위나 아래 끝에 가면 화면이 따라간다. */
+    function aim() {
+      const z = over(drag.px, drag.py);
+      document.querySelectorAll(".over").forEach(n => n !== z && n.classList.remove("over"));
+      if (z) z.classList.add("over");
+    }
+    function roll() {
+      if (!drag) return;
+      const edge = 56, v = drag.py < edge ? drag.py - edge : drag.py > innerHeight - edge ? drag.py - innerHeight + edge : 0;
+      if (v) { scrollBy(0, v / 5); aim(); }
+      drag.roll = requestAnimationFrame(roll);
+    }
     document.addEventListener("pointermove", e => {
       if (!drag) return;
       if (!drag.ghost) {
-        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < drag.slack) return;
         const r = drag.el.getBoundingClientRect();
         drag.ghost = drag.el.cloneNode(true); drag.ghost.classList.add("ghost"); drag.ghost.removeAttribute("data-drag");
         Object.assign(drag.ghost.style, { width: r.width + "px", height: r.height + "px", left: r.left + "px", top: r.top + "px" });
         document.body.append(drag.ghost); document.body.classList.add("dragging");
+        drag.px = e.clientX; drag.py = e.clientY;
+        if (!wide) drag.roll = requestAnimationFrame(roll);
       }
       e.preventDefault();
       drag.ghost.style.transform = `translate(${e.clientX - drag.x}px,${e.clientY - drag.y}px) rotate(2deg)`;
-      const z = over(e.clientX, e.clientY);
-      document.querySelectorAll(".over").forEach(n => n !== z && n.classList.remove("over"));
-      if (z) z.classList.add("over");
+      drag.px = e.clientX; drag.py = e.clientY; aim();
     });
     document.addEventListener("pointerup", e => {
       if (!drag || !drag.ghost) { drag = null; return; }
@@ -219,8 +244,8 @@
 
     /* ── 틀 ── */
     document.body.insertAdjacentHTML("afterbegin", `<header class="bar"><h1>${L.title}</h1><nav id="steps" aria-label="장면 이동"></nav><div class="tools"><button type="button" id="noteBtn" data-ui="notes" aria-haspopup="dialog">개념 노트 <i id="cnt">0</i></button><button type="button" id="reset" data-ui="reset">처음부터</button></div></header>
-      <main><div id="side"><section id="brief" aria-label="이야기"></section><section id="result" aria-label="결과와 목표" aria-live="polite"></section></div>
-      <section id="stage" aria-label="직접 해 보는 그림"><div class="back"><span>${L.label}</span><button type="button" id="undo" data-ui="undo">한 번 전으로</button><button type="button" id="redo" data-ui="redo">이 장면 처음으로</button></div><div id="board"></div></section></main>
+      <main><div id="side"><section id="brief" aria-label="이야기"></section><section id="result" tabindex="-1" aria-label="결과와 목표" aria-live="polite"></section></div>
+      <section id="stage" aria-label="직접 해 보는 그림"><div class="back"><span>${L.label}</span><button type="button" id="undo" data-ui="undo">한 번 전으로</button><button type="button" id="redo" data-ui="redo">이 장면 처음으로</button></div><div id="board"></div><div id="bye"></div></section></main>
       <aside id="notes" role="dialog" aria-label="개념 노트" hidden><div><b>개념 노트</b><button type="button" data-ui="notes">닫기</button></div><ul id="noteList"></ul></aside>`);
     settle(); render();
   }

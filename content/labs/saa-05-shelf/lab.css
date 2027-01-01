@@ -51,7 +51,7 @@ button.ln{margin-block:2px}button.ln[aria-pressed=true]{box-shadow:inset 0 0 0 2
 .was small{font-size:13px}.was{margin-top:6px;font-size:13.5px;color:var(--ink-2)}
 .receipt.flat{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:24px;padding:8px 18px}.receipt.flat h3{border:0;padding:0}.receipt.flat dl{grid-template-columns:1fr 1fr;gap:20px;padding:0}.receipt.flat .sum{border:0;padding:0;gap:12px}
 
-.early{display:grid;gap:18px;align-content:center}.early h3{font-size:19px}.early em{font-style:normal;color:var(--accent)}
+.early{display:grid;gap:18px;align-content:start;padding-top:6px}.early h3{font-size:19px}.early em{font-style:normal;color:var(--accent)}
 .days{position:relative;padding-top:4px}
 .held,.floor{height:34px;border-radius:6px;padding:5px 10px;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden}
 .held{background:var(--accent);color:#fff}.floor{margin-top:6px;background:repeating-linear-gradient(135deg,#f3c9b4 0 6px,#fae3d8 6px 12px);color:#7c2f0c}.floor:empty{visibility:hidden}

@@ -103,7 +103,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-05",
     kind: "practice",
     title: "싼 곳으로 옮겼는데 요금이 늘었다",
-    summary: "파일을 선반에 놓아 보며 읽는 횟수와 기다림에 맞는 보관 등급을 찾아요.",
+    summary: "파일을 여섯 칸에 놓아 보며 읽는 횟수와 기다림에 맞는 보관 등급을 찾아요.",
   },
   {
     id: "saa-05-door",

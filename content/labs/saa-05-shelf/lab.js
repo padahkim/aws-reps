@@ -35,7 +35,7 @@
   function verdict(f, k) {
     const c = SHELF[k], cost = monthly(k, f.reads), best = cheapest(f);
     if (c.wait > f.wait) return ["no", `${f.name}: 아직 복원 중이에요`, `${c.name}에 둔 파일은 꺼내 달라고 한 뒤 <b>${k === "gda" ? "길게는 12시간까지" : c.open}</b> 기다려야 해요. 그래서 필요한 때에 못 열었어요.`];
-    if (f.only && c.one) return ["no", `${f.name}: 사고가 난 날 사라졌어요`, "이 칸은 <b>가용 영역 한 곳</b>에만 둬요. 그곳이 무너지면 잃을 수 있어요. 하나뿐인 원본은 다시 만들 수 없어요."];
+    if (f.only && c.one) return ["no", `${f.name}: 가용 영역이 무너진 날 잃었어요`, "이 칸은 <b>가용 영역 한 곳</b>에만 둬요. 그곳이 무너지면 잃을 수 있어요. 하나뿐인 원본은 다시 만들 수 없어요."];
     if (k !== best) return ["no", `${f.name}: 한 달 ${won(cost)}, 더 싼 칸이 있어요`, c.get * f.reads > c.keep ? `보관료는 ${won(c.keep)}인데 <b>꺼내는 값</b>이 ${won(c.get * f.reads)}이에요. 읽는 횟수에 비해 꺼내는 값이 비싼 칸이에요.` : `<b>보관료</b>가 큰 몫이에요. 이만큼만 읽는다면 꺼내는 값을 조금 더 내도 보관료가 싼 칸이 나아요.`];
     return ["ok", `${f.name}: 한 달 ${won(cost)}, 조건을 지키는 칸 가운데 가장 싸요`, c.get ? `보관료 ${won(c.keep)}에 꺼내는 값 ${won(c.get * f.reads)}을 더했어요.` : "꺼내는 값이 없어서 날마다 읽어도 보관료만 내요."];
   }
@@ -81,12 +81,13 @@
     label: "요금은 가상 값 · 서울 리전 공개 요금의 순서와 비율을 본떴어요",
     bye: "<b>여기까지 했어요.</b> 아래 막대는 계속 움직여 봐도 돼요. 다음은 실습 ‘영수증 한 장만 보여 주기’예요.",
     notes: [
-      { on: "bill", t: "보관 등급(스토리지 클래스)", b: "객체마다 고르는 보관 방식이에요. 덜 꺼내는 등급일수록 보관료는 싸지고 꺼내는 값이나 기다림이 붙어요." },
+      { on: "bill", t: "보관 등급(스토리지 클래스)", b: "객체마다 고르는 보관 방식이에요. 덜 꺼내는 등급일수록 보관료는 싸지고 꺼내는 값이나 기다림이 붙어요. Glacier Flexible과 Deep Archive는 읽기 전에 꺼내 놓는 일(복원)이 필요해요." },
       { on: "early", t: "최소 보관 기간", b: "일찍 지우거나 옮겨도 이만큼은 내요. Standard-IA와 One Zone-IA는 30일, Glacier Instant와 Flexible은 90일, Deep Archive는 180일이에요. Standard에는 없어요." },
       { on: "place", t: "등급을 고르는 순서", b: "먼저 제때 열리는지, 다음에 잃어도 되는지 봐요. 남은 것 가운데 읽는 횟수로 계산해 가장 싼 것을 골라요." },
       { on: "flip", t: "One Zone-IA", b: "가용 영역 한 곳에만 두는 대신 더 싸요. 그곳이 파괴되면 잃을 수 있어서, 다시 만들 수 있는 파일에 써요." },
       { on: "rule", t: "수명 주기 규칙", b: "‘며칠이 지나면 이 등급으로 옮기고, 며칠이 지나면 지우기’를 S3에 맡기는 규칙이에요. 읽히는지는 보지 않고 날짜만 세요." },
       { on: "guess", t: "Intelligent-Tiering", b: "읽는지를 지켜보다가 30일, 90일 동안 안 읽으면 더 싼 단계로 내려요. 읽으면 다시 올리고, 꺼내는 값은 없어요. 대신 객체마다 지켜보는 값을 조금 내요." },
+      { on: "guess", t: "이 비교에서 뺀 것", b: "규칙에는 ‘90일 뒤 Glacier Instant Retrieval로’처럼 한 단계를 더 적을 수 있어요. 여기서는 한 단계만 그렸어요. 그래서 오래 안 읽힌 사진은 Intelligent-Tiering이 더 싸게 나오기도 해요." },
       { on: "bill", t: "이 모형의 단순화", b: "파일은 모두 1 TB이고, 한 번 읽을 때 전부 꺼내요. 요청 비용, 복원한 사본을 잠시 두는 값, 객체마다 지켜보는 값은 뺐어요. Glacier Flexible과 Deep Archive는 표준 복원으로 셌어요." }
     ],
     scenes: [
@@ -108,13 +109,13 @@
           if (s.day < 30) return s.guess ? ["", "그 줄을 짚었네요", "이제 한 달을 돌려서 무엇이 쌓이는지 보세요."] : null;
           const n = Object.keys(s.reads).length, t = 2000 + n * 22000;
           if (s.tried) return n < 2 ? ["ok", `${n ? "한 번만 읽으면" : "안 읽으면"} ${won(t)}, 지난달보다 싸요`, "싼 칸은 <b>거의 안 꺼낼 때만</b> 싸요. 그래서 얼마나 자주 읽는지가 등급을 가르는 첫 조건이에요."] : ["no", `${n}번 읽으면 ${won(t)}이에요`, `지난달 ${won(25000)}보다 비싸요. 보관료는 그대로 ${won(2000)}인데 읽을 때마다 ${won(22000)}이 붙어요.`];
-          return [s.guess === "get" ? "ok" : "", s.guess === "get" ? "예상대로 꺼내는 값이 늘었어요" : "예상과 달랐어요 — 괜찮아요!", `보관료는 줄었어요. 그런데 세 번 꺼낼 때마다 ${won(22000)}씩 붙었어요. 꺼낼 때마다 복원을 기다리느라 앱에서도 사진이 안 열렸고요.`];
+          return [s.guess === "get" ? "ok" : "", s.guess === "get" ? "예상대로 꺼내는 값이 늘었어요" : "예상과 달랐어요 — 괜찮아요!", `보관료는 줄었어요. 그런데 세 번 꺼냈고, 한 번에 ${won(22000)}씩 붙었어요. 꺼낼 때마다 복원을 기다리느라 앱에서도 사진이 안 열렸고요.`];
         },
         board: (s, { busy }) => {
           const n = Object.keys(s.reads).filter(d => +d < s.day).length, ran = s.day >= 30, on = s.day > 0, today = Math.floor(s.day);
           const row = (id, t, sub, was, now) => [t, sub, `<s>${won(was)}</s>${on ? won(now) : "?"}`, { id, on: s.guess === id, off: on }];
           return `<div class="two"><div class="month"><h3>공연 사진 1 TB, 이번 달</h3><ol>${Array.from({ length: 30 }, (_, d) => `<li><button type="button" data-act="read" data-arg="${d}" class="${s.reads[d] ? "read" : ""} ${on && !ran && d === today ? "now" : ""} ${on && d < s.day ? "past" : ""}" aria-pressed="${!!s.reads[d]}" aria-label="${d + 1}일, ${s.reads[d] ? "읽음" : "안 읽음"}" ${ran ? "" : "disabled"}>${d + 1}${s.reads[d] ? "<b>읽음</b>" : ""}</button></li>`).join("")}</ol>
-            <div class="app ${on && Object.keys(s.reads).some(d => s.day > +d) ? "stuck" : ""}"><b>예매 앱의 사진첩</b><span>${!on ? "사진을 불러오는 중…" : n ? `이번 달에 ${n}번 열려고 했고, 그때마다 복원이 끝나기를 길게는 <b>12시간까지</b> 기다렸어요` : "아직 아무도 열지 않았어요"}</span></div>
+            <div class="app ${on && Object.keys(s.reads).some(d => s.day > +d) ? "stuck" : ""}"><b>예매 앱의 사진첩</b><span>${!on ? "사진을 불러오는 중…" : n ? `이번 달에 ${n}번 열려고 했고, 그때마다 읽을 수 있게 꺼내 놓기(복원)를 길게는 <b>12시간까지</b> 기다렸어요` : "아직 아무도 열지 않았어요"}</span></div>
             ${ran ? "" : `<button type="button" class="do main" data-act="run" ${s.guess && !busy ? "" : "disabled"}>한 달 돌려 보기</button>`}</div>
             ${receipt("S3 청구서", [row("keep", "보관료", "맡겨 둔 값", 25000, 2000), row("get", "꺼내는 값", "읽을 때마다", 0, n * 22000), row("early", "일찍 뺀 값", "최소 보관 기간을 못 채웠을 때", 0, 0)], on ? won(2000 + n * 22000) : won(68000), { foot: `<p class="was">지난달 합계 ${won(25000)} <small>(Standard에 두고 세 번 읽음)</small></p>` })}</div>`;
         },
@@ -144,16 +145,16 @@
         next: "파일마다 알맞은 칸 찾기"
       },
       {
-        id: "place", nav: "네 개의 상자", title: "파일마다 알맞은 칸은 어디일까요?",
+        id: "place", drag: true, nav: "네 개의 상자", title: "파일마다 알맞은 칸은 어디일까요?",
         ctx: "모두 한 칸에 몰아넣은 것이 탈이었어요",
-        text: "<p>상자를 끌어 칸에 놓으면 여섯 달을 겪어 본 결과가 나와요. 세 조건이 <b>모두 ✓</b>가 되는 칸을 찾으세요.</p><p>아래로 갈수록 보관료는 싸요. 대신 무엇이 나빠지는지 오른쪽 값을 견줘 보세요.</p>" + word("가용 영역", "한 리전 안에서 서로 떨어진 건물 묶음이에요. 대부분의 칸은 세 곳 이상에 나눠 둬요."),
+        text: "<p>상자를 칸에 놓으면 여섯 달을 겪어 본 결과가 나와요. 세 조건이 <b>모두 ✓</b>가 되는 칸을 찾으세요.</p><p>아래로 갈수록 보관료는 싸요. 대신 무엇이 나빠지는지 오른쪽 값을 견줘 보세요.</p>" + word("가용 영역", "한 리전 안에서 서로 떨어진 건물 묶음이에요. 대부분의 칸은 세 곳 이상에 나눠 둬요."),
         init: () => ({ at: {} }),
         ...placing(FILES),
         hint: ["먼저 여는 시간과 두는 곳으로 안 되는 칸을 지워요. 남은 칸에서 보관료 + 꺼내는 값 × 읽는 횟수를 견줘요.", "날마다 읽으면 꺼내는 값이 없는 칸, 석 달에 한 번이면 바로 열리는 칸 가운데 보관료가 가장 싼 칸이에요."],
         next: "조건이 바뀌면?"
       },
       {
-        id: "flip", nav: "뒤집힌 조건", title: "조건이 하나씩 바뀌었어요",
+        id: "flip", drag: true, nav: "뒤집힌 조건", title: "조건이 하나씩 바뀌었어요",
         ctx: "조금 전에 맞았던 자리예요",
         text: says("서연", "사진 담당", "이건 원본이 아니라 축소판이에요. 잃어버리면 다시 만들면 돼요. 그리고 계약서는 이제 6시간 안에 열려야 한대요.") + "<p>읽는 횟수는 그대로예요. 두 상자를 옮겨야 할까요?</p>",
         init: () => ({ at: { photo: "sia", deal: "gda" } }),
@@ -188,23 +189,23 @@
           (s.who ? "<p>이제 <b>읽힌 때를 마음대로</b> 찍어 보세요. 한 칸이 닷새이고, 그동안 날마다 읽힌 거예요.</p>" : "<p>둘 가운데 어느 쪽에 맡길까요?</p>") + word("Intelligent-Tiering", "읽는지를 S3가 지켜보다가, 안 읽으면 싼 단계로 내리고 읽으면 다시 올리는 등급이에요."),
         init: () => ({ who: null, on: {} }),
         act: { who: (s, w) => { if (s.who === w) return false; s.who = w; }, paint: (s, b) => { if (!s.who) return false; s.on[b] = !s.on[b]; }, burst: s => { [19, 20, 21, 22].forEach(b => { s.on[b] = true; }); } },
-        goals: s => { const late = Object.keys(s.on).filter(b => s.on[b] && +b >= 6).length; return [["맡길 쪽을 고르고, 30일 뒤에 두 칸 넘게 읽어 본다", !!s.who && late >= 2], ["갑자기 읽혀도 꺼내는 값이 쌓이지 않는다", s.who === "smart" && late >= 2]]; },
+        goals: s => { const late = Object.keys(s.on).filter(b => s.on[b] && +b >= 6).length; return [["맡길 쪽을 고르고, 30일 뒤에 두 칸 이상 읽어 본다", !!s.who && late >= 2], ["갑자기 읽혀도 꺼내는 값이 쌓이지 않는다", s.who === "smart" && late >= 2]]; },
         tell: s => {
           if (!s.who) return null;
           const R = expand(s.on), r = ruleCost(30, R), a = smartCost(R), late = R.filter(d => d >= 30).length;
           if (late < 6) return ["", s.who === "rule" ? "30일이 지나면 무조건 내려보내요" : "30일, 90일 동안 안 읽으면 한 단계씩 내려가요", "위 칸을 눌러 사진을 읽혀 보세요. 30일이 지난 뒤에 읽히면 어떻게 되나요?"];
           return s.who === "rule" ? ["no", `꺼내는 값만 ${won(r.get)}이에요`, "규칙은 <b>날짜만</b> 세요. 다시 읽혀도 올려 보내지 않아서, 읽을 때마다 꺼내는 값을 내요."]
-            : ["ok", `꺼내는 값 없이 ${won(a.all)}이에요`, `읽히자 맨 위 단계로 올라갔어요. 날짜 규칙이었다면 ${won(r.all)}이었어요. 읽는 때를 <b>안다면</b> 규칙으로 충분하고, <b>모른다면</b> 이쪽이 맞아요.`];
+            : ["ok", `꺼내는 값 없이 ${won(a.all)}이에요`, `읽히자 맨 위 단계로 올라갔어요. 날짜 규칙이었다면 ${won(r.all)}이었어요. 옮기거나 지울 <b>날짜를 안다면</b> 규칙에 적고, <b>모른다면</b> 이쪽에 맡겨요.`];
         },
         board: s => {
           const R = expand(s.on), c = s.who === "smart" ? smartCost(R) : ruleCost(30, R);
           const days = s.who === "smart" ? tiers(R) : [...Array(LIFE).keys()].map(d => d < 30 ? "a" : "b");
           return `<div class="life"><div class="opts pair" role="group" aria-label="사진을 맡길 쪽"><button type="button" data-act="who" data-arg="rule" aria-pressed="${s.who === "rule"}"><b>수명 주기 규칙</b><small>30일이 지나면 Standard-IA로</small></button><button type="button" data-act="who" data-arg="smart" aria-pressed="${s.who === "smart"}"><b>Intelligent-Tiering</b><small>읽는지를 보고 오르내림</small></button></div>
             <div class="track ${s.who ? "" : "off"}"><h3>읽힌 때 <button type="button" class="do small" data-act="burst" ${s.who ? "" : "disabled"}>95일째에 화제가 됐다</button></h3><div class="paint">${Array.from({ length: 36 }, (_, b) => `<button type="button" data-act="paint" data-arg="${b}" aria-pressed="${!!s.on[b]}" aria-label="${b * 5 + 1}일째부터 닷새" ${s.who ? "" : "disabled"}></button>`).join("")}</div><div class="band tall">${s.who ? band(days) : ""}</div>${AXIS}
-            <p class="key"><i class="dot"></i>날마다 읽은 닷새 ${s.who === "smart" ? '<i class="t-a"></i>자주 읽는 단계 <i class="t-b"></i>30일 안 읽음 <i class="t-c"></i>90일 안 읽음' : '<i class="t-a"></i>Standard <i class="t-b"></i>Standard-IA'}</p></div>
+            <p class="key"><i class="dot"></i>날마다 읽은 닷새 ${s.who === "smart" ? '<i class="t-a"></i>자주 읽는 단계 <i class="t-b"></i>30일 동안 안 읽음 <i class="t-c"></i>90일 동안 안 읽음' : '<i class="t-a"></i>Standard <i class="t-b"></i>Standard-IA'}</p></div>
             ${s.who ? receipt("180일 청구서", [["보관료", "", won(c.keep)], ["꺼내는 값", "", c.get ? won(c.get) : "없음"]], won(c.all), { cls: "flat" }) : ""}</div>`;
         },
-        hint: s => s.who ? ["30일이 지난 뒤의 칸을 두 개 넘게 눌러 보세요.", "‘95일째에 화제가 됐다’를 누르고, 두 방법을 바꿔 가며 꺼내는 값을 보세요. 꺼내는 값이 없는 쪽이 있어요."] : ["어느 쪽이든 먼저 골라서 겪어 보세요.", "위의 두 칸 가운데 하나를 누르세요."],
+        hint: s => s.who ? ["30일이 지난 뒤의 칸을 두 개 이상 눌러 보세요.", "‘95일째에 화제가 됐다’를 누르고, 두 방법을 바꿔 가며 꺼내는 값을 보세요. 꺼내는 값이 없는 쪽이 있어요."] : ["어느 쪽이든 먼저 골라서 겪어 보세요.", "위의 두 칸 가운데 하나를 누르세요."],
         next: "표를 가리고 떠올려 보기"
       },
       {
