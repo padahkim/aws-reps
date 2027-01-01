@@ -103,6 +103,45 @@ tr.new td{background:var(--back-soft);font-weight:700}
 .exam{margin-top:14px;padding:12px 14px;border-radius:10px;background:#fff6d9;font-size:14.5px}.exam b{display:block;color:#6b4e00}
 .go{margin-top:14px;min-height:48px;width:100%;padding:0 18px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;text-align:center}
 
+/* 그림 지도 (map.js) */
+#map.pic svg{position:static;display:block;height:auto;margin:0 auto;pointer-events:auto;user-select:none;-webkit-user-select:none}
+#map.pic svg[viewBox^="0 0 330"]{max-width:420px}
+.art text{font-family:var(--sans);fill:var(--ink);font-size:13px}
+.art .h{font-size:13.5px;font-weight:800}.art .k{font-size:13px;font-weight:700}
+.art .m{font-family:var(--mono);font-size:12.5px;fill:var(--ink-2)}.art .s{font-size:12.5px;fill:var(--ink-2)}
+.art .halo{paint-order:stroke;stroke:#dde7ee;stroke-width:4px;stroke-linejoin:round}
+.sky{fill:#dde7ee}.vpcbox{fill:#fbfcfd;stroke:var(--vpc);stroke-width:3}
+.pubnet{fill:var(--pub);stroke:var(--pub-line);stroke-width:1.5}.nonet{fill:#f1f3f5;stroke:#aab6c0;stroke-width:1.5}
+.road{fill:none;stroke:#aebbc7;stroke-width:9;stroke-linecap:round}.road.cut{stroke:#c4867f;stroke-width:3;stroke-dasharray:3 10}
+.trail{fill:none;stroke:var(--go);stroke-width:5;stroke-linecap:round}.trail.back{stroke:var(--back)}
+.pole{stroke:#7b6a53;stroke-width:5;stroke-linecap:round}
+.sign{fill:#fff;stroke:#7f92a3;stroke-width:1.5}.sign.new{fill:#fff3cf;stroke:#b98200}.sign.none{fill:#f6f8fa;stroke-dasharray:4 4}
+.fence{fill:#fff;fill-opacity:.6;stroke:#8b98a4;stroke-width:2;stroke-dasharray:7 5}.fence.open{stroke:var(--back);stroke-dasharray:none}
+.srv{fill:var(--ink)}.led{fill:#7fe0a5}.art .sh{fill:#fff;font-size:14px;font-weight:800}.art .sm{fill:#c8d3dd;font-family:var(--mono);font-size:12.5px}
+.plate{fill:#ffd166}.plate.none{fill:none;stroke:#8d9dac;stroke-dasharray:3 3}.art .pm{font-family:var(--mono);font-size:12.5px;font-weight:700}.art .ps{fill:#c8d3dd;font-size:12.5px}
+.arch{fill:#5b4a97}.arch.none{fill:#f3f5f7;stroke:#8b98a4;stroke-width:1.5;stroke-dasharray:4 3}
+.face{fill:#e7b48f}.body{fill:#2f7d6d}
+.ring{fill:transparent;stroke:transparent;stroke-width:3}
+[data-hit]{cursor:pointer}[data-hit]:hover>.ring{stroke:#8fb4e3}.spot:focus{outline:none}.spot:focus-visible>.ring,.spot.sel>.ring{stroke:var(--go)}
+.spot.stop>.ring{stroke:var(--stop)}
+.flag{fill:var(--go)}.art .flagt{fill:#fff;font-size:12.5px;font-weight:800}
+.pkt>rect{fill:#dbe9fd;stroke:var(--go);stroke-width:2}.pkt path{fill:none;stroke:var(--go);stroke-width:2}
+.pkt.back>rect{fill:#d9f1e8;stroke:var(--back)}.pkt.back path{stroke:var(--back)}
+.pkt.stop>rect{fill:var(--stop-soft);stroke:var(--stop)}.pkt.stop path{stroke:var(--stop)}.pkt .tag{fill:var(--stop)}
+.key{display:flex;gap:16px;justify-content:center;margin-top:8px;font-size:13px;color:var(--ink-2)}
+.key span::before{content:"";display:inline-block;width:22px;margin-right:6px;vertical-align:4px;border-top:5px solid var(--go);border-radius:3px}
+.key .k-back::before{border-color:var(--back)}.key .k-cut::before{border-top:3px dashed #c4867f;border-radius:0}
+.ask{padding:12px 14px;border-radius:10px;background:#fff6d9}.ask>b{font-size:16px}
+.mine{margin-top:8px;font-size:14.5px}#log>.mine{padding:0 14px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;margin-top:12px}
+.cmp h4{font-size:13px;margin-bottom:5px}.cmp code{display:block;font:700 14px var(--mono);color:var(--ink)}
+.ticket{padding:10px 12px;border:2px solid var(--go);border-radius:8px;background:var(--go-soft)}.ticket.back{border-color:var(--back);background:var(--back-soft)}
+.ticket p{font-size:13px;color:var(--ink-2)}.ticket p+p{margin-top:4px}.ticket .hot code{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.cmp li{display:grid;grid-template-columns:20px 1fr;gap:6px;padding:3px 0}.cmp li i{font-weight:900;color:var(--stop)}.cmp li.yes i{color:var(--back)}
+.cmp small,td small{display:block;font:13px/1.45 var(--sans);color:var(--ink-2)}
+.about{margin-bottom:10px;font-size:14px;color:var(--ink-2)}.wait{padding:14px;border-radius:12px;background:var(--card);color:var(--ink-2)}
+fieldset.here{box-shadow:0 0 0 3px var(--go)}
+
 @media (max-width:1100px){main{grid-template:"brief brief" auto "board panel" auto "send panel" auto "learn panel" 1fr / minmax(0,1fr) 300px}}
 @media (max-width:760px){
   nav{padding:6px 14px}nav h1{width:100%;font-size:15px}nav ol{justify-content:space-between;gap:0}
