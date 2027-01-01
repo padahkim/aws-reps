@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { LabKind } from "../content/labs.ts";
 import type { ChapterData, GlossaryTerm, SectionMeta } from "../content/schema.ts";
 // 저장 키 규칙의 정본을 그대로 쓴다 — 여기서 규칙을 베끼면 게이트가 실물과 어긋난다.
 import { SELF_QUIZ_PREFIX, stableQuestionId } from "../lib/progress/keys.ts";
@@ -1042,15 +1043,38 @@ export function validateReview(labId: string, data: ReviewData): Problem[] {
   return problems;
 }
 
+/** 그림 카드(kind "cards") 데이터 — content/cards/<id>.ts 의 모양 가운데 검사하는 부분. */
+export interface CardData {
+  cards: readonly { id: string; options: Record<string, string>; views: Record<string, unknown>; doc: string }[];
+}
+
+/** 카드 데이터 검사 — 누르면 그릴 그림이 없어 화면이 깨지는 결함을 빌드에서 잡는다. */
+export function validateCards(labId: string, data: CardData): Problem[] {
+  const problems: Problem[] = [];
+  const add = (code: string, message: string) =>
+    problems.push({ chapterId: labId, code, message: `content/cards(${labId}): ${message}` });
+  const seen = new Set<string>();
+  for (const c of data.cards) {
+    if (seen.has(c.id)) add("CARD_ID_DUPLICATE", `카드 id "${c.id}" 가 중복이다`);
+    seen.add(c.id);
+    if (Object.keys(c.options).sort().join() !== Object.keys(c.views).sort().join()) {
+      add("CARD_VIEW_MISMATCH", `${c.id}: options 와 views 의 키가 정확히 같아야 한다`);
+    }
+    if (!c.doc.startsWith("https://docs.aws.amazon.com/")) add("CARD_DOC_INVALID", `${c.id}: doc 은 AWS 공식 문서 주소여야 한다`);
+  }
+  return problems;
+}
+
 /**
  * 실습 정의(content/labs.ts) 검사. `read` 는 `content/labs/<id>/<파일>` 을 읽고 없으면 던진다
  * (픽스처가 메모리 파일을 넣을 수 있게 주입받는다).
  */
 export function validateLabs(
-  labs: readonly { id: string; trackId: string; kind?: "practice" | "visual" | "review" | "today" }[],
+  labs: readonly { id: string; trackId: string; kind?: LabKind }[],
   trackList: readonly { id: string }[],
   read: (id: string, file: string) => string,
   reviews: Record<string, ReviewData> = {},
+  cardDecks: Record<string, CardData> = {},
 ): Problem[] {
   const problems: Problem[] = [];
   const add = (id: string, code: string, message: string) =>
@@ -1069,6 +1093,10 @@ export function validateLabs(
     }
   }
 
+  for (const deckId of Object.keys(cardDecks)) {
+    if (!labs.some((l) => l.id === deckId)) add(deckId, "CARDS_LAB_MISSING", "content/labs.ts 에 카드 항목이 없다");
+  }
+
   for (const lab of labs) {
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(lab.id)) add(lab.id, "LAB_ID_INVALID", "id 는 케밥 케이스여야 한다");
     if (seen.has(lab.id)) add(lab.id, "LAB_ID_DUPLICATE", "id 가 중복이다");
@@ -1077,6 +1105,13 @@ export function validateLabs(
 
     // 오늘의 복습은 등록된 묶음을 섞을 뿐 자기 데이터가 없다
     if (lab.kind === "today") continue;
+
+    if (lab.kind === "cards") {
+      const data = cardDecks[lab.id];
+      if (data) problems.push(...validateCards(lab.id, data));
+      else add(lab.id, "CARDS_DATA_MISSING", "content/cards 에 카드 데이터가 없다");
+      continue;
+    }
 
     // 복습은 독립 HTML 이 아니라 앱 화면이다 — 실물 대신 문제 데이터를 검사한다
     if (lab.kind === "review") {
@@ -1126,6 +1161,8 @@ async function main(): Promise<void> {
     fs.readFileSync(fileURLToPath(new URL(`../content/labs/${id}/${file}`, import.meta.url)), "utf8");
   const { DECKS } = await import("../content/reviews/index.ts");
   const reviews = Object.fromEntries(DECKS.map((d) => [d.id, d]));
+  const { CARD_DECKS } = await import("../content/cards/index.ts");
+  const cardDecks = Object.fromEntries(CARD_DECKS.map((d) => [d.id, d]));
   const chapters = registry.map((entry) => entry.data);
   const sources = collectChapterSources();
   const problems = [
@@ -1135,7 +1172,7 @@ async function main(): Promise<void> {
     ...validateChLinkRefs(sources, chapters),
     ...validateChapterIndex(chapters, chapterIndex),
     ...validateTracks(chapters, tracks),
-    ...validateLabs(labs, tracks, readLab, reviews),
+    ...validateLabs(labs, tracks, readLab, reviews, cardDecks),
   ];
 
   if (problems.length === 0) {
