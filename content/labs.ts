@@ -11,6 +11,7 @@ import type { TrackId } from "./tracks.ts";
 
 /** 실습을 묶는 시험 섹션. 배열 순서 = 홈에 보이는 순서. */
 export const LAB_SECTIONS = [
+  { id: "saa-01", title: "섹션 1 · VPC" },
   { id: "saa-02", title: "섹션 2 · IAM과 다중 계정" },
   { id: "saa-13", title: "섹션 13 · CloudFormation" },
 ] as const;
@@ -41,6 +42,14 @@ export const labs: LabDef[] = [
     kind: "today",
     title: "출퇴근 복습",
     summary: "공부를 시작한 섹션에서 복습 날이 된 문제를 섞어 풀어요.",
+  },
+  {
+    id: "saa-01-path",
+    trackId: "saa-c03",
+    sectionId: "saa-01",
+    kind: "visual",
+    title: "요청이 사라지는 곳",
+    summary: "요청을 보내 막힌 곳을 찾고, 라우팅 테이블·NAT 게이트웨이·보안 그룹·NACL을 고쳐 길을 이어요.",
   },
   {
     id: "saa-02-gate",
