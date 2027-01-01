@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { labs, loadLabHtml } from "@/lib/content";
+import { CardDeckView } from "./card-deck";
 import { CommuteReview } from "./commute-review";
 import { LabFrame } from "./lab-frame";
 
@@ -27,6 +28,7 @@ export default async function LabPage({ params }: Props) {
   if (lab.kind === "today") return <CommuteReview />;
   if (lab.kind === "review") return <CommuteReview deckId={lab.id} />;
   const review = labs.find((l) => l.kind === "review" && l.sectionId === lab.sectionId);
+  if (lab.kind === "cards") return <CardDeckView deckId={lab.id} next={review && { id: review.id, title: review.title }} />;
 
   return (
     <div className="lab-shell" data-kind={lab.kind}>

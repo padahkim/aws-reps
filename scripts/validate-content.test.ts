@@ -997,6 +997,20 @@ expectLab(
   null,
 );
 
+// ── 그림 카드 (kind "cards") ─────────────────────
+const CARD_LAB = { id: "cards-a", trackId: "saa-c03", kind: "cards" as const };
+const card = (over: Record<string, unknown> = {}) => ({
+  id: "c1", options: { a: "가" }, views: { a: {} }, doc: "https://docs.aws.amazon.com/x.html", ...over,
+});
+const cardCodes = (cards?: ReturnType<typeof card>[], defs = [CARD_LAB]) =>
+  codes(validateLabs(defs, [{ id: "saa-c03" }], noHtml, {}, cards ? { "cards-a": { cards } } : {}));
+expectLab("정상 카드 → 통과", cardCodes([card()]), null);
+expectLab("카드 데이터 없음", cardCodes(), "CARDS_DATA_MISSING");
+expectLab("실습 목록에 없는 카드 묶음", cardCodes([card()], []), "CARDS_LAB_MISSING");
+expectLab("카드 id 중복", cardCodes([card(), card()]), "CARD_ID_DUPLICATE");
+expectLab("그림 없는 옵션", cardCodes([card({ views: {} })]), "CARD_VIEW_MISMATCH");
+expectLab("공식 문서가 아닌 주소", cardCodes([card({ doc: "https://example.com" })]), "CARD_DOC_INVALID");
+
 console.log("");
 if (failures === 0) {
   console.log("✓ 모든 픽스처 통과");

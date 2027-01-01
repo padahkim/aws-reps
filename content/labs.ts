@@ -5,17 +5,20 @@
  * Node 스크립트(validate-content·gen-sw)가 직접 로드하므로 React·앱 모듈을 import 하지
  * 않는 순수 TS 로 유지한다 (content/tracks.ts 와 같은 이유).
  */
+import { saa01Cards } from "./cards/saa-01-cards.ts";
+import { saa01 } from "./reviews/saa-01-commute.ts";
 import { saa02 } from "./reviews/saa-02-commute.ts";
 import { saa13 } from "./reviews/saa-13-commute.ts";
 import type { TrackId } from "./tracks.ts";
 
 /** 실습을 묶는 시험 섹션. 배열 순서 = 홈에 보이는 순서. */
 export const LAB_SECTIONS = [
+  { id: "saa-01", title: "섹션 1 · VPC" },
   { id: "saa-02", title: "섹션 2 · IAM과 다중 계정" },
   { id: "saa-13", title: "섹션 13 · CloudFormation" },
 ] as const;
 
-export type LabKind = "practice" | "visual" | "review" | "today";
+export type LabKind = "practice" | "visual" | "cards" | "review" | "today";
 
 export interface LabDef {
   /** URL 조각이자 `content/labs/<id>/` 폴더 이름. */
@@ -25,6 +28,7 @@ export interface LabDef {
   sectionId: (typeof LAB_SECTIONS)[number]["id"] | null;
   /**
    * practice = 큰 화면용 실습, visual = 휴대폰에서도 되는 HTML(그림 카드·심사 문제),
+   * cards = 눌러 보는 그림 카드(앱 화면),
    * review = 섹션 하나의 복습(앱 화면), today = 시작한 섹션을 섞는 오늘의 복습(앱 화면).
    */
   kind: LabKind;
@@ -41,6 +45,30 @@ export const labs: LabDef[] = [
     kind: "today",
     title: "출퇴근 복습",
     summary: "공부를 시작한 섹션에서 복습 날이 된 문제를 섞어 풀어요.",
+  },
+  {
+    id: "saa-01-path",
+    trackId: "saa-c03",
+    sectionId: "saa-01",
+    kind: "visual",
+    title: "요청이 사라지는 곳",
+    summary: "요청을 보내 막힌 곳을 찾고, 라우팅 테이블·NAT 게이트웨이·보안 그룹·NACL을 고쳐 길을 이어요.",
+  },
+  {
+    id: "saa-01-cards",
+    trackId: "saa-c03",
+    sectionId: "saa-01",
+    kind: "cards",
+    title: `VPC 카드 ${saa01Cards.cards.length}장`,
+    summary: "주소 범위, 엔드포인트, 피어링, VPN, Flow Logs처럼 실습에 없는 개념을 눌러 비교해요.",
+  },
+  {
+    id: "saa-01-commute",
+    trackId: "saa-c03",
+    sectionId: "saa-01",
+    kind: "review",
+    title: `출퇴근 복습 ${saa01.questions.length}문제`,
+    summary: "열리지 않는 사이트, 멈춘 AZ, 네트워크 잇기 상황을 떠올리며 VPC를 되짚어요.",
   },
   {
     id: "saa-02-gate",

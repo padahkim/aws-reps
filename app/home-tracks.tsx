@@ -128,7 +128,7 @@ export function HomeTracks({
 
   const active = tracks.find((t) => t.id === activeId) ?? tracks[0];
   const foundationTrack = tracks.find((t) => t.id === "foundation" && t.chapters.length > 0);
-  const practiceCount = (t: TrackViewModel) => t.labs.filter((l) => l.kind === "practice" || l.kind === "visual").length;
+  const practiceCount = (t: TrackViewModel) => t.labs.filter((l) => l.kind !== "review" && l.kind !== "today").length;
   const reviewCount = (t: TrackViewModel) => t.labs.filter((l) => l.kind === "review").length;
   // 챕터 없이 실습만 있는 트랙은 "챕터 0개" 대신 실습 수를 말한다
   const countLabel =
