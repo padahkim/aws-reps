@@ -1,42 +1,12 @@
 /**
- * SAA 출퇴근 복습 — CloudFormation 상황 문제·해설·용어. 화면은 app/labs/[lab]/commute-review.tsx,
- * 채점·간격 규칙은 lib/review/commute-core.ts 가 소유한다. 검증기(Node)가 직접 로드하므로
- * React·앱 모듈을 import 하지 않는 순수 TS 로 유지한다.
- *
- * 표시 문법: `[[보이는 말|용어키]]` = 눌러서 풀이 보기, `{핵심 구절}` = 채점 뒤 밑줄.
- * 문제는 모두 직접 쓴 연습문제다. `id` 는 저장 기록의 열쇠라 바꾸거나 다시 쓰지 않는다 — 새 문제는
- * 새 id 로 뒤에 붙인다. 화면에 나오는 문제 수는 이 배열의 길이에서 계산한다.
+ * 섹션 13 CloudFormation 복습 묶음. 데이터 모양과 쓰는 규칙은 ./types.ts, 그림은
+ * app/labs/[lab]/figs-saa-13.tsx 에 있다.
  */
+import type { ReviewDeck, ReviewQuestion, ReviewTerms } from "./types.ts";
 
-/** 조건 하나 — 처음 조건(base)이거나 바꾼 조건(flip). */
-export interface ReviewCase {
-  answer: string;
-  /** 답을 가른 구절 — 결과·바뀐 문제의 "처음 조건" 줄에 쓴다. */
-  key: string;
-  text: string;
-  ask: string;
-  lead: string;
-  body: string;
-  /** 정답을 뺀 선택지마다 하나씩. */
-  why: Record<string, string>;
-  /** 덧붙임 문장. 없으면 빈 문자열. */
-  more: string;
-  /** DOC 아래 경로. */
-  doc: string;
-}
+export type Saa13Fig = "lens" | "spread" | "remove" | "rollback" | "values" | "secret" | "wait" | "guard";
 
-export interface ReviewQuestion {
-  id: string;
-  stop: string;
-  topic: string;
-  /** 선택지 id → [이름, 부제] */
-  choices: Record<string, readonly [name: string, sub: string]>;
-  base: ReviewCase;
-  flip: ReviewCase;
-  fig: "lens" | "spread" | "remove" | "rollback" | "values" | "secret" | "wait" | "guard";
-}
-
-export const TERMS: Record<string, readonly [name: string, description: string]> = {
+const terms: ReviewTerms = {
   tpl:["템플릿","만들고 싶은 AWS 자원을 적어 둔 설계도 파일이에요."],
   stack:["스택","템플릿 한 장으로 함께 만들고, 고치고, 지우는 AWS 자원 묶음이에요."],
   sg:["보안 그룹","서버나 DB로 들어오고 나가는 통신을 포트별로 허용하는 규칙이에요."],
@@ -50,8 +20,8 @@ export const TERMS: Record<string, readonly [name: string, description: string]>
   vault:["암호 보관 서비스","암호를 암호화해서 맡겨 두고, 허락된 사람과 프로그램만 꺼내 쓰는 곳이에요. AWS에는 Secrets Manager가 있어요."],
   boot:["시작 스크립트","서버가 처음 켜질 때 자동으로 실행할 명령을 적어 둔 거예요. EC2에서는 UserData에 적어요."],
 };
-export const DOC = "https://docs.aws.amazon.com/AWSCloudFormation/latest/";
-export const QUESTIONS: ReviewQuestion[] = [
+
+const questions: ReviewQuestion<Saa13Fig>[] = [
  {id:"q1", stop:"배포 전날", topic:"운영 DB가 걱정되는 업데이트",
   choices:{cs:["변경 세트","Change set"], drift:["드리프트 감지","Drift detection"], policy:["스택 정책","Stack policy"]},
   base:{answer:"cs", key:"반영하기 전에",
@@ -173,3 +143,12 @@ export const QUESTIONS: ReviewQuestion[] = [
     more:"스택 정책을 걸면 모든 자원이 기본으로 막혀요. 서버처럼 고칠 자원은 허용한다고 적어야 해요.", doc:"UserGuide/protect-stack-resources.html"},
   fig:"guard"},
 ];
+
+export const saa13: ReviewDeck = {
+  id: "saa-13-commute",
+  name: "CloudFormation",
+  about: "CloudFormation을 티켓 서비스에 빗대어 직접 만든 연습문제예요. 실제 시험 문제가 아니에요.",
+  docBase: "https://docs.aws.amazon.com/AWSCloudFormation/latest/",
+  terms,
+  questions,
+};

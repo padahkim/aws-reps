@@ -1047,7 +1047,7 @@ export function validateReview(labId: string, data: ReviewData): Problem[] {
  * (픽스처가 메모리 파일을 넣을 수 있게 주입받는다).
  */
 export function validateLabs(
-  labs: readonly { id: string; trackId: string; kind?: "practice" | "visual" | "review" }[],
+  labs: readonly { id: string; trackId: string; kind?: "practice" | "visual" | "review" | "today" }[],
   trackList: readonly { id: string }[],
   read: (id: string, file: string) => string,
   reviews: Record<string, ReviewData> = {},
@@ -1058,11 +1058,25 @@ export function validateLabs(
   const trackIds = new Set(trackList.map((t) => t.id));
   const seen = new Set<string>();
 
+  // 모든 복습 묶음이 저장 공간 하나를 쓴다 — 문제 id 가 섹션을 넘어 겹치면 기록이 섞인다
+  const owner = new Map<string, string>();
+  for (const [deckId, deck] of Object.entries(reviews)) {
+    if (!labs.some((l) => l.id === deckId)) add(deckId, "REVIEW_LAB_MISSING", "content/labs.ts 에 복습 항목이 없다");
+    for (const q of deck.questions) {
+      const other = owner.get(q.id);
+      if (other && other !== deckId) add(deckId, "REVIEW_ID_SHARED", `문제 id "${q.id}" 를 ${other} 도 쓴다`);
+      owner.set(q.id, deckId);
+    }
+  }
+
   for (const lab of labs) {
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(lab.id)) add(lab.id, "LAB_ID_INVALID", "id 는 케밥 케이스여야 한다");
     if (seen.has(lab.id)) add(lab.id, "LAB_ID_DUPLICATE", "id 가 중복이다");
     seen.add(lab.id);
     if (!trackIds.has(lab.trackId)) add(lab.id, "LAB_TRACK_UNKNOWN", `트랙 "${lab.trackId}" 가 없다`);
+
+    // 오늘의 복습은 등록된 묶음을 섞을 뿐 자기 데이터가 없다
+    if (lab.kind === "today") continue;
 
     // 복습은 독립 HTML 이 아니라 앱 화면이다 — 실물 대신 문제 데이터를 검사한다
     if (lab.kind === "review") {
@@ -1110,8 +1124,8 @@ async function main(): Promise<void> {
   const { labs } = await import("../content/labs.ts");
   const readLab = (id: string, file: string) =>
     fs.readFileSync(fileURLToPath(new URL(`../content/labs/${id}/${file}`, import.meta.url)), "utf8");
-  const commute = await import("../content/reviews/saa-13-commute.ts");
-  const reviews = { "saa-13-commute": { terms: commute.TERMS, questions: commute.QUESTIONS } };
+  const { DECKS } = await import("../content/reviews/index.ts");
+  const reviews = Object.fromEntries(DECKS.map((d) => [d.id, d]));
   const chapters = registry.map((entry) => entry.data);
   const sources = collectChapterSources();
   const problems = [

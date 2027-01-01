@@ -128,11 +128,12 @@ export function HomeTracks({
 
   const active = tracks.find((t) => t.id === activeId) ?? tracks[0];
   const foundationTrack = tracks.find((t) => t.id === "foundation" && t.chapters.length > 0);
-  const practiceCount = (t: TrackViewModel) => t.labs.filter((l) => l.kind !== "review").length;
+  const practiceCount = (t: TrackViewModel) => t.labs.filter((l) => l.kind === "practice" || l.kind === "visual").length;
+  const reviewCount = (t: TrackViewModel) => t.labs.filter((l) => l.kind === "review").length;
   // 챕터 없이 실습만 있는 트랙은 "챕터 0개" 대신 실습 수를 말한다
   const countLabel =
     active.chapters.length === 0 && active.labs.length > 0
-      ? `실습 ${practiceCount(active)}개 · 복습 ${active.labs.length - practiceCount(active)}개`
+      ? `실습 ${practiceCount(active)}개 · 복습 ${reviewCount(active)}개`
       : `챕터 ${active.chapters.length}개`;
 
   return (
@@ -182,7 +183,7 @@ export function HomeTracks({
 
       {/* 휴대폰 복습의 입구 — 첫 화면에 들어오도록 트랙 카드 바로 아래 둔다 */}
       {active.labs
-        .filter((l) => l.kind === "review")
+        .filter((l) => l.kind === "today")
         .map((l) => (
           <ReviewCard key={l.id} labId={l.id} />
         ))}

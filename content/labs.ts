@@ -5,7 +5,8 @@
  * Node 스크립트(validate-content·gen-sw)가 직접 로드하므로 React·앱 모듈을 import 하지
  * 않는 순수 TS 로 유지한다 (content/tracks.ts 와 같은 이유).
  */
-import { QUESTIONS } from "./reviews/saa-13-commute.ts";
+import { saa02 } from "./reviews/saa-02-commute.ts";
+import { saa13 } from "./reviews/saa-13-commute.ts";
 import type { TrackId } from "./tracks.ts";
 
 /** 실습을 묶는 시험 섹션. 배열 순서 = 홈에 보이는 순서. */
@@ -14,13 +15,19 @@ export const LAB_SECTIONS = [
   { id: "saa-13", title: "섹션 13 · CloudFormation" },
 ] as const;
 
+export type LabKind = "practice" | "visual" | "review" | "today";
+
 export interface LabDef {
   /** URL 조각이자 `content/labs/<id>/` 폴더 이름. */
   id: string;
   trackId: TrackId;
-  sectionId: (typeof LAB_SECTIONS)[number]["id"];
-  /** practice = 큰 화면용 실습, visual = 휴대폰에서도 되는 HTML(그림 카드·심사 문제), review = 휴대폰에서도 푸는 복습. */
-  kind: "practice" | "visual" | "review";
+  /** 여러 섹션을 섞는 today 만 null. */
+  sectionId: (typeof LAB_SECTIONS)[number]["id"] | null;
+  /**
+   * practice = 큰 화면용 실습, visual = 휴대폰에서도 되는 HTML(그림 카드·심사 문제),
+   * review = 섹션 하나의 복습(앱 화면), today = 시작한 섹션을 섞는 오늘의 복습(앱 화면).
+   */
+  kind: LabKind;
   title: string;
   summary: string;
 }
@@ -28,12 +35,28 @@ export interface LabDef {
 /** 배열 순서 = 섹션 안에서 보이는 순서. */
 export const labs: LabDef[] = [
   {
+    id: "saa-review",
+    trackId: "saa-c03",
+    sectionId: null,
+    kind: "today",
+    title: "출퇴근 복습",
+    summary: "공부를 시작한 섹션에서 복습 날이 된 문제를 섞어 풀어요.",
+  },
+  {
     id: "saa-02-gate",
     trackId: "saa-c03",
     sectionId: "saa-02",
     kind: "visual",
     title: "출입 심사대",
     summary: "AWS에 온 요청 27건을 정책 서류로 심사하며 IAM, 역할, 교차 계정, SCP를 7일 동안 익혀요.",
+  },
+  {
+    id: "saa-02-commute",
+    trackId: "saa-c03",
+    sectionId: "saa-02",
+    kind: "review",
+    title: `출퇴근 복습 ${saa02.questions.length}문제`,
+    summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
   },
   {
     id: "saa-13-stack",
@@ -104,7 +127,7 @@ export const labs: LabDef[] = [
     trackId: "saa-c03",
     sectionId: "saa-13",
     kind: "review",
-    title: `출퇴근 복습 ${QUESTIONS.length}문제`,
+    title: `출퇴근 복습 ${saa13.questions.length}문제`,
     summary: "배포·실패·암호·삭제 상황을 떠올리며 CloudFormation을 되짚어요.",
   },
 ];

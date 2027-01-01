@@ -982,6 +982,21 @@ expectLab("핵심 구절 없음", reviewCodes(reviewData({ text: "[[말|k]]" }))
 expectLab("핵심 구절 둘", reviewCodes(reviewData({ text: "{a} {b}" })), "REVIEW_KEY_PHRASE");
 expectLab("doc 비어 있음", reviewCodes(reviewData({ doc: "" })), "REVIEW_DOC_MISSING");
 
+const noHtml = () => {
+  throw new Error("복습은 HTML 을 읽지 않는다");
+};
+const REVIEW_B = { ...REVIEW_LAB, id: "review-b" };
+const twoDecks = (idsB: string[], defs = [REVIEW_LAB, REVIEW_B]) =>
+  codes(validateLabs(defs, [{ id: "saa-c03" }], noHtml, { "review-a": reviewData(), "review-b": reviewData({}, idsB) }));
+expectLab("섹션이 달라도 문제 id 공유 금지", twoDecks(["q1"]), "REVIEW_ID_SHARED");
+expectLab("섹션마다 다른 문제 id → 통과", twoDecks(["b1"]), null);
+expectLab("실습 목록에 없는 묶음", twoDecks(["b1"], [REVIEW_LAB]), "REVIEW_LAB_MISSING");
+expectLab(
+  "오늘의 복습은 자기 데이터가 없어도 된다",
+  codes(validateLabs([{ ...REVIEW_LAB, kind: "today" as const }], [{ id: "saa-c03" }], noHtml)),
+  null,
+);
+
 console.log("");
 if (failures === 0) {
   console.log("✓ 모든 픽스처 통과");

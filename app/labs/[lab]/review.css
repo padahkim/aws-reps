@@ -783,6 +783,32 @@ main:has(> .review) {
   text-align: right;
 }
 
+/* 오늘의 복습 첫 화면 — 섹션 목록 */
+.review .rv-decks {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.review .rv-decks a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.1rem 0.75rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card-bg);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.review .rv-decks small {
+  font-size: 0.875rem;
+  color: var(--card-muted);
+}
+
 /* 좁거나 글자가 크면 날짜가 다음 줄로 내려간다 — 열을 나누면 이름이 한 글자씩 꺾인다 */
 .review .rv-stops > li {
   display: flex;
@@ -893,6 +919,7 @@ main:has(> .review) {
   .review .rv-choice:hover,
   .review .rv-fold > summary:hover,
   .review .rv-seg button:hover,
+  .review .rv-decks a:hover,
   .review button.rv-head:hover {
     border-color: var(--accent);
   }

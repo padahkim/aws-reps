@@ -3,22 +3,26 @@
  * 그대로인지 확인한다. 실행: `npm run progress:test`. 하나라도 어긋나면 종료 코드 1.
  * (`lib/progress/review-core.test.ts` 와 같은 방식 — 러너 없이 node 가 직접 실행한다.)
  */
+import { saa13 } from "../../content/reviews/saa-13-commute.ts";
 import {
   ALL_IDS,
   byId,
   cardState,
   choose,
+  DECKS,
   dueIds,
   dueNote,
   grade,
+  idsOf,
   isDue,
   mark,
   nextStop,
   parseSaved,
   parseText,
   plus,
-  QUESTIONS,
   schedule,
+  SESSION_MAX,
+  sessionIds,
   startDueOrAll,
   startRun,
   toFlip,
@@ -49,6 +53,8 @@ function expectSame(label: string, actual: unknown, expected: unknown): void {
 }
 
 const T = "2026-12-22";
+const CFN = idsOf(saa13);
+const QUESTIONS = DECKS.flatMap((d) => d.questions);
 
 /* ── 옛 저장값 (d7a91c7 의 iframe 판이 쓰던 모양, pick 없음) ── */
 /** 3문제이던 때 저장된 문제 묶음 — 문제가 늘어도 이 기록은 그대로 읽혀야 한다. */
@@ -102,7 +108,7 @@ expectSame("상속 키 → null", withPick("ask", "toString"), null);
 expectSame("고르는 화면이 아니면 null", withPick("why", "cs"), null);
 
 console.log("\n── 채점 ──");
-const q1 = QUESTIONS[0];
+const q1 = byId.q1;
 expectSame("정답+확신 = solid", mark(q1, "base", { pick: "cs", sure: true }), "solid");
 expectSame("정답+찍음 = guess", mark(q1, "base", { pick: "cs", sure: false }), "guess");
 expectSame("오답 = wrong", mark(q1, "base", { pick: "drift", sure: true }), "wrong");
@@ -163,14 +169,14 @@ const recsOf = (rec: Rec, over: Record<string, Rec> = {}): Record<string, Rec> =
 const END: Rec = { stage: 4, due: null };
 const LATER: Rec = { stage: 3, due: "2026-12-29" };
 const withRecs = (recs: Record<string, Rec>): Saved => ({ v: 1, recs, run: null });
-expectSame("복습 날이 없으면 전체로 시작", startDueOrAll(withRecs(recsOf(LATER)), T).run!.ids, ALL_IDS);
-expectSame("복습 날이 된 것만", startDueOrAll(withRecs(recsOf(LATER, { q1: { stage: 1, due: T } })), T).run!.ids, ["q1"]);
+expectSame("복습 날이 없으면 섹션 전체로 시작", startDueOrAll(withRecs(recsOf(LATER)), T, CFN).run!.ids, CFN);
+expectSame("복습 날이 된 것만", startDueOrAll(withRecs(recsOf(LATER, { q1: { stage: 1, due: T } })), T, CFN).run!.ids, ["q1"]);
 
 console.log("\n── 문제가 늘어난 뒤 ──");
-expectSame("기존 id 는 그대로 앞에 있다", ALL_IDS.slice(0, 3), OLD_IDS);
-expectSame("문제 수", ALL_IDS.length, 8);
-const NEW_IDS = ALL_IDS.slice(3);
-expectSame("옛 3문제를 끝낸 사람에게는 새 문제만", dueIds({ q1: END, q2: END, q3: LATER }, T), NEW_IDS);
+expectSame("기존 id 는 그대로 앞에 있다", CFN.slice(0, 3), OLD_IDS);
+expectSame("문제 수", CFN.length, 8);
+const NEW_IDS = CFN.slice(3);
+expectSame("옛 3문제를 끝낸 사람에게는 새 문제만", dueIds({ q1: END, q2: END, q3: LATER }, T, CFN), NEW_IDS);
 expectSame("옛 3문제 풀이를 이어 끝내면 3문제로 끝난다", [s.run!.ids, s.run!.phase], [OLD_IDS, "done"]);
 expectSame("안내 문구 — 모두 새 문제·섞임·복습만", [dueNote(5, 5), dueNote(6, 5), dueNote(2, 0)], [
   "아직 풀지 않은 문제예요.",
@@ -195,6 +201,18 @@ expectSame("새 문제가 섞인 복습 날", card({ q1: { stage: 1, due: T }, q
 expectSame("오늘은 없음 — 가장 이른 날", card(recsOf(END, { q1: LATER, q2: { stage: 2, due: "2026-12-25" } })), { kind: "none", due: "2026-12-25" });
 expectSame("모두 4단계", card(recsOf(END)), { kind: "finished" });
 expectSame("done 풀이는 카드에 영향 없음", card({}, legacyRun("done", 2) as never), { kind: "fresh" });
+
+console.log("\n── 여러 섹션 섞기 ──");
+expectSame("문제 id 는 섹션을 넘어 겹치지 않는다", new Set(ALL_IDS).size, ALL_IDS.length);
+expectSame("시작하지 않은 섹션은 섞지 않는다", sessionIds({ q1: END }, T), CFN.slice(1));
+expectSame("시작한 섹션이 없으면 낼 문제도 없다", sessionIds({}, T), []);
+expectSame(
+  "오래된 복습부터, 새 문제는 뒤",
+  sessionIds({ q5: { stage: 1, due: "2026-12-20" }, q2: { stage: 1, due: T }, q1: END }, T).slice(0, 3),
+  ["q5", "q2", "q3"],
+);
+expectSame("한 번에 내는 수를 넘지 않는다", sessionIds(recsOf({ stage: 1, due: T }), T).length, Math.min(SESSION_MAX, ALL_IDS.length));
+expectSame("복습 날이 없으면 가까운 날짜부터", sessionIds(recsOf(END, { q4: LATER }), T)[0], "q4");
 
 console.log("\n── 표시 문법 ──");
 expectSame("핵심 구절 안의 용어", parseText("a [[보안 그룹|sg]]을 {[[콘솔|console]]에서} b"), [
