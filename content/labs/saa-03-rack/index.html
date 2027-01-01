@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>여덟 번째 서버가 뜨지 않는다 · aws-reps SAA</title>
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<div class="shell">
+  <header class="hdr">
+    <div class="hl"><span class="track">SAA 섹션 3 · 실습 4</span><h1>여덟 번째 서버가 뜨지 않는다</h1></div>
+    <nav class="pager" aria-label="단계 이동">
+      <button type="button" class="pg" id="prev" aria-label="이전 단계">‹</button>
+      <div class="where"><span id="wT"></span><div class="dots" id="dots"></div></div>
+      <button type="button" class="pg" id="next" aria-label="다음 단계">›</button>
+    </nav>
+    <div class="hr"><button type="button" class="hbtn" id="btnNote" aria-haspopup="dialog">개념 노트 <b id="cnt">0</b></button><button type="button" class="hbtn" id="btnRestart">처음부터</button></div>
+  </header>
+  <main class="main">
+    <section class="side" aria-label="설명"><div class="card">
+      <div class="body" id="body"><p class="ctx" id="ctx"></p><div id="live" aria-live="polite"><h2 id="ttl"></h2><div id="txt" style="display:contents"></div></div><div id="more" style="display:contents"></div></div>
+      <div class="foot" id="foot"></div>
+    </div></section>
+    <section class="board" aria-label="직접 해 보는 그림">
+      <div class="meta"><span class="t">교육용 모형</span><span class="t">랙 수와 지연 눈금은 가상 값</span><div class="tools"><button type="button" id="undo">되돌리기</button><button type="button" id="redo">이 단계 다시</button></div></div>
+      <div id="dg"></div>
+      <div class="log"><b>무슨 일이 있었나</b><ol id="log" aria-live="polite"></ol></div>
+    </section>
+  </main>
+  <footer class="status"><p id="hint"></p><div class="keys"><span><kbd>←</kbd> <kbd>→</kbd> 단계</span><span><kbd>Z</kbd> 되돌리기</span><span><kbd>S</kbd> 재생 건너뛰기</span><span><kbd>N</kbd> 개념 노트</span></div></footer>
+  <aside id="drawer" class="drawer" role="dialog" aria-label="개념 노트" hidden>
+    <div class="dh"><b>개념 노트</b><button type="button" id="drawerX" aria-label="닫기">✕</button></div>
+    <p>해 본 단계만큼 열려요.</p><div id="notes"></div>
+  </aside>
+</div>
+<noscript>이 실습은 JavaScript가 필요해요.</noscript>
+<script src="shell.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>
