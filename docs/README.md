@@ -11,6 +11,7 @@ aws-reps의 프로젝트 문서 모음. 코드가 아닌 **설명·근거·계�
 | [`CURRICULUM.md`](CURRICULUM.md) | **커리큘럼 도면** — 24챕터 트리·스펙 v3.2. 앱·콘텐츠 세션이 참조하는 기준 문서 | 사람이 직접 |
 | [`EXAM_TASK_MAP.md`](EXAM_TASK_MAP.md) | **시험 과제 맵 (DVA-C03)** — 공식 가이드 Task·Skill ↔ 커리큘럼 챕터 매핑, 역인덱스, 갭 목록. C02판은 `_frozen/` | 시험 가이드 개정 시 |
 | [`VERIFIED_FACTS.md`](VERIFIED_FACTS.md) | AWS 사실 검증 캐시 (구성기 부산물 — 콘텐츠 작성 참고용, 코드 미참조. _frozen 이동 후보) | — |
+| [`SAA_SECTION_GUIDE.md`](SAA_SECTION_GUIDE.md) | **SAA 섹션 제작 설명서** — 새 섹션(실습 → 카드 → 복습)을 만들 때 지킬 것과 고르는 법, 합격 기준표, 등록할 파일, 검사와 검수 | 사람이 직접 |
 
 ## SAA 학습 설계 참고 자료
 

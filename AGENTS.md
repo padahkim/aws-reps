@@ -29,6 +29,7 @@ AWS DVA-C03 학습 사이트 (2026-12-01부터 C03 — C02는 2026-11-30 응시 
   - `Credential Report` → 영문 단수, 한국어 `자격 증명 보고서`
 - **문항 생성물 주의**: 챕터 `drills.ts`는 `content/drills-src/*.json`에서 `scripts/import-drills.ts`로 생성된다. 문항을 고칠 때는 원본 JSON을 수정하고 재임포트한다.
 - **챕터 검수 시 3관점**: ① AWS 공식 문서 대조(`docs/VERIFIED_FACTS.md` 또는 공식 문서 URL 근거 — 기억에 의존 금지), ② 본문·그림(`figs.tsx`)·인출 카드·셀프 퀴즈·outro 간 내부 일관성, ③ 학습자 페르소나(정의 전 사용·본문에 없는 재료 요구·시험 메타지식 인출 여부).
+- **SAA 섹션 제작**: 새 SAA 섹션(실습·카드·복습)을 만들거나 검수할 때는 [`docs/SAA_SECTION_GUIDE.md`](docs/SAA_SECTION_GUIDE.md)를 먼저 읽는다.
 
 ## Branch & PR workflow (`main` 단일 트렁크)
 
