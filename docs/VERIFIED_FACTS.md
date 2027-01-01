@@ -329,3 +329,18 @@
 | VPC | ⚠️ IPv6 주소 | 공개·프라이빗 IPv6 둘 다 있음. 프라이빗 IPv6는 IGW·외부 전용 IGW로도 인터넷에 못 나감 | https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html | 2027-01-01 |
 | VPC | 막은 설정 찾기 | Flow Logs는 ACCEPT/REJECT만, 막은 구성 요소는 Reachability Analyzer가 짚어 줌 | https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html | 2027-01-01 |
 | VPC | 인터넷 게이트웨이 | 자체 요금 없음(EC2 데이터 전송 요금은 별도). 수평 확장·이중화되어 가용성 위험을 만들지 않음 | https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html | 2027-01-01 |
+| S3 | 정적 웹사이트 호스팅 | 정적 콘텐츠만. 웹사이트 주소는 HTTP만 되고 공개 콘텐츠만 제공. 공개하려면 퍼블릭 액세스 차단 해제 + 공개 읽기 버킷 정책 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteHosting.html · https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html · https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteAccessPermissionsReqd.html | 2027-01-02 |
+| S3/CloudFront | ⚠️ OAC와 웹사이트 주소 | OAC는 일반 버킷 오리진에만. 웹사이트 주소는 사용자 지정 오리진이라 OAC 불가 | https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html | 2027-01-02 |
+| S3 | 버전별 보관료 | 버전마다 객체 전체 크기로 과금. 이름만으로 지우면 삭제 마커, 버전 ID를 주면 영구 삭제 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html | 2027-01-02 |
+| S3 | 이전 버전 되살리기 | 이전 버전을 같은 이름으로 복사하거나, 그 위의 버전(삭제 마커)을 영구 삭제 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html | 2027-01-02 |
+| S3 | NoncurrentVersionExpiration 기준 | 이전 버전이 된 날부터 셈 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-rules.html | 2027-01-02 |
+| S3 | 보관 등급 고르는 기준 | Standard-IA 월 1회쯤 / Glacier Instant 분기 1회쯤 / Flexible 연 1회쯤 / Deep Archive 연 1회 미만. One Zone-IA는 다시 만들 수 있는 것만 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html | 2027-01-02 |
+| S3 | Intelligent-Tiering | 30일 안 읽으면 IA 단계, 90일이면 Archive Instant 단계, 읽으면 자주 읽는 단계로 복귀. 꺼내는 요금 없음, 객체별 모니터링 요금 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html | 2027-01-02 |
+| S3 | 기존 객체 복제 | 라이브 복제는 새 객체만. 기존 객체는 Batch Replication, 원본 버킷에 복제 구성이 있어야 함 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html | 2027-01-02 |
+| S3 | 삭제 마커 복제 | 기본은 복제 안 함. 규칙에서 켤 수 있음 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html | 2027-01-02 |
+| S3 | 객체 잠금 | 버전 관리 필요, 잠근 버전만 보호. compliance는 루트 사용자도 못 지우고 기간을 못 줄임. governance는 특별 권한으로 우회. 법적 보존은 끝나는 날이 없고 권한자가 해제 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html | 2027-01-02 |
+| S3 | 요청 수 과금 | PUT·GET은 크기가 아니라 횟수로 셈 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/aws-usage-report-understand.html · https://aws.amazon.com/blogs/storage/analyzing-request-and-data-retrieval-charges-to-optimize-amazon-s3-cost/ | 2027-01-02 |
+| S3 | Requester Pays | 요청·다운로드는 요청자, 보관료는 버킷 소유자. 익명 요청 불가 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html | 2027-01-02 |
+| S3 | ACL 기본값 | 새 버킷은 ACL 비활성(Bucket owner enforced). 켜지 않는 것이 권장 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html | 2027-01-02 |
+| S3 | Express One Zone | 한 자릿수 밀리초, 직접 고른 가용 영역 1곳. ⚠️ 요청 비용이 Standard보다 얼마나 싼지는 문서마다 달라 쓰지 않음 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-bucket-high-performance.html | 2027-01-02 |
+| S3 | 가용 영역 한 곳을 잃었을 때 | Standard·Intelligent-Tiering·Standard-IA·Glacier 계열은 최소 3개 가용 영역에 저장해 견딤. One Zone-IA는 1개. Standard 내구성 설계 목표 연 99.999999999% | https://docs.aws.amazon.com/AmazonS3/latest/userguide/DataDurability.html | 2027-01-02 |

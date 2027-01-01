@@ -6,8 +6,10 @@
  * 않는 순수 TS 로 유지한다 (content/tracks.ts 와 같은 이유).
  */
 import { saa01Cards } from "./cards/saa-01-cards.ts";
+import { saa05Cards } from "./cards/saa-05-cards.ts";
 import { saa01 } from "./reviews/saa-01-commute.ts";
 import { saa02 } from "./reviews/saa-02-commute.ts";
+import { saa05 } from "./reviews/saa-05-commute.ts";
 import { saa13 } from "./reviews/saa-13-commute.ts";
 import type { TrackId } from "./tracks.ts";
 
@@ -15,6 +17,7 @@ import type { TrackId } from "./tracks.ts";
 export const LAB_SECTIONS = [
   { id: "saa-01", title: "섹션 1 · VPC" },
   { id: "saa-02", title: "섹션 2 · IAM과 다중 계정" },
+  { id: "saa-05", title: "섹션 5 · S3" },
   { id: "saa-13", title: "섹션 13 · CloudFormation" },
 ] as const;
 
@@ -85,6 +88,54 @@ export const labs: LabDef[] = [
     kind: "review",
     title: `출퇴근 복습 ${saa02.questions.length}문제`,
     summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
+  },
+  {
+    id: "saa-05-undo",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "visual",
+    title: "어제 포스터를 돌려주세요",
+    summary: "덮어쓰고 지운 파일을 되살리고, 옛것을 며칠이나 남길지 정해요.",
+  },
+  {
+    id: "saa-05-shelf",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "practice",
+    title: "싼 곳으로 옮겼는데 요금이 늘었다",
+    summary: "파일을 선반에 놓아 보며 읽는 횟수와 기다림에 맞는 보관 등급을 찾아요.",
+  },
+  {
+    id: "saa-05-door",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "visual",
+    title: "영수증 한 장만 보여 주기",
+    summary: "차단, 정책, 링크를 바꿔 가며 세 사람에게 무엇이 열리는지 봐요.",
+  },
+  {
+    id: "saa-05-copy",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "practice",
+    title: "옆 리전에도 망가진 파일이 있다",
+    summary: "두 리전을 나란히 놓고 복제가 막는 사고와 못 막는 사고를 가려요.",
+  },
+  {
+    id: "saa-05-cards",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "cards",
+    title: `S3 카드 ${saa05Cards.cards.length}장`,
+    summary: "실습에서 안 다룬 것을 눌러 보며 견줘요.",
+  },
+  {
+    id: "saa-05-commute",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "review",
+    title: `출퇴근 복습 ${saa05.questions.length}문제`,
+    summary: "되살리기, 보관 등급, 공유, 복제를 조건을 바꿔 가며 다시 풀어요.",
   },
   {
     id: "saa-13-stack",
