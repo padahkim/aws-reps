@@ -8,7 +8,7 @@
 - **Amazon SQS**: 메시지를 쌓아 두는 큐. 받는 쪽(소비자)이 자기 속도로 꺼내 가고, 처리 후 삭제한다.
 - **가시성 타임아웃**: 한 소비자가 꺼낸 메시지를 다른 소비자에게 잠시 숨기는 시간. 그 안에 삭제하지 않으면 다시 나타난다.
 - **배달 못한 편지 대기열(DLQ)**: 정해진 횟수(`maxReceiveCount`)만큼 받아도 처리되지 않은 메시지를 따로 옮겨 두는 큐.
-- **Amazon SNS**: 주제(Topic)에 한 번 게시하면 모든 구독자에게 밀어 보내는 게시/구독 서비스. 메시지를 보관하지 않는다.
+- **Amazon SNS**: 주제(Topic)에 한 번 게시하면 모든 구독자에게 밀어 보내는 게시/구독 서비스. 기본적으로 메시지를 보관하지 않는다. 예외로 FIFO 주제는 보관 정책을 켜면 1~365일 보관했다가 다시 보낼 수 있다([문서](https://docs.aws.amazon.com/sns/latest/dg/message-archiving-and-replay-topic-owner.html)).
 - **Amazon EventBridge**: 이벤트 내용을 규칙과 대조해 맞는 대상으로 보내는 이벤트 버스. AWS 서비스와 외부 SaaS 이벤트를 받는다.
 - **AWS Step Functions**: 여러 단계의 순서, 분기, 재시도를 상태 머신으로 관리하는 워크플로 서비스.
 - **Amazon MQ**: ActiveMQ·RabbitMQ를 AWS가 운영해 주는 메시지 브로커. 표준 프로토콜을 쓰는 기존 앱용이다.
@@ -30,7 +30,7 @@
 | 빈 응답이 많아 SQS 요청 비용이 큼 | 롱 폴링 |
 
 ## ③ 헷갈리는 짝
-- **SQS / SNS**: 꺼내 감(pull)·보관함 / 밀어 줌(push)·보관 안 함. 둘을 합친 것이 팬아웃이다.
+- **SQS / SNS**: 꺼내 감(pull)·보관함 / 밀어 줌(push)·기본은 보관 안 함(FIFO 주제의 보관 정책은 예외). 둘을 합친 것이 팬아웃이다.
 - **SNS / EventBridge**: 단순 대량 전파와 사람에게 알림 / AWS·SaaS 이벤트를 내용으로 골라 라우팅. SNS도 구독 필터로 일부만 받을 수 있다. 규칙을 쓰는 EventBridge 버스(기본 버스·Classic)는 순서를 보장하지 않는다. 2026-09에 나온 새 사용자 지정 버스는 이벤트 그룹 안에서 순서 전달을 지원하므로, "순서가 필요하니 EventBridge는 오답"만으로 갈리는 문제는 만들지 않는다.
 - **EventBridge / Step Functions**: 이벤트를 전달하고 끝 / 여러 단계의 진행 상태를 끝까지 관리.
 - **표준 큐 / FIFO 큐**: 거의 무제한 처리량·최소 1회 전달·순서는 최선 노력 / 메시지 그룹 안 순서 보장·정확히 1회 처리·처리량 제한. FIFO는 5분 안에 다시 보낸 같은 메시지를 걸러 주지만, 가시성 타임아웃 안에 삭제하지 않은 메시지는 FIFO에서도 다시 나타난다.
@@ -72,3 +72,6 @@
 - 미확인에서 해제: AppFlow(SaaS와 AWS 간 데이터 교환, [문서](https://docs.aws.amazon.com/appflow/latest/userguide/what-is-appflow.html)), 사람 승인 대기 = Standard(콜백은 Standard만 지원, [문서](https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html))
 
 확인하지 못한 것: 시험의 반영 시점 2건(⑦).
+
+### 보충 (2027-01-02)
+- SNS "보관하지 않는다" → 기본 동작으로 한정하고 FIFO 주제의 보관·재전송 예외를 추가. 문제에서는 "표준 주제"라고 밝히거나 보관 여부만으로 SNS를 탈락시키지 않는다. [문서](https://docs.aws.amazon.com/sns/latest/dg/message-archiving-and-replay-topic-owner.html)
