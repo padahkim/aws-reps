@@ -108,6 +108,11 @@
       const r = $(met ? "#result .foot" : "#result .tell");
       if (r && (r.getBoundingClientRect().bottom > innerHeight || r.getBoundingClientRect().top < 0)) r.scrollIntoView({ block: "nearest", behavior: CALM ? "auto" : "smooth" });
     }
+    /** 답을 연 뒤 다음 실습 단추까지 보이게 민다. 답의 첫 줄이 화면 밖으로 나갈 만큼 길면 그대로 둔다. */
+    function showEnd() {
+      const e = $(".end"), a = $(".mine") || $(".ask");
+      if (e && a && e.getBoundingClientRect().bottom - a.getBoundingClientRect().top < innerHeight - 70) e.scrollIntoView({ block: "nearest", behavior: CALM ? "auto" : "smooth" });
+    }
     function go(i) {
       if (busy) busy.stop();
       if (i < 0 || i >= scenes.length) return;
@@ -183,7 +188,7 @@
       const k = u.dataset.ui;
       if (k === "skip") busy && busy.stop();
       if (k === "hint") { hint++; render(); }
-      if (k === "reveal") { essay.open = true; settle(); render(); }
+      if (k === "reveal") { essay.open = true; settle(); render(); showEnd(); }
       if (k === "rewrite") { essay.open = false; essay.marks = {}; render(); $("#essay").focus(); }
       if (k === "notes") { noteOpen = !noteOpen; render(); if (noteOpen) $("#notes button").focus(); else $("#noteBtn").focus(); }
       if (k === "undo" && H().length > 1) { H().pop(); lastSoft = null; held = null; render(); }
