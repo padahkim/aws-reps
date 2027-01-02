@@ -117,7 +117,11 @@ function startLab({ key, steps, words: W, notes }) {
     if (i) return go(+i.dataset.i);
     if (e.target === sheet) closeNotes();
   });
-  document.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const w = e.target.closest('[data-w]'); if (w) showPop(w); });
+  /* 글이 밀려 가만히 있던 마우스 밑에 낱말이 들어온 것이면 열지 않고, 마우스가 움직이면 연다 */
+  let mx = -1, my = -1, wait = null;
+  const moved = (e) => { const m = e.clientX !== mx || e.clientY !== my; mx = e.clientX; my = e.clientY; return m; };
+  document.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const w = e.target.closest('[data-w]'), m = moved(e); wait = w && !m ? w : null; if (w && m) showPop(w); });
+  document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && moved(e) && wait) { if (e.target.closest('[data-w]') === wait) showPop(wait); wait = null; } });
   document.addEventListener('pointerout', (e) => { if (e.pointerType !== 'mouse') return; const w = e.target.closest('[data-w]'); if (w && !w.dataset.stuck) hidePop(); });
   document.addEventListener('focusin', (e) => { const w = e.target.closest('[data-w]'); if (w && w.matches(':focus-visible')) showPop(w); else if (!w) hidePop(); });
   document.addEventListener('input', (e) => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b.value); });
