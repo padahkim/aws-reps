@@ -1,0 +1,38 @@
+/* 읽기 실습: 상자는 DB, 상자 안의 카드는 앱이 그곳으로 보내는 요청 */
+:root{--ground:#e9efee;--head:#12343b;--accent:#bb4a12;--accent-2:#93380b;--tint:#fdefe6;--rule:#d3dcdb;--rule-2:#a9babb;--ink-3:#56676a;
+  --save:#8a3ffc;--mine:#0f62a8;--rank:#9a5b00;--check:#146c43}
+#board{display:grid;gap:14px}
+.dbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.db{min-width:0;display:grid;gap:10px;align-content:start;min-height:150px;padding:12px 14px 14px;border:2px solid var(--rule-2);border-radius:16px;background:#f7faf9}
+.db header b{display:block;font-size:16.5px;font-weight:800;line-height:1.35}.db header small{font-size:13.5px;color:var(--ink-3)}
+.b-src{border-color:var(--head)}.b-spare{border-style:dashed;background:#eef2f1}.b-cache{border-color:#9a5b00;background:#fffaf0}
+.meter{display:grid;grid-template-columns:auto 1fr 48px;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.meter span{min-width:30px}.meter:has(+.meter) span,.meter+.meter span{min-width:58px}
+.meter i{position:relative;height:14px;border-radius:7px;background:#dde5e4;overflow:hidden}
+.meter u{position:absolute;inset:0 auto 0 0;background:#2f8f6b;transition:width .45s}
+.meter i::after{content:"";position:absolute;left:66.66%;top:0;bottom:0;width:2px;background:var(--ink)}
+.meter b{text-align:right;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.meter.hot u{background:var(--no)}.meter.hot b{color:var(--no)}
+.cards{display:grid;gap:8px}
+.req{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:54px;padding:7px 12px;border-radius:10px;background:#fff;border-left:5px solid var(--c);box-shadow:0 1px 4px rgba(20,50,55,.16);line-height:1.35;text-align:left}
+.req b{display:block}.req small{display:block;font-size:13px;color:var(--ink-3)}.req em{font-style:normal;font-size:14px;font-weight:700;color:var(--ink-2)}
+.req:hover:not(:disabled){box-shadow:0 3px 10px rgba(20,50,55,.24)}
+.req.bad{background:var(--no-soft)}.req.bad small{color:var(--no);font-weight:700}
+.r-save{--c:var(--save)}.r-mine{--c:var(--mine)}.r-rank{--c:var(--rank)}.r-check{--c:var(--check)}.ic{color:var(--c)}
+.none{font-size:14px;color:var(--ink-3)}.none b{display:flex;align-items:center;gap:6px;color:var(--no);font-size:15px}
+.legend{font-size:13px;color:var(--ink-3)}
+.below{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.below .do{flex:0 1 auto}
+.log{padding:10px 14px;border-radius:12px;background:#12343b;color:#fff}.log>b{font-size:13.5px}
+.log ol{margin-top:6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 14px}
+.log li{display:flex;align-items:center;gap:6px;min-height:26px;font-size:13.5px;white-space:nowrap}.log .ic{width:16px;height:16px;color:#f4b86a}.log .r-mine .ic{color:#8fc7f5}
+.secs{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 18px;padding:14px;border-radius:14px;background:#f1f5f4}
+.phone{grid-row:span 1;padding:12px 14px;border:3px solid var(--ink);border-radius:18px;background:#fff;line-height:1.45}
+.phone span,.phone small{display:block;font-size:13px;color:var(--ink-3);min-height:1.45em}.phone p{font-size:18px;font-weight:800;min-height:2.9em}.phone p.bad,.phone p.good{color:var(--no);font-size:22px}.phone p.good{color:var(--ok)}
+.vals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.val{padding:12px 14px;border-radius:12px;background:#fff;border:2px solid var(--rule-2)}.val span,.val small{display:block;font-size:13.5px;color:var(--ink-2)}.val b{font-size:20px;color:var(--ink-3)}
+.val.new{border-color:var(--ok);background:var(--ok-soft)}.val.new b{color:var(--ok)}
+.slide{grid-column:1/-1;display:grid;grid-template-columns:56px 1fr;align-items:center;gap:12px}
+.ticks{grid-column:1/-1;position:relative;height:42px;margin-left:78px;margin-right:10px;font-size:13px;line-height:1.4;color:var(--ink-2)}
+.ticks span{position:absolute;left:0;transform:translateX(-10px);white-space:nowrap}.ticks span:nth-child(2){transform:translateX(-8px)}.ticks span:last-child{left:auto;right:0;transform:none}
+@media(max-width:900px){.dbs{grid-template-columns:minmax(0,1fr);gap:10px}.db{min-height:0}.log ol{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.secs{grid-template-columns:minmax(0,1fr)}.phone p{min-height:0}.phone p.bad,.phone p.good{font-size:20px}.vals{gap:8px}.val{padding:10px}.val b{font-size:18px}.ticks{margin-left:68px}.ticks span:nth-child(2){transform:translateX(0)}}

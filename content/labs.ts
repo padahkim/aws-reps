@@ -8,6 +8,7 @@
 import { saa01Cards } from "./cards/saa-01-cards.ts";
 import { saa01 } from "./reviews/saa-01-commute.ts";
 import { saa02 } from "./reviews/saa-02-commute.ts";
+import { saa06 } from "./reviews/saa-06-commute.ts";
 import { saa13 } from "./reviews/saa-13-commute.ts";
 import type { TrackId } from "./tracks.ts";
 
@@ -15,6 +16,7 @@ import type { TrackId } from "./tracks.ts";
 export const LAB_SECTIONS = [
   { id: "saa-01", title: "섹션 1 · VPC" },
   { id: "saa-02", title: "섹션 2 · IAM과 다중 계정" },
+  { id: "saa-06", title: "섹션 6 · RDS와 Aurora" },
   { id: "saa-13", title: "섹션 13 · CloudFormation" },
 ] as const;
 
@@ -85,6 +87,54 @@ export const labs: LabDef[] = [
     kind: "review",
     title: `출퇴근 복습 ${saa02.questions.length}문제`,
     summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
+  },
+  {
+    id: "saa-06-overview",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "visual",
+    title: "RDS와 Aurora 한눈에",
+    summary: "마라톤 대회 사이트의 DB를 따라가며, 맡기기부터 지키기까지 다섯 단계를 그림 카드로 훑어요.",
+  },
+  {
+    id: "saa-06-read",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "visual",
+    title: "DB가 두 대인데 왜 한 대만 바빠요?",
+    summary: "한 DB에 몰린 조회를 예비 DB, 읽기용 사본, 캐시로 옮겨 보며 저마다 무엇을 맡는지 가려요.",
+  },
+  {
+    id: "saa-06-failover",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "visual",
+    title: "대회 중에 멈춘 DB",
+    summary: "저장을 받던 DB가 멈춘 90초를 훑고, 그때 두 사본(대기본, 읽기 전용 복제본)이 저마다 무엇을 하는지 견줘요.",
+  },
+  {
+    id: "saa-06-restore",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "visual",
+    title: "3만 명의 집 주소가 똑같아졌어요",
+    summary: "WHERE를 빠뜨린 UPDATE를 자동 백업으로 되돌리며, 사본과 백업이 어떻게 다른지 봐요.",
+  },
+  {
+    id: "saa-06-aurora",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "visual",
+    title: "장애 훈련은 28초 만에 끝났는데 왜 저장이 안 돼요?",
+    summary: "장애 훈련 뒤에 저장만 실패하는 까닭을 찾아, 앱에 적을 Aurora 접속 주소를 고르고 읽기용 DB를 왜 남기는지 봐요.",
+  },
+  {
+    id: "saa-06-commute",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "review",
+    title: `출퇴근 복습 ${saa06.questions.length}문제`,
+    summary: "느린 DB, 멈춘 DB, 잘못 고친 DB를 만나 무엇을 고를지 떠올려요.",
   },
   {
     id: "saa-13-stack",
