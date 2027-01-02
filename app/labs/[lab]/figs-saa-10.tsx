@@ -78,7 +78,7 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
     base: {
       hint: "방법을 고르고, 평소와 서버가 꺼진 날을 함께 보세요.",
       options: HIDE,
-      before: { title: "긴 편지 주문 한 건", items: [["만드는 시간", "3분"], ["숨기는 시간", "30초"]] },
+      before: { title: "글이 아주 긴 주문", items: [["만드는 시간", "3분"], ["숨기는 시간", "30초"]] },
       run: "두 날 돌려 보기",
       ask: "두 날 모두 한 벌씩 나올까요?",
       after: {
