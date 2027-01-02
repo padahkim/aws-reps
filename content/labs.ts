@@ -102,7 +102,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-06",
     kind: "visual",
     title: "DB가 두 대인데 왜 한 대만 바빠요?",
-    summary: "몰린 조회를 대기본·읽기 전용 복제본·캐시로 옮겨 보며 저마다 무엇을 맡는지 가려요.",
+    summary: "한 DB에 몰린 조회를 예비 DB, 읽기용 사본, 캐시로 옮겨 보며 저마다 무엇을 맡는지 가려요.",
   },
   {
     id: "saa-06-failover",
@@ -110,14 +110,14 @@ export const labs: LabDef[] = [
     sectionId: "saa-06",
     kind: "visual",
     title: "대회 중에 멈춘 DB",
-    summary: "원본이 멈춘 90초를 훑고, 대기본과 읽기 전용 복제본이 멈췄을 때 하는 일을 견줘요.",
+    summary: "저장을 받던 DB가 멈춘 90초를 훑고, 그때 두 사본(대기본, 읽기 전용 복제본)이 저마다 무엇을 하는지 견줘요.",
   },
   {
     id: "saa-06-restore",
     trackId: "saa-c03",
     sectionId: "saa-06",
     kind: "visual",
-    title: "3만 명의 주소가 똑같아졌어요",
+    title: "3만 명의 집 주소가 똑같아졌어요",
     summary: "WHERE를 빠뜨린 UPDATE를 자동 백업으로 되돌리며, 사본과 백업이 어떻게 다른지 봐요.",
   },
   {
@@ -125,8 +125,8 @@ export const labs: LabDef[] = [
     trackId: "saa-c03",
     sectionId: "saa-06",
     kind: "visual",
-    title: "28초 만에 끝났다는데 왜 저장이 안 돼요?",
-    summary: "장애 훈련 뒤에 저장만 실패하는 까닭을 찾아, Aurora의 주소를 골라 적고 읽기용 DB를 왜 남기는지 봐요.",
+    title: "장애 훈련은 28초 만에 끝났는데 왜 저장이 안 돼요?",
+    summary: "장애 훈련 뒤에 저장만 실패하는 까닭을 찾아, 앱에 적을 Aurora 접속 주소를 고르고 읽기용 DB를 왜 남기는지 봐요.",
   },
   {
     id: "saa-06-commute",

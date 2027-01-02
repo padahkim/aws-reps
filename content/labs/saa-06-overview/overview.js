@@ -508,7 +508,7 @@ function viewDone() {
 }
 const TABS = [['needs', '요구와 선택'], ['pairs', '헷갈리는 짝'], ['concepts', '개념']];
 function examRows(tab, q) {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean), hit = txt => words.every(w => txt.toLowerCase().includes(w));
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean), hit = txt => { const s = txt.toLowerCase().replace(/\s+/g, ''); return words.every(w => s.includes(w)); };
   const out = { needs: [], pairs: [], concepts: [] };
   D.needs.forEach(n => { if (hit(plain(n.need + ' ' + n.pick + ' ' + n.why))) out.needs.push(`<li><p class="need">${mark(n.need)}</p><p class="pick">${code(n.pick)}</p><p class="whyx">${code(n.why)}</p></li>`); });
   D.pairs.forEach(p => { if (hit(plain(p.names.join(' ') + ' ' + p.opts.map(o => o.c + ' ' + o.why).join(' ')))) out.pairs.push(`<li><h3>${p.names.map(code).join(' · ')}</h3><dl>${p.opts.map(o => `<div><dt>${esc(o.c)}</dt><dd>${o.pick.length ? `<b>${o.pick.map(i => code(p.names[i])).join(' + ')}</b> · ` : ''}${code(o.why)}</dd></div>`).join('')}</dl></li>`); });
