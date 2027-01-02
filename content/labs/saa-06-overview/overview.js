@@ -462,7 +462,7 @@ function cardConcept(ci, st, kick) {
   // 펼친 풀이는 카드를 늘리지 않게 그림 아래의 풀이 칸에 바꿔 넣는다. 그 칸이 없는 카드는 맨 아래에 붙인다.
   const note = ui.eg && c.eg ? `<p class="${c.tips ? 'termnote on' : 'eg'} xnote" role="note">${c.tips ? `<b>${egb}</b>` : ''}${rich(c.eg.t, used, c.terms)}</p>` : termNote().replace('xnote', c.tips ? 'on xnote' : 'xnote');
   const fig = c.tips && note ? fg.html.replace(/<\/div>$/, () => note + '</div>') : fg.html;
-  return `<article class="card concept" data-st="${st}"><p class="kicker"><i class="tick"></i>${kick}${c.ex ? `<span class="ex">시험에서는 <b>${esc(c.ex)}</b></span>` : ''}</p><h1 tabindex="-1">${code(c.t)}</h1><p class="ctx">${ctx}</p>${fig}${body}${btn}${c.tips ? '' : note}</article>`;
+  return `<article class="card concept" data-st="${st}"><p class="kicker"><i class="tick"></i>${kick}${c.ex ? `<span class="ex">시험에 나오는 이름 <b>${esc(c.ex)}</b></span>` : ''}</p><h1 tabindex="-1">${code(c.t)}</h1><p class="ctx">${ctx}</p>${fig}${body}${btn}${c.tips ? '' : note}</article>`;
 }
 function cardPair(pi, st) {
   const p = D.pairs[pi], sel = ui.pc, o = sel != null ? p.opts[sel] : null, used = new Set();

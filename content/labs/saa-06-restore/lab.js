@@ -28,7 +28,7 @@
 
   /* ── 시각 고르기(when) ── */
   const pc = m => (m / LAST * 100).toFixed(1) + "%";
-  const line = s => `<div class="when"><p class="span"><b>자동 백업 7일치 가운데 오늘 오후</b></p><p class="ends"><span>${clock(0)}</span><span>${clock(LAST)} 가장 늦게 복원할 수 있는 시각</span></p>
+  const line = s => `<div class="when"><p class="span"><b>자동 백업 7일치 가운데 오늘 오후</b></p><p class="ends"><span>${clock(0)}</span><span>${clock(LAST)} 고를 수 있는 가장 최근 시각</span></p>
     <div class="track"><u class="good" style="width:${pc(BAD + .33)}"></u>${Array.from({ length: 9 }, (_, i) => `<i style="left:${pc(i * 3 + 1)}"></i>`).join("")}<em style="left:${pc(BAD + .33)}"><span>14:07:20<br>잘못된 UPDATE</span></em></div>
     <p class="key"><i></i>점은 참가자들이 주소를 고친 때예요. 이 시간에는 1분에 4건쯤 들어왔어요.</p>
     <label><b>${clock(s.m)}</b><input type="range" min="0" max="${LAST}" step="1" value="${s.m}" data-act="m" aria-label="복원할 시각" aria-valuetext="${clock(s.m)}"></label>
@@ -39,7 +39,7 @@
   const phone = (a, ok) => `<div class="phone ${ok ? "ok" : "no"}"><span>참가자 5031번의 화면</span><b>티셔츠 받을 주소</b><p>${a}</p></div>`;
   const BACK = { back: "지금 DB가 14시 7분 모습으로 되돌아간다", fresh: "14시 7분 모습의 DB가 하나 더 생긴다", file: "14시 7분의 백업 파일을 내려받는다" };
   const made = (s, o) => `<div class="dbs two">${one("race-db", "사이트가 쓰는 DB", rows(() => SAME) + '<p class="stat">가을 대회 신청 <b>계속 받는 중</b></p>')}
-    ${s.p >= 100 ? one("race-db-1407", "방금 생긴 새 DB. 주소가 따로 있어요", rows(r => r.now) + '<p class="stat">14시 7분에 <b>멈춘 모습</b></p>') : `<section class="db blank">${s.p ? `<p>새 DB를 만드는 중 <b>${Math.round(s.p / 100 * 22)}분째</b></p><div class="bar2"><u style="width:${s.p}%"></u></div>` : "<p>복원하면 여기에 무엇이 나타날까요?</p>"}</section>`}</div>
+    ${s.p >= 100 ? one("race-db-1407", "방금 생긴 새 DB. 접속 주소가 달라요", rows(r => r.now) + '<p class="stat">14시 7분에 <b>멈춘 모습</b></p>') : `<section class="db blank">${s.p ? `<p>새 DB를 만드는 중 <b>${Math.round(s.p / 100 * 22)}분째</b></p><div class="bar2"><u style="width:${s.p}%"></u></div>` : "<p>복원하면 여기에 무엇이 나타날까요?</p>"}</section>`}</div>
     ${s.p ? "" : `<div class="below"><button type="button" class="do main" data-act="go" ${s.guess ? "" : "disabled"}>${s.guess ? "14:07의 모습으로 복원하기" : "먼저 예상을 골라 주세요"}</button></div>`}`;
   const site = s => `<button type="button" class="chip site" data-k="site" data-drag="site">사이트의 접속</button>`;
   function back(s) {
@@ -80,7 +80,7 @@
       {
         id: "spread", nav: "세 대의 주소", title: "3만 명의 주소가 모두 ‘은하로 3’이에요",
         ctx: "대회 다음 날 오후 2시 10분이에요. 가을 대회 신청도 받기 시작했어요",
-        text: s => says("도윤", "같은 팀 개발자", "큰일 났어요. 참가자 한 분의 티셔츠 받을 주소를 고치다가 WHERE를 빠뜨렸어요. 3만 명 주소가 다 똑같아졌어요! 바로 알아채서 30초 만에 주소 고치기 화면을 닫았고, 기록을 보니 그사이에 저장한 분은 없어요.") +
+        text: s => says("도윤", "같은 팀 개발자", "큰일 났어요. 참가자 한 분의 티셔츠 받을 주소를 고치다가 WHERE를 빠뜨렸어요. 3만 명 주소가 다 똑같아졌어요! 바로 알아채서 30초 만에 참가자가 주소를 못 고치게 막았고, 접속 로그를 보니 그사이에 저장한 분은 없어요.") +
           "<p>바로 커밋돼서 ROLLBACK으로는 못 되돌려요. 주소는 참가자가 사이트에 직접 적은 것이라 이 DB에만 있어요. 저녁 6시에는 이 주소로 티셔츠를 보내야 해요.</p><p>그래도 DB는 세 대예요. 예전 주소가 어딘가 남아 있을까요?</p>" + opts(WHERE, s),
         init: () => ({ guess: null, rep: false, fail: false, last: null }),
         act: { rep: s => { if (!s.guess) return false; s.rep = true; s.last = "rep"; }, fail: s => { if (!s.guess) return false; s.fail = true; s.last = "fail"; } },
@@ -95,13 +95,13 @@
       {
         id: "when", nav: "언제로 되돌릴까", title: "몇 시 몇 분의 모습이 필요할까요?",
         ctx: "세 대는 모두 지금 모습만 갖고 있었어요. 오후 2시 18분이에요",
-        text: "<p>필요한 것은 <b>지난 모습</b>이에요. RDS는 그것을 따로 남겨 두고 있었어요.</p>" + word("자동 백업", "날마다 DB 전체를 한 번 찍어 두고, 그 뒤에 <b>무엇이 몇 시 몇 초에 바뀌었는지</b> 적은 기록을 5분마다 모아 둬요. 찍어 둔 모습에 그 기록을 원하는 시각까지만 다시 적용하면 그때 모습이 돼요. 이 DB는 7일치를 남겨요.") +
+        text: "<p>필요한 것은 <b>지난 모습</b>이에요. RDS는 그것을 따로 남겨 두고 있었어요.</p>" + word("자동 백업", "날마다 DB 전체를 한 번 찍어 두고, 그 뒤에 <b>무엇이 몇 시 몇 초에 바뀌었는지</b> 적은 변경 로그를 5분마다 모아 둬요. 찍어 둔 모습에 그 로그를 원하는 시각까지만 다시 적용하면 그때 모습이 돼요. 이 DB는 7일치를 남겨요.") +
           "<p>오늘도 많은 분이 주소를 고쳤어요. 잘못된 주소는 하나도 없고, 오늘 고친 주소는 모두 남아 있는 시각으로 정해 주세요. 실제로는 복원해야 그때 주소를 볼 수 있지만, 여기서는 어떤 주소가 나올지 미리 보여 줄게요.</p>",
         init: () => ({ m: 0, pick: null }),
         act: { m: (s, v) => { s.m = v; }, set: s => { if (s.pick === s.m) return false; s.pick = s.m; } },
         goals: s => [["잘못된 ‘은하로 3’이 섞이지 않는다", s.pick !== null && s.pick <= BAD], ["오늘 고친 주소가 빠지지 않는다", s.pick === BAD]],
         tell: s => s.pick === null ? null : s.pick === BAD ? ["ok", "사고가 나기 바로 전 모습이에요", "오늘 고친 주소까지 모두 들어 있어요. 14시 7분이 되고 사고까지 20초 동안 저장한 분은 없었어요. 있었다면 시각을 초까지 적으면 돼요."]
-          : s.pick > BAD ? ["no", "이미 모두 똑같아진 뒤예요", "기록에 적힌 잘못된 UPDATE까지 다시 적용돼요. 그보다 앞이어야 해요."]
+          : s.pick > BAD ? ["no", "이미 모두 똑같아진 뒤예요", "변경 로그에 적힌 잘못된 UPDATE까지 다시 적용돼요. 그보다 앞이어야 해요."]
           : ["no", `오늘 고친 주소 가운데 ${lost(s.pick)}건이 없어요`, `${clock(s.pick)} 뒤에 고친 분들은 옛 주소로 돌아가요. 사고 전이기만 하면 되는 것이 아니라, 사고에 가장 가까워야 해요.`],
         board: line,
         hint: ["잘못된 UPDATE는 14시 7분 20초에 실행됐어요. 그 바로 전은 몇 분일까요?", "막대를 14:07에 맞추고 정하세요."],
@@ -110,7 +110,7 @@
       {
         id: "new", nav: "복원하면", title: "복원하면 지금 DB는 어떻게 될까요?",
         ctx: "14시 7분으로 정했어요",
-        text: s => s.p >= 100 ? "<p>지금 쓰는 <code>race-db</code>는 그대로 있고, 14시 7분 모습의 <code>race-db-1407</code>이 따로 생겼어요. 22분이 걸렸고, 접속하는 주소도 달라요.</p><p>그래서 사이트에는 아직 잘못된 주소가 나와요. 이제 이 새 DB로 무엇을 할지 정해야 해요.</p>"
+        text: s => s.p >= 100 ? "<p>지금 쓰는 <code>race-db</code>는 그대로 있고, 14시 7분 모습의 <code>race-db-1407</code>이 따로 생겼어요. 22분이 걸렸고, 접속 주소도 달라요.</p><p>사이트는 아직 원래 DB에 접속해서, 참가자 화면에는 여전히 ‘은하로 3’이 나와요. 이제 이 새 DB로 무엇을 할지 정해야 해요.</p>"
           : "<p>누르기 전에 한 가지가 걸려요. 사이트는 지금도 가을 대회 신청을 받고 있어요. 복원하면 지금 DB에는 무슨 일이 생길까요?</p>" + opts(BACK, s),
         init: () => ({ guess: null, p: 0 }),
         act: { p: (s, v) => { s.p = v; }, go: s => { if (!s.guess) return false; s.p = 1; return { play: ["p", 1, 100, 2600] }; } },
@@ -128,7 +128,7 @@
         act: { drop: (s, [what, to]) => { if (what === "site") { if (s.site === to) return false; s.site = to; s.last = "site"; } else { if (to !== "old" || s.copied) return false; s.copied = true; s.last = "addr"; } } },
         goals: s => [["참가자에게 원래 주소가 보인다", s.site === "new" || s.copied], ["가을 대회 신청이 한 건도 빠지지 않는다", !!s.last && s.site === "old"]],
         tell: s => !s.last ? null : s.site === "new" ? ["no", "주소는 돌아왔는데 신청 214건이 사라졌어요", "새 DB는 14시 7분에 멈춘 모습이라 그 뒤에 들어온 신청이 없어요. 신청을 이쪽으로 옮겨 올 수도 있지만, 이 DB는 대기본도 읽기 전용 복제본도 없는 한 대라 그것까지 새로 붙여야 해요."]
-          : s.copied ? ["ok", "주소는 제자리로, 신청도 그대로예요", "원래 DB에 쓴 주소는 대기본과 복제본에도 따라 적혀요. 이제 주소 고치기 화면을 다시 열고, 다 쓴 새 DB는 지우면 돼요. 그사이 들어온 것이 하나도 없었다면 새 DB에 원래 이름을 붙여 접속을 통째로 옮기는 방법도 있어요."]
+          : s.copied ? ["ok", "주소는 제자리로, 신청도 그대로예요", "원래 DB에 쓴 주소는 대기본과 복제본에도 따라 적혀요. 이제 참가자가 주소를 다시 고칠 수 있게 열고, 다 쓴 새 DB는 지우면 돼요. 그사이 들어온 것이 하나도 없었다면 새 DB에 원래 이름을 붙여 접속을 통째로 옮기는 방법도 있어요."]
           : ["", "사이트가 다시 원래 DB를 봐요", "신청은 그대로인데 주소는 아직 잘못됐어요."],
         board: back,
         hint: ["두 DB에서 저마다 맞는 것이 무엇인지 보세요. 틀린 것만 바꾸면 돼요.", "race-db-1407의 ‘주소 30,000건’을 race-db로 옮기세요."],
