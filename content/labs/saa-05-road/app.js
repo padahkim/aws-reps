@@ -17,7 +17,7 @@ function map(r, rt, go) {
   const marks = [], road = (d, k, x, y) => { marks.push(mark(k, x, y)); return `<path class="rd ${go ? 'go' : ''}" d="${d}" stroke="${COL[t[k]]}"/>`; };
   const mark = (k, x, y) => (r ? (r[k] ? `<circle cx="${x}" cy="${y}" r="5" fill="${COL[t[k]]}"/>` : `<circle cx="${x}" cy="${y}" r="9" fill="#fff"/><path d="m${x - 5} ${y - 5} 10 10m0-10-10 10" stroke="${COL[t[k]]}" stroke-width="3" stroke-linecap="round"/>`) : '');
   const pc = (x, y, n, ip) => `<rect x="${x}" y="${y}" width="92" height="42" rx="8" fill="#fff" stroke="#6bbccb" stroke-width="1.500"/><text x="${x + 46}" y="${y + 18}" font-size="12.500" text-anchor="middle" fill="#1b1f2a">${n}</text><text class="mn" x="${x + 46}" y="${y + 33}" font-size="10.500" text-anchor="middle" fill="#4b5262">${ip}</text>`;
-  return `<div class="map"><svg viewBox="0 0 340 262" role="img" aria-label="컴퓨터 세 대가 버킷으로 가는 길"><rect x="4" y="6" width="176" height="158" rx="12" fill="#eef9fb" stroke="#6bbccb" stroke-width="1.500"/><text x="14" y="24" font-size="12.500" fill="#0b6478">회사 네트워크 (VPC)</text>`
+  return `<div class="map"><svg viewBox="0 0 340 262" role="img" aria-label="컴퓨터 세 대가 버킷으로 가는 길"><rect x="4" y="6" width="176" height="158" rx="12" fill="#eef9fb" stroke="#6bbccb" stroke-width="1.500"/><text x="14" y="24" font-size="12.500" fill="#0b6478">우리 회사의 VPC</text>`
     + road('M104 57H258', 'one', 244, 57) + (rt ? road('M104 128h14q12 0 12-12v-32q0-12 12-12h118', 'two', 244, 72) : road('M104 128h94q12 0 18 10l14 24h40q12 0 12-12V108', 'two', 280, 122)) + road('M104 232h124q12 0 12-12v-26q0-10 10-10h48q12 0 12-12V108', 'home', 308, 122)
     + pc(12, 36, '편집용 1호', '10.0.1.15') + pc(12, 107, '편집용 2호', '10.0.2.20') + pc(12, 211, '집 노트북', '203.0.113.50')
     + `<rect x="146" y="${rt ? 44 : 45}" width="68" height="${rt ? 40 : 25}" rx="8" fill="#0e7f96"/><text x="180" y="${rt ? 68 : 62}" font-size="11.500" text-anchor="middle" fill="#fff">엔드포인트</text>${`<rect x="156" y="115" width="48" height="25" rx="8" fill="#fff" stroke="#8b93a7" stroke-width="1.500"/><text x="180" y="132" font-size="11.500" text-anchor="middle" fill="#4b5262">NAT</text><text class="mn" x="100" y="156" font-size="10" fill="#4b5262">${rt ? '' : '198.51.100.7'}</text>`}`
@@ -26,7 +26,7 @@ function map(r, rt, go) {
 }
 const lane = (who, how, on, want) => { const t = tone(on, want); return `<div class="lane ${t}"><i style="background:${COL[t]}"></i><div><b>${who}</b><small>${how}</small></div><span class="r">${on ? '열려요' : '거부됨'}</span></div>`; };
 const lanes = (a) => `<div class="lanes">${a.join('')}</div>`;
-const four4 = (r) => lanes([lane('편집용 1호', '회사 안 · 원본', r.one, 1), lane('편집용 2호', '회사 안 · 원본', r.two, 1), lane('집에서 원본', '집 노트북 · raw/', r.home, 0), lane('집에서 예고편', '집 노트북 · trailer/', r.tr, 1)]);
+const four4 = (r) => lanes([lane('편집용 1호', 'VPC 안 · 원본', r.one, 1), lane('편집용 2호', 'VPC 안 · 원본', r.two, 1), lane('집에서 원본', '집 노트북 · raw/', r.home, 0), lane('집에서 예고편', '집 노트북 · trailer/', r.tr, 1)]);
 const line = (deny, t, code, cls) => `<div class="ln1 ${cls || ''}"><em class="${deny ? 'd' : ''}">${deny ? '거부' : '허용'}</em><span>${t}${code ? `<code>${code}</code>` : ''}</span></div>`;
 const doc = (name, sub, body, btn, net) => `<div class="doc ${net ? 'net' : ''}"><b>${name}${sub ? `<small>${sub}</small>` : ''}</b>${body}${btn ? `<div class="fixes">${btn}</div>` : ''}</div>`;
 const fix = (v, t, on) => `<button type="button" class="fix" data-act="fix" data-val="${v}" aria-pressed="${!!on}">${t}</button>`;
@@ -51,14 +51,14 @@ const steps = [
     act: (s, a, v) => { if (a === 'row') s.row = v; },
     view: (s) => {
       const R = {
-        a: ['', '이 줄은 약속대로예요', '<code>10.0.1.15</code>는 회사 안의 편집용 1호예요. 원본을 회사 안에서 열었어요.'],
-        b: ['', '이 줄도 약속대로예요', '<code>198.51.100.7</code>은 회사의 [[NAT|nat]] 주소예요. 회사 안의 편집용 2호가 이 문으로 나가서 버킷에 갔어요. 그래서 1호와 달리 엔드포인트 칸이 비어 있어요.'],
+        a: ['', '이 줄은 약속대로예요', '<code>10.0.1.15</code>는 VPC 안의 편집용 1호예요. 원본을 VPC 안에서 열었어요.'],
+        b: ['', '이 줄도 약속대로예요', '<code>198.51.100.7</code>은 회사의 [[NAT|nat]] 주소예요. VPC 안의 편집용 2호가 이 문으로 나가서 버킷에 갔어요. 그래서 1호와 달리 엔드포인트 칸이 비어 있어요.'],
         d: ['', '집에서 열었지만 예고편이에요', '약속은 원본 폴더 <code>raw/</code>에 대한 거예요. 예고편은 집에서 확인해도 돼요.'],
-        c: ['ok', '집 노트북에서 원본을 받았어요', '역할은 네 줄 모두 <code>film-edit</code>이고, 읽어도 된다는 허락도 똑같아요. 다른 것은 <b>들어온 길</b>뿐이에요.</p><p>이 편집자의 허락을 빼면 회사에서 하던 편집도 멈춰요. 그러니 막을 것은 사람도 역할도 아니고 길이에요.'],
+        c: ['ok', '집 노트북에서 원본을 받았어요', '역할은 네 줄 모두 <code>film-edit</code>이고, 읽어도 된다는 허용도 똑같아요. 다른 것은 <b>들어온 길</b>뿐이에요.</p><p>이 역할의 허용을 빼면 VPC 안에서 하던 편집도 멈춰요. 집에서 쓸 역할을 따로 만들어도, 집에서 편집용 역할을 그대로 쓰는 것은 못 막아요. 그러니 막을 것은 사람도 역할도 아니고 <b>길</b>이에요.'],
       }[s.row];
       return {
-        ctx: '영상 유출이 있고 몇 달 뒤 · 공연 영상을 파는 작은 회사', title: '원본은 회사 안에서만 열기로 했는데요',
-        text: `<p>이제 공연을 찍은 원본도 받아 직접 편집해요. 개봉 전 원본이라, 지난 유출을 아는 제작사가 조건을 하나 걸었어요. <b>원본은 회사 네트워크 안에서만 열 것.</b> 어기면 다음 공연을 맡기지 않겠대요.</p><p>편집자들은 모두 같은 [[역할|role]] <code>film-edit</code>을 써요. 회사의 편집용 컴퓨터에서도, 집의 노트북에서도요. 집에서는 예고편만 확인하기로 했어요.</p>${ui.todo('그림의 주소와 견줘 보고, 약속을 어긴 줄을 눌러 보세요.')}`,
+        ctx: '영상 유출이 있고 몇 달 뒤 · 공연 영상을 파는 작은 회사', title: '원본은 VPC 안에서만 열기로 했는데요',
+        text: `<p>우리는 이제 공연을 찍은 원본도 제작사에서 받아 직접 편집해요. 아직 공개 전이라, 지난 유출을 아는 제작사가 조건을 하나 걸었어요. <b>원본은 회사의 [[VPC|vpc]] 안에서만 열 것.</b> 어기면 다음 공연을 맡기지 않겠대요.</p><p>편집자들은 모두 같은 [[역할|role]] <code>film-edit</code>을 써요. 편집용 컴퓨터에서도, 집의 노트북에서도요. 편집용 컴퓨터는 책상 위가 아니라 <b>우리 VPC 안에 띄운 가상 서버(EC2)</b>예요. 편집자는 그 화면만 넘겨받아 일해서, 원본은 VPC를 벗어나지 않아요. 집에서는 예고편만 확인하기로 했어요.</p>${ui.todo('그림의 주소와 견줘 보고, 약속을 어긴 줄을 눌러 보세요.')}`,
         board: map(null, 0) + `<p class="cap">어제 버킷의 파일을 읽은 [[기록|trail]] · 네 줄 모두 역할은 film-edit (가상 값)</p><div class="logs">${LOG.map(([k, t, f, ip, e]) => `<button type="button" data-act="row" data-val="${k}" aria-pressed="${s.row === k}"><time>${t}</time><b>${f}</b><span>온 주소 <code>${ip}</code> · 엔드포인트 <code>${e}</code></span></button>`).join('')}</div>`,
         ask: R ? ui.fb(...R) : '', ok: s.row === 'c', next: '이 길만 막아 보기', wait: '약속을 어긴 줄을 눌러 보세요',
       };
@@ -71,14 +71,14 @@ const steps = [
       const R = {
         'allow-eq': ['', '집에서도 그대로 열려요', '역할의 IAM 정책에 “모든 파일을 읽어도 된다”가 이미 있어요. 허용은 <b>더해질 뿐</b>이라, 좁은 허용을 하나 더 적어도 먼저 있던 넓은 허용이 그대로 통해요.'],
         'allow-ne': ['', '집에서도 그대로 열려요', '밖에서 온 요청에 허용을 하나 더 준 셈이에요. 허용을 아무리 고쳐 적어도, 역할에 이미 있는 허용은 줄어들지 않아요.'],
-        'deny-eq': ['', '거꾸로 됐어요', '회사 길로 온 편집용 1호가 막히고, 집은 그대로 열려요. 막을 것은 회사 길로 <b>오지 않은</b> 요청이에요.'],
-        'deny-ne': ['ok', '집에서는 원본이 안 열려요', '<b>거부는 허용을 이겨요.</b> 역할에 허용이 있어도, 거부 문장에 하나라도 걸리면 막혀요. 예고편은 <code>raw/</code>가 아니라서 집에서도 그대로 볼 수 있어요.</p><p>그런데 회사 안의 편집용 2호도 함께 막혔어요.'],
+        'deny-eq': ['', '거꾸로 됐어요', '엔드포인트로 온 편집용 1호가 막히고, 다른 길로 온 2호와 집은 그대로 열려요. 막을 것은 엔드포인트로 <b>오지 않은</b> 요청이에요.'],
+        'deny-ne': ['ok', '집에서는 원본이 안 열려요', '<b>거부는 허용을 이겨요.</b> 역할에 허용이 있어도, 거부 문장에 하나라도 걸리면 막혀요. 예고편은 <code>raw/</code>가 아니라서 집에서도 그대로 볼 수 있어요.</p><p>그런데 VPC 안의 편집용 2호도 함께 막혔어요.'],
       }[s.run];
       return {
         ctx: '같은 역할이 집에서도 원본을 열 수 있어요', title: '집에서 온 원본 요청만 막으려면?',
-        text: `<p>[[버킷 정책|bucketpolicy]]에는 <b>어느 길로 왔는지</b>를 조건으로 적을 수 있어요. 편집용 1호가 지나는 길이 회사의 [[엔드포인트|vpce]] <code>vpce-1a2b</code>예요.</p><p>원본을 읽을 수 있는 역할이 film-edit 말고도 여럿이에요. 역할마다 고치면 빠뜨리기 쉬우니, 버킷 한 곳에 적을게요.</p>${ui.talk('동료', '“회사 길로 오면 허용이라고 적으면 끝 아니에요?”')}`,
+        text: `<p>[[버킷 정책|bucketpolicy]]에는 <b>어느 길로 왔는지</b>를 조건으로 적을 수 있어요. 편집용 1호가 지나는 길이 회사의 [[엔드포인트|vpce]] <code>vpce-1a2b</code>예요.</p><p>원본을 읽을 수 있는 역할이 film-edit 말고도 여럿이에요. 역할마다 IAM 정책에 조건을 붙여도 되지만 하나만 빠뜨려도 새요. 그래서 버킷 한 곳에 적을게요.</p>${ui.talk('동료', '“우리 엔드포인트로 오면 허용이라고 적으면 끝 아니에요?”')}`,
         board: map(r, 0, seen) + four4(r) + IAMDOC + (s.run ? json(w) : doc('버킷 정책', 'stage-film', '<p>원본에 대한 문장은 아직 없어요.</p>')),
-        ask: `<div class="sen"><small>버킷 정책에 적을 문장</small><span><b>raw/</b> 폴더를 읽는 요청이 회사 엔드포인트로</span>${ui.seg('by', s.by, [['eq', '오면'], ['ne', '오지 않으면']], '조건')}${ui.seg('eff', s.eff, [['allow', '허용한다'], ['deny', '거부한다']], '허용 또는 거부')}</div>`
+        ask: `<div class="sen"><small>버킷 정책에 적을 문장 · 허용은 film-edit에게, 거부는 모두에게</small><span><b>raw/</b> 폴더를 읽는 요청이 회사 엔드포인트로</span>${ui.seg('by', s.by, [['eq', '오면'], ['ne', '오지 않으면']], '조건')}${ui.seg('eff', s.eff, [['allow', '허용한다'], ['deny', '거부한다']], '허용 또는 거부')}</div>`
           + ui.go('run', seen ? '이 문장으로 해 봤어요' : '저장하고 네 곳에서 열어 보기', seen) + (seen ? ui.fb(...R) : ''),
         ok: s.run === 'deny-ne', next: '2호는 왜 막혔을까요?', wait: '문장을 고쳐 저장해 보세요',
       };
@@ -91,30 +91,30 @@ const steps = [
       const R = {
         del: ['', '2호는 열리는데, 집도 다시 열려요', '거부 문장이 없으면 처음으로 돌아가요. 역할의 허용만 남아서 어느 길로 와도 통해요.'],
         role: ['', '2호는 열리는데, 집도 다시 열려요', '집에서도 같은 역할 <code>film-edit</code>을 써요. 역할을 예외로 두면 길로 가려 낸 뜻이 없어져요.'],
-        rt: ['ok', '이제 회사 안의 두 대만 원본을 열어요', '고칠 것은 정책이 아니라 2호의 길이었어요. 라우팅 테이블은 <b>더 자세히 적힌 줄</b>을 먼저 따라요. S3로 가는 것만 엔드포인트로 가고, 나머지는 그대로 NAT로 나가요. 이 게이트웨이 엔드포인트는 추가 요금도 없어요.</p><p>회사의 NAT 주소를 예외로 더하는 방법도 있어요. 다만 NAT를 쓰는 모든 컴퓨터가 함께 열리고, NAT는 지나간 만큼 요금을 내요.'],
+        rt: ['ok', '이제 VPC 안의 두 대만 원본을 열어요', '고칠 것은 정책이 아니라 2호의 길이었어요. 라우팅 테이블은 <b>더 자세히 적힌 줄</b>을 먼저 따라요. S3로 가는 것만 엔드포인트로 가고, 나머지는 그대로 NAT로 나가요. S3로 가는 이런 문을 <b>게이트웨이 엔드포인트</b>라고 하고, 추가 요금이 없어요.</p><p>회사의 NAT 주소를 예외로 더하는 방법도 있어요. 다만 NAT를 쓰는 모든 컴퓨터가 함께 열리고, NAT를 지나간 양만큼 요금도 나와요.'],
       }[t];
       return {
-        ctx: '거부 문장을 적자 집은 막혔지만, 회사 안의 2호도 막혔어요', title: '2호는 회사 안에 있는데 왜 막혔을까요?',
-        text: '<p>기록에서 2호의 엔드포인트 칸은 비어 있었죠. 2호가 있는 [[서브넷|subnet]]의 [[라우팅 테이블|rtb]]에는 S3로 가는 줄이 따로 없어요. 그래서 “그 밖의 모든 곳” 줄을 따라 NAT로 나가요.</p><p>버킷이 보기에는 집에서 온 요청과 같아요. 둘 다 <b>엔드포인트로 오지 않은 요청</b>이에요.</p>' + ui.todo('2호만 다시 열리게, 그림에서 고칠 곳을 하나 눌러 보세요.'),
+        ctx: '거부 문장을 적자 집은 막혔지만, VPC 안의 2호도 막혔어요', title: '2호는 VPC 안에 있는데 왜 막혔을까요?',
+        text: '<p>기록에서 2호의 엔드포인트 칸은 비어 있었죠. 2호가 있는 [[서브넷|subnet]]의 [[라우팅 테이블|rtb]]에는 1호와 달리 S3로 가는 길이 적혀 있지 않아요. 그래서 “그 밖의 모든 곳”을 따라 NAT로 나가요.</p><p>버킷이 보기에는 집에서 온 요청과 같아요. 둘 다 엔드포인트 번호가 <b>아예 없는</b> 요청이에요. 번호가 없어도 “vpce-1a2b가 아니다”에 해당해서 거부돼요.</p>' + ui.todo('2호만 다시 열리게, 그림에서 고칠 곳을 하나 눌러 보세요.'),
         board: map(r, rt, t) + four4(r)
-          + doc('2호 서브넷의 라우팅 테이블', '어디로 갈 때 어느 문으로', '<div class="rt"><span>회사 네트워크 안</span><span>바로 간다</span></div>' + (rt ? '<div class="rt new"><span>S3</span><span>엔드포인트</span></div>' : '') + '<div class="rt"><span>그 밖의 모든 곳</span><span>NAT</span></div>', fix('rt', rt ? 'S3로 가는 길을 더했어요' : 'S3는 엔드포인트로 가게 한 줄 더하기', rt), 1)
-          + doc('버킷 정책', 'stage-film', line(1, DENY[0] + (t === 'role' ? '. 단, <b>film-edit은 예외</b>' : ''), DENY[1], t === 'del' ? 'off' : t === 'role' ? 'new' : ''), fix('role', t === 'role' ? 'film-edit을 예외로 뒀어요' : 'film-edit은 예외로 두기', t === 'role') + fix('del', t === 'del' ? '문장을 지웠어요' : '거부 문장 지우기', t === 'del')),
-        ask: R ? ui.fb(...R) : '', ok: rt, next: '상영관도 같은 부탁을 해요', wait: '그림에서 고칠 곳을 눌러 보세요',
+          + doc('2호 서브넷의 라우팅 테이블', '어디로 갈 때 어느 문으로', '<div class="rt"><span>VPC 안</span><span>바로 간다</span></div>' + (rt ? '<div class="rt new"><span>S3</span><span>엔드포인트</span></div>' : '') + '<div class="rt"><span>그 밖의 모든 곳</span><span>NAT</span></div>', fix('rt', rt ? 'S3로 가는 길을 더했어요' : 'S3는 엔드포인트로 가게 한 줄 더하기', rt), 1)
+          + doc('버킷 정책', 'stage-film · 원본에 대한 문장만', line(1, DENY[0] + (t === 'role' ? '. 단, <b>film-edit은 예외</b>' : ''), DENY[1], t === 'del' ? 'off' : t === 'role' ? 'new' : ''), fix('role', t === 'role' ? 'film-edit을 예외로 뒀어요' : 'film-edit은 예외로 두기', t === 'role') + fix('del', t === 'del' ? '문장을 지웠어요' : '거부 문장 지우기', t === 'del')),
+        ask: R ? ui.fb(...R) : '', ok: rt, next: '제작사가 하나 더 부탁해요', wait: '그림에서 고칠 곳을 눌러 보세요',
       };
     } },
 
-  { id: 'one', name: '허락이 한 줄뿐일 때', init: () => ({ at: '' }),
+  { id: 'one', name: '허용이 한 줄뿐일 때', init: () => ({ at: '' }),
     act: (s, a, v) => { if (a === 'fix') s.at = v; },
     view: (s) => {
-      const t = s.at, L = [lane('상영관 회사 안', '상영관의 엔드포인트로', true, 1), lane('상영관 회사 밖', '상영관 직원의 집 노트북', t !== 'cond' && t !== 'deny', 0), lane('영상을 산 손님', '우리 서버가 서명한 주소로', t !== 'deny', 1), lane('우리 서버', '우리 회사의 엔드포인트로', t !== 'deny', 1)];
+      const t = s.at, L = [lane('상영관의 VPC 안', '상영관의 엔드포인트로', true, 1), lane('상영관의 VPC 밖', '상영관 직원의 집 노트북', t !== 'cond' && t !== 'deny', 0), lane('영상을 산 손님', '우리 서버가 만들어 준 주소로', t !== 'deny', 1), lane('우리 서버', '우리 회사의 엔드포인트로', t !== 'deny', 1)];
       const R = {
-        add: ['', '상영관 회사 밖에서도 그대로 열려요', '조건 없는 허용이 윗줄에 남아 있어요. 둘 가운데 하나만 맞아도 통하니, 좁은 허용을 더한 것은 아무 일도 하지 않아요.'],
+        add: ['', '상영관의 VPC 밖에서도 그대로 열려요', '조건 없는 허용이 윗줄에 남아 있어요. 둘 가운데 하나만 맞아도 통하니, 좁은 허용을 더한 것은 아무 일도 하지 않아요.'],
         deny: ['', '우리 손님과 우리 서버까지 막혔어요', '<code>paid/</code>는 상영관만 쓰는 폴더가 아니에요. “상영관의 길로 오지 않으면 모두 거부”라고 적으니, 다른 길로 오던 모두가 걸렸어요.'],
-        cond: ['ok', '상영관은 자기 회사 안에서만 받아요', '상영관은 다른 계정이라 우리 쪽 허락이 꼭 있어야 하고, 그 허락은 <b>이 한 줄뿐</b>이에요. 그러니 이 줄만 좁히면 다른 문이 없어요.</p><p>film-edit은 달랐어요. 역할의 IAM 정책에 허용이 또 있어서, 거부를 적어야 했어요. 상영관만 콕 집어 거부를 적어도 결과는 같지만, 허락이 한 줄뿐일 때는 그 줄에 조건을 붙이는 쪽이 간단해요.'],
+        cond: ['ok', '상영관은 자기 VPC 안에서만 받아요', '상영관은 다른 계정이라 우리 쪽 허용이 꼭 있어야 하고, 그 허용은 <b>이 한 줄뿐</b>이에요. 그러니 이 줄만 좁히면 다른 문이 없어요.</p><p>원본은 달랐어요. 읽을 수 있는 역할이 여럿이라 허용이 <b>역할마다 흩어져</b> 있어서, 한 곳에서 거부했어요. 여기서도 상영관만 콕 집어 거부하면 결과는 같지만, 허용이 한 줄뿐일 때는 그 줄에 조건을 붙이는 쪽이 간단해요.'],
       }[t];
       return {
-        ctx: '우리 원본은 이제 회사 안에서만 열려요', title: '상영관도 자기 회사 안에서만 받게 하려면?',
-        text: `${ui.talk('제작사', '“극장에 나가는 영상도, 상영관 회사 안에서만 받게 해 주세요.”')}<p>상영관은 다른 회사, 다른 [[AWS 계정|account]]이에요. 우리 버킷 정책에 적힌 허용 한 줄로 <code>paid/</code>의 영상을 가져가요. 같은 폴더에서 우리 손님도 영상을 받고, 우리 서버는 예고편을 만들어요.</p><p>상영관이 자기네 엔드포인트 번호 <code>vpce-9z8y</code>를 알려 줬어요.</p>${ui.todo('버킷 정책을 어떻게 고칠지 눌러 보세요.')}`,
+        ctx: '우리 원본은 이제 VPC 안에서만 열려요', title: '상영관은 자기 VPC 안에서만 받게 하려면?',
+        text: `${ui.talk('제작사', '“상영관이 영상을 받아 갈 때도, 상영관 직원의 노트북 말고 상영관의 VPC 안에서만 받게 해 주세요.”')}<p>상영관은 다른 회사, 다른 [[AWS 계정|account]]이에요. 상영관의 역할 <code>cinema-sync</code>는 우리 버킷 정책에 적힌 허용 한 줄로 <code>paid/</code>의 영상을 가져가요. 우리 손님도, 우리 서버도 같은 폴더의 영상을 읽어요.</p><p>상영관이 자기네 엔드포인트 번호 <code>vpce-9z8y</code>를 알려 줬어요.</p>${ui.todo('버킷 정책을 어떻게 고칠지 눌러 보세요.')}`,
         board: lanes(L)
           + doc('버킷 정책', 'stage-film', line(0, `상영관의 cinema-sync는 <b>paid/</b>를 읽어도 된다${t === 'cond' ? '. 단, <b>vpce-9z8y로 왔을 때만</b>' : ''}`, 's3:GetObject · stage-film/paid/*' + (t === 'cond' ? ' · StringEquals aws:SourceVpce' : ''), t === 'cond' ? 'new' : '')
             + (t === 'add' ? line(0, '상영관의 cinema-sync는 vpce-9z8y로 왔을 때 <b>paid/</b>를 읽어도 된다', 'StringEquals · aws:SourceVpce', 'new') : '')
@@ -128,10 +128,10 @@ const steps = [
   (() => {
     const o = sayStep({
       ctx: '제작사와의 약속 두 가지를 모두 지켰어요', title: '동료가 물어요',
-      text: ui.talk('동료', '“다른 버킷에 ‘회사 엔드포인트로 오면 허용’이라고 적어 뒀는데, 집에서도 열려요. 왜 그럴까요?”') + '<p>무슨 일이 있었는지 떠올리며 답해 보세요. 그림의 스위치는 마음대로 눌러 봐도 돼요.</p>',
-      marks: ['역할에 <b>이미 허용이 있으면</b>, 좁은 허용을 더 적어도 줄어들지 않는다', '막으려면 “이 길로 오지 않으면 <b>거부</b>”라고 적는다. 거부는 허용을 이긴다', '회사 안의 컴퓨터도 <b>엔드포인트를 지나게</b> 길을 이어 둬야 함께 막히지 않는다'],
+      text: ui.talk('동료', '“제 버킷에 ‘우리 엔드포인트로 오면 허용’이라고 적었는데 집에서도 열려요. 왜 그래요? 고칠 때 뭘 조심해야 해요?”') + '<p>무슨 일이 있었는지 떠올리며 답해 보세요. 그림은 동료의 버킷이에요. 스위치를 마음대로 눌러 봐도 돼요.</p>',
+      marks: ['역할에 <b>이미 허용이 있으면</b>, 좁은 허용을 더 적어도 줄어들지 않는다', '막으려면 “이 길로 오지 않으면 <b>거부</b>”라고 적는다. 거부는 허용을 이긴다', 'VPC 안의 컴퓨터도 <b>엔드포인트를 지나게</b> 길을 이어 둬야 함께 막히지 않는다'],
       exam: '“VPC 안에서만 S3에 접근”이 보이면 S3 게이트웨이 엔드포인트와 <code>aws:SourceVpce</code> 조건을, “그 밖에서는 반드시 막아야”가 보이면 <code>Deny</code>와 <code>StringNotEquals</code>를 떠올려요.',
-      after: 'S3를 여닫는 실습은 여기까지예요. 며칠 뒤에 이 장면만 다시 열어, 그림을 보지 않고 답해 보세요.',
+      after: 'S3를 누구에게 어떻게 열지 정하는 실습은 여기까지예요. 며칠 뒤에 이 장면만 다시 열어, 그림을 보지 않고 답해 보세요.',
       board: () => '', link: ['/', '실습 목록으로'],
     });
     const init0 = o.init, act0 = o.act, view0 = o.view;
@@ -140,7 +140,7 @@ const steps = [
       act: (s, a, v) => { act0(s, a, v); if (a === 'eff' || a === 'by') s.w[a] = v; if (a === 'iam') s.w.iam = s.w.iam ? 0 : 1; if (a === 'rt') s.rt = s.rt ? 0 : 1; },
       view: (s) => {
         const v = view0(s), r = four(s.w, s.rt);
-        v.board = `<p class="cap">마음대로 바꿔 보기</p>${ui.sw('iam', s.w.iam, '역할의 IAM 정책에 읽기 허용이 있다')}${ui.sw('rt', s.rt, '2호도 엔드포인트로 간다')}<div class="sen"><small>버킷 정책: raw/를 읽는 요청이 회사 엔드포인트로</small>${ui.seg('by', s.w.by, [['eq', '오면'], ['ne', '오지 않으면']], '조건')}${ui.seg('eff', s.w.eff, [['allow', '허용한다'], ['deny', '거부한다']], '허용 또는 거부')}</div>` + four4(r) + map(r, s.rt);
+        v.board = `<p class="cap">동료의 버킷 · 마음대로 바꿔 보기</p>${ui.sw('iam', s.w.iam, '역할의 IAM 정책에 읽기 허용이 있다')}${ui.sw('rt', s.rt, '2호도 엔드포인트로 간다')}<div class="sen"><small>버킷 정책: raw/를 읽는 요청이 회사 엔드포인트로</small>${ui.seg('by', s.w.by, [['eq', '오면'], ['ne', '오지 않으면']], '조건')}${ui.seg('eff', s.w.eff, [['allow', '허용한다'], ['deny', '거부한다']], '허용 또는 거부')}</div>` + four4(r) + map(r, s.rt);
         return v;
       },
     });
@@ -152,19 +152,20 @@ const WORDS = {
   iam: ['IAM 정책', '요청하는 쪽, 여기서는 역할에 붙이는 문서예요. “이 역할은 무엇을 해도 된다”를 적어요.'],
   bucketpolicy: ['버킷 정책', '버킷에 붙이는 문서예요. 누가, 어떤 조건에서, 무엇을 해도 되는지 또는 하면 안 되는지 적어요. 버킷은 S3에서 파일을 담는 통이에요.'],
   trail: ['CloudTrail', 'AWS에서 누가 무엇을 했는지 남기는 기록이에요. 파일을 읽은 것까지 남기려면 따로 켜야 해요. 온 주소와, 엔드포인트를 지났다면 그 번호도 남아요.'],
-  vpce: ['VPC 엔드포인트', '회사 네트워크에서 인터넷을 거치지 않고 S3로 바로 가는 문이에요. 문마다 번호가 있고, 이 문으로 온 요청에는 그 번호가 함께 와요. 다른 길로 온 요청에는 번호가 없어요.'],
-  nat: ['NAT 게이트웨이', '회사 안의 컴퓨터가 인터넷으로 나갈 때 지나는 문이에요. 밖에서는 컴퓨터의 주소 대신 이 문의 주소가 보여요.'],
-  subnet: ['서브넷', '회사 네트워크를 나눈 구역이에요. 1호와 2호는 서로 다른 구역에 있어요.'],
+  vpc: ['VPC (Virtual Private Cloud)', 'AWS 안에 만든 우리만의 네트워크예요. 가상 서버(EC2)를 여기에 띄워요. 사무실의 네트워크와는 다른 곳이에요.'],
+  vpce: ['VPC 엔드포인트', 'VPC에서 인터넷을 거치지 않고 S3로 바로 가는 문이에요. 문마다 번호가 있고, 이 문으로 온 요청에는 그 번호가 함께 와요. 다른 길로 온 요청에는 번호가 없어요. 번호는 AWS가 붙여서, 보내는 쪽이 지어내 넣을 수 없어요.'],
+  nat: ['NAT 게이트웨이', 'VPC 안의 컴퓨터가 인터넷으로 나갈 때 지나는 문이에요. 밖에서는 컴퓨터의 주소 대신 이 문의 주소가 보여요.'],
+  subnet: ['서브넷', 'VPC를 나눈 구역이에요. 1호와 2호는 서로 다른 구역에 있어요.'],
   rtb: ['라우팅 테이블', '서브넷에서 나가는 길을 적은 표예요. “어디로 갈 때 어느 문으로”가 한 줄씩 적혀 있어요.'],
-  account: ['AWS 계정', 'AWS를 쓰는 회사나 팀마다 따로 갖는 공간이에요. 다른 계정의 버킷을 읽으려면 그쪽과 이쪽이 모두 허락해야 해요.'],
+  account: ['AWS 계정', 'AWS를 쓰는 회사나 팀마다 따로 갖는 공간이에요. 다른 계정의 버킷을 읽으려면 그쪽과 이쪽이 모두 허용해야 해요.'],
 };
 const NOTES = [
   { t: '허용은 더해진다', b: 'IAM 정책과 버킷 정책의 허용은 합쳐서 봐요. 같은 계정이면 둘 중 하나만 있어도 통해요.' },
   { on: 'deny', t: '거부가 이긴다', b: '허용이 몇 개든 거부 문장 하나에 걸리면 막혀요. 이미 있는 허용을 좁히려면 거부를 적어요.' },
   { on: 'deny', t: 'aws:SourceVpce', b: '엔드포인트로 온 요청에만 들어 있는 값이에요. “이 번호가 아니면 거부”라고 적으면, 번호가 아예 없는 요청도 거부돼요. AWS 웹 콘솔에서 여는 것도 이 길이 아니라서 막혀요.' },
-  { on: 'route', t: 'S3 게이트웨이 엔드포인트', b: '라우팅 테이블에 연결한 서브넷만 이 문을 써요. 추가 요금이 없어요. NAT 게이트웨이는 켜 둔 시간과 지나간 양만큼 요금을 내요.' },
+  { on: 'route', t: 'S3 게이트웨이 엔드포인트', b: 'VPC 안에서, 라우팅 테이블에 연결한 서브넷만 이 문을 써요. 사무실 같은 VPC 밖의 네트워크는 이 문을 쓸 수 없어요. 추가 요금이 없어요. NAT 게이트웨이는 켜 둔 시간과 지나간 양만큼 요금을 내요.' },
   { on: 'one', t: '거부를 적을까, 조건을 붙일까', b: '허용이 여러 곳에 있으면 거부를 적어요. 허용이 한 줄뿐이면 그 줄에 조건을 붙여도 돼요. 거부를 적을 때는 같은 폴더를 쓰는 다른 요청이 걸리지 않는지 봐요.' },
-  { t: '이 모형의 단순화', b: '회사, 주소, 번호는 가상이에요. 원본을 올리는 일과 KMS 키의 허락은 그리지 않았어요. 상영관 쪽 IAM 정책에는 읽기 허용이 이미 있는 것으로 뒀어요.' },
+  { t: '이 모형의 단순화', b: '회사, 주소, 번호는 가상이에요. 원본을 올리는 일과 KMS 키의 허용은 그리지 않았어요. 상영관 쪽 IAM 정책에는 읽기 허용이 이미 있는 것으로 뒀어요.' },
   { t: '근거', b: '<a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies-vpc-endpoint.html" target="_blank" rel="noopener">엔드포인트와 버킷 정책</a> · <a href="https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html" target="_blank" rel="noopener">S3 게이트웨이 엔드포인트</a> · <a href="https://repost.aws/knowledge-center/s3-private-connection-no-authentication" target="_blank" rel="noopener">허용만으로는 밖을 못 막는 까닭</a> · <a href="https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html" target="_blank" rel="noopener">CloudTrail 기록의 내용</a>' },
 ];
 startLab({ key: 'saa-05-road.v1', steps, words: WORDS, notes: NOTES });

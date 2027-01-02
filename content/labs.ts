@@ -92,7 +92,7 @@ export const labs: LabDef[] = [
     trackId: "saa-c03",
     sectionId: "saa-05",
     kind: "visual",
-    title: "열두 명이 샀는데 삼천 명이 봤어요",
+    title: "열두 번 팔렸는데 삼천 번 받아 갔어요",
     summary: "버킷을 공개하지 않고 여는 법. 산 사람에게는 잠깐 통하는 주소를, 모두에게 보일 것은 CloudFront로만 열어요.",
   },
   {
