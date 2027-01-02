@@ -145,7 +145,8 @@
       to.focus({ preventScroll: true });
     }
     function draw() {
-      const S = sc(), s = top(), G = goals(), met = G.every(g => g[1]), open = met || P.done[S.id], tell = S.say || busy ? null : S.tell(s), last = cur === scenes.length - 1, end = last && open;
+      // 통과한 뒤 값을 바꾸면 지금 값으로 다시 판단한다. 해 본 장면에 돌아와 아직 안 건드렸을 때만 그냥 지나간다
+      const S = sc(), s = top(), G = goals(), met = G.every(g => g[1]), open = met || (P.done[S.id] && H().length < 2), tell = S.say || busy ? null : S.tell(s), last = cur === scenes.length - 1, end = last && open;
       const skipped = scenes.slice(0, cur).filter(x => !P.done[x.id]).length;
       pop(null);
       paint($("#steps"), `<button type="button" class="ar" data-go="${cur - 1}" ${cur ? "" : "disabled"} aria-label="앞 장면">${svg("M10 3.5 5.5 8l4.5 4.5")}</button>
