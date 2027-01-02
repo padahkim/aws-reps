@@ -1,0 +1,43 @@
+/* 멈춘 서버가 왜 그대로죠? — 서버 한 대에 판정 두 칸, 그리고 시간 막대 */
+.mapz{margin-bottom:12px;padding:9px 12px;border-radius:10px;background:#eef3f8;font-size:13px;line-height:1.5;color:var(--ink-2)}.mapz b{color:var(--ink)}
+.now{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:14px;font-weight:700}.now i{flex:1;height:8px;border-radius:4px;background:#dde4eb;overflow:hidden}.now u{display:block;height:100%;background:var(--accent);border-radius:4px}.now span{min-width:66px}
+.eye{display:grid;gap:8px}
+.ro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch}
+.ro.hd{font-size:13px;line-height:1.4;color:var(--ink-2);align-items:end}.ro.hd b{display:block;color:var(--ink);font-size:13.5px}
+.sv{border:2px solid #7c8b9c;border-radius:10px;padding:8px 11px;display:grid;align-content:center;gap:5px;line-height:1.4;min-height:58px;background:#fff}
+.sv b{font-size:14.5px}.sv small{font-size:12.5px;color:var(--ink-2)}
+.sv.bad{border-color:var(--no);background:var(--no-soft)}.sv.bad small{color:var(--no);font-weight:700}
+.sv.new{border-style:dashed;border-color:var(--accent);background:var(--tint)}
+.sv .do{font-size:13.5px;padding:6px 8px}
+.jd{border-radius:10px;padding:8px 10px;display:grid;align-content:center;background:#eaf4ee;color:var(--ok);font-weight:700;font-size:14px;line-height:1.4}
+.jd small{font-weight:500;font-size:12.5px;color:var(--ink-2)}
+.jd.stop{background:var(--no-soft);color:var(--no)}.jd.wait{background:#eef1f5;color:var(--ink-2)}.jd.fix{background:#fff0cf;color:#6b4700}
+.set{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule);display:grid;gap:8px;justify-items:start}.set>p{font-weight:700;font-size:14px}.set>small{font-size:13px;color:var(--ink-2)}
+.set .opts{width:100%}
+
+/* 사흘 밤 */
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.day{border:1.5px solid var(--rule-2);border-radius:12px;padding:10px 12px;display:grid;gap:8px;align-content:start;font-size:13px;line-height:1.4}
+.day>b{font-size:14px}.day.idle{opacity:.5}
+.day div{display:grid;gap:4px}.day span{color:var(--ink-2)}
+.day ul{display:flex;gap:5px;flex-wrap:wrap}.day li{width:24px;height:30px;border-radius:5px;background:#4fa077;color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+.day li.x{background:var(--no)}.day li.w{background:#fff;border:2px dashed var(--accent);color:var(--accent)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink-2);margin-bottom:12px}.key i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:5px;vertical-align:-2px;background:#4fa077}.key i.x{background:var(--no)}.key i.w{background:#fff;border:2px dashed var(--accent)}.key i.p{background:#a9c3ee}.key i.q{background:repeating-linear-gradient(45deg,#e9b9b1 0 4px,#f6dcd8 4px 8px)}
+
+/* 유예 기간 */
+.lanes{position:relative;display:grid;gap:16px;padding:4px 0 2px}
+.lane p{font-size:14px;line-height:1.45;margin-bottom:6px}.lane p b{font-weight:700}.lane p small{display:block;font-size:13px;color:var(--ink-2)}
+.track{position:relative;height:36px;border-radius:8px;background:#eef1f5;overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;font-style:normal;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;color:#123}
+.track .prep{background:#a9c3ee}.track .never{background:repeating-linear-gradient(45deg,#e9b9b1 0 6px,#f6dcd8 6px 12px)}.track .run{background:#4fa077;color:#fff}
+.track .prep,.track .never{border-right:3px solid transparent}.track .cut{border-right-color:var(--no)}
+.axis{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-3);margin-top:4px}
+.grace{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}.grace label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:700;font-size:14.5px}.grace output{font-size:20px;font-weight:800;color:var(--accent-2);white-space:nowrap}
+.grace small{display:block;font-size:13px;color:var(--ink-2);line-height:1.45}
+@media(max-width:560px){
+  .ro{gap:6px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}.sv,.jd{padding:7px 8px}.jd{font-size:13.5px}
+  .days{gap:6px}.day{padding:8px}.day li{width:15px;height:24px;font-size:12px}.day ul{gap:3px}
+}
+.set.first{margin:0 0 14px;padding:0;border:0}.two{display:flex;flex-wrap:wrap;gap:8px}
+.log{margin-top:10px;font-size:13.5px;line-height:1.6;color:var(--ink-2)}.log b{color:var(--ink)}
+.sv.came{border-color:var(--accent)}
