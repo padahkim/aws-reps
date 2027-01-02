@@ -311,7 +311,7 @@ const SCENES: Record<Saa05Fig, Record<Cond, TryScene>> = {
     base: {
       hint: "방법을 고르고, 도중에 와이파이를 끊어 보세요.",
       options: PIECES,
-      before: { title: "공연 영상 20 GB", items: [["파일 수", "1개"], ["와이파이", "가끔 끊김"]] },
+      before: { title: "공연 영상 4 GB", items: [["파일 수", "1개"], ["와이파이", "가끔 끊김"]] },
       run: "올리다가 한 번 끊기",
       ask: "끊긴 데만 다시 보낼까요?",
       after: {

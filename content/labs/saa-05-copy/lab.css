@@ -9,7 +9,7 @@
 .dead{display:grid;place-content:center;text-align:center;height:60%;color:#e5dbe1}.dead b{font-size:24px}
 .region ul{display:grid;gap:6px}.region li{min-width:0}
 .file{position:relative;display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:8px;width:100%;min-height:52px;padding:4px 8px 4px 12px;border-radius:9px;background:#fff;box-shadow:0 0 0 1px var(--rule);font-size:14.5px;text-align:left}
-.file>div{display:flex;gap:6px;min-width:0}.file.came{animation:drop .35s}
+.file>b small{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2)}.file>div{display:flex;gap:6px;min-width:0}.file.came{animation:drop .35s}
 .pick:hover{box-shadow:0 0 0 2px var(--accent)}.pick[aria-pressed=true]{background:var(--tint);box-shadow:0 0 0 2.5px var(--accent)}
 .tick{position:absolute;right:12px;width:26px;height:26px;border:2px solid var(--rule-2);border-radius:7px;background:#fff;display:grid;place-items:center;color:#fff}.pick[aria-pressed=true] .tick{background:var(--accent);border-color:var(--accent)}
 .ver{display:flex;align-items:center;gap:7px;min-width:0;padding:3px 7px 3px 4px;border-radius:7px;line-height:1.25;font-size:13px;text-align:left}

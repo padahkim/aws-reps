@@ -340,6 +340,11 @@
 | S3 | Batch Replication이 보내는 버전 | 아직 복제하지 않은 객체의 대상 버전을 모두 보냄(현재 버전만이 아님) | https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html | 2027-01-02 |
 | S3 | 수명 주기 만료(Expiration) | 버전 관리가 꺼진 버킷은 영구 삭제, 켠 버킷은 현재 버전에 삭제 마커만 얹음. 이전 버전은 NoncurrentVersionExpiration으로 따로 지움 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html | 2027-01-02 |
 | S3/CloudFront | 퍼블릭 액세스 차단과 OAC 정책 | 고정된 서비스 주체·배포로 좁힌 정책은 공개 정책이 아니어서, 차단을 켠 채로 붙일 수 있음 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html | 2027-01-02 |
+| S3 | 파일 하나만 여는 공개 정책 | Principal 이 `*`이면 Resource 를 객체 하나로 좁혀도 공개 정책으로 봄(비공개로 보는 기준은 고정된 주체·IP·VPC 등이고 Resource 는 없음). BlockPublicPolicy 가 저장을 거부 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html | 2027-01-02 |
+| S3 | 최소 보관 기간을 못 채웠을 때 | 지우기뿐 아니라 덮어쓰기와 다른 등급으로 옮기기에도 남은 날의 보관료가 붙음 | https://aws.amazon.com/s3/faqs/ · https://repost.aws/knowledge-center/s3-manage-data-retrieval | 2027-01-02 |
+| S3 | 한 번의 요청으로 올리는 크기 | 5 GB까지. 100 MB가 넘으면 멀티파트 업로드 권장 | https://docs.aws.amazon.com/sdk-for-php/v3/developer-guide/s3-multipart-upload.html · https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html | 2027-01-02 |
+| S3 | 수명 주기 규칙의 30일 제약 | 올린 지 30일이 안 된 객체는 Standard-IA·One Zone-IA로 옮길 수 없음 | https://repost.aws/knowledge-center/s3-lifecycle-configuration-rule · https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html | 2027-01-02 |
+| S3 | 복제와 직접 복사의 차이 | 복제는 원래 만든 시각과 버전 ID를 유지. 마지막 수정 시각을 지키는 방법은 복제뿐 | https://aws.amazon.com/blogs/storage/considering-four-different-replication-options-for-data-in-amazon-s3/ | 2027-01-02 |
 | S3 | 삭제 마커 복제 | 기본은 복제 안 함. 규칙에서 켤 수 있음 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html | 2027-01-02 |
 | S3 | 객체 잠금 | 버전 관리 필요, 잠근 버전만 보호. compliance는 루트 사용자도 못 지우고 기간을 못 줄임. governance는 특별 권한으로 우회. 법적 보존은 끝나는 날이 없고 권한자가 해제 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html | 2027-01-02 |
 | S3 | 요청 수 과금 | PUT·GET은 크기가 아니라 횟수로 셈 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/aws-usage-report-understand.html · https://aws.amazon.com/blogs/storage/analyzing-request-and-data-retrieval-charges-to-optimize-amazon-s3-cost/ | 2027-01-02 |

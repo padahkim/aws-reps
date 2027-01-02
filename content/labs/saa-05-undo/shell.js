@@ -98,9 +98,16 @@
       busy = { stop, id: setInterval(() => { const p = (performance.now() - t0) / ms; if (p >= 1) return stop(); set(from + (to - from) * p); render(); }, 40) };
     }
     function settle() { if (!busy && goals().every(g => g[1])) { P.done[sc().id] = true; save(); } }
-    /** 좁은 화면에서는 결과가 그림 아래에 있으니, 안 보이면 보이는 데까지만 민다. */
+    /** 좁은 화면에서는 결과가 그림 아래에 있으니, 안 보이면 보이는 데까지만 민다. 목표를 다 이뤘으면 다음으로 가는 버튼까지 보이게 한다. */
     function show() {
-      if (wide || busy) return;
+      if (busy) return;
+      const next = goals().every(g => g[1]) && [...document.querySelectorAll(".end a, #result .cta")].find(e => e.offsetParent);
+      if (next) {
+        const box = wide ? $("#side") : null, low = next.getBoundingClientRect().bottom + (wide ? 4 : 16) - (box ? box.getBoundingClientRect().bottom : innerHeight);
+        if (low > 0) (box || window).scrollBy({ top: low, behavior: CALM ? "auto" : "smooth" });
+        return;
+      }
+      if (wide) return;
       const r = $("#result .tell");
       if (r && (r.getBoundingClientRect().bottom > innerHeight || r.getBoundingClientRect().top < 0)) r.scrollIntoView({ block: "nearest", behavior: CALM ? "auto" : "smooth" });
     }
@@ -176,7 +183,7 @@
       const k = u.dataset.ui;
       if (k === "skip") busy && busy.stop();
       if (k === "hint") { hint++; render(); }
-      if (k === "reveal") { essay.open = true; settle(); render(); }
+      if (k === "reveal") { essay.open = true; settle(); render(); show(); }
       if (k === "rewrite") { essay.open = false; essay.marks = {}; render(); $("#essay").focus(); }
       if (k === "notes") { noteOpen = !noteOpen; render(); if (noteOpen) $("#notes button").focus(); else $("#noteBtn").focus(); }
       if (k === "undo" && H().length > 1) { H().pop(); lastSoft = null; held = null; render(); }
@@ -187,6 +194,8 @@
       if (e.target.id === "essay") essay.text = e.target.value;
       else if (e.target.dataset.act) act(e.target.dataset.act, +e.target.value, true);
     });
+    // 막대는 끄는 동안 화면이 움직이면 손에서 벗어난다 → 놓았을 때, 목표를 이뤘으면 다음 버튼을 보여 준다
+    document.addEventListener("change", e => { if (e.target.type === "range" && goals().every(g => g[1])) show(); });
     document.addEventListener("keydown", e => {
       const t = e.target, typing = /^(TEXTAREA|INPUT)$/.test(t.nodeName);
       if ((e.key === "Enter" || e.key === " ") && held !== null && t.dataset && t.dataset.drop !== undefined && !t.dataset.drag) { e.preventDefault(); return drop(held, t); }
