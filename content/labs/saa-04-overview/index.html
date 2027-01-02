@@ -4107,7 +4107,7 @@ function cardConcept(ci, st, kick) {
 function cardPair(pi, st) {
   const p = D.pairs[pi], sel = ui.pc, o = sel != null ? p.opts[sel] : null, used = new Set();
   const names = p.names.map((n, i) => `<div class="nm ${o ? (o.pick.includes(i) ? 'hit' : 'miss') : ''}">${code(n)}</div>`).join('');
-  const conds = p.opts.map((x, i) => `<button type="button" class="cond" data-cond="${i}" data-fk="cond-${i}" aria-pressed="${i === sel}">${code(x.c)}</button>`).join('');
+  const conds = p.opts.map((x, i) => `<button type="button" class="cond" data-cond="${i}" data-fk="cond-${i}" aria-pressed="${i === sel}"><span>${code(x.c)}</span></button>`).join('');
   const why = o ? `${o.pick.length ? `<b>${o.pick.map(i => code(p.names[i])).join(' + ')}</b> · ` : ''}${rich(o.why, used)}` : '';
   return `<article class="card pair" data-st="${st}"><p class="kicker"><i class="tick"></i>헷갈리는 짝</p><h1 tabindex="-1">이럴 때는 어느 쪽일까요?</h1><div class="names">${names}</div><p class="hint">${o ? '다른 경우도 눌러 보세요.' : '먼저 짐작하고, 경우를 눌러 확인해 보세요.'}</p><div class="conds">${conds}</div><p class="why" aria-live="polite">${why}</p>${termNote()}</article>`;
 }
