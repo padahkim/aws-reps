@@ -320,6 +320,8 @@ const node = () => N[cur].id;
 const key = () => free ? 'free:' + free : node() === 'flip' ? 'flip' + req : node();
 const H = () => hist[key()] || (hist[key()] = [{ s: START[key()](), op: null }]);
 const top_ = () => H()[H().length - 1], st = () => top_().s;
+let came = null;
+const idle = () => H().length < 2 || top_() === came; // 들어온 뒤로 아직 바꾸지 않았다. 해 본 장면은 이때만 그냥 지나간다
 const cells = s => s.depl ? s.depl.cells : [], eq = (a, b) => a.length === b.length && b.every(x => a.includes(x));
 const big = () => !free && node() === 'parts';
 function can(s) {
@@ -571,7 +573,7 @@ function render(o) {
   const v = free ? V.free(s, T) : V[id](s, T);
   $('#ctx').textContent = v.ctx || ''; $('#pre').innerHTML = v.pre || ''; $('#ttl').textContent = v.title; $('#txt').innerHTML = v.text || ''; $('#more').innerHTML = v.more || '';
   if ($('#say')) $('#say').value = said.text;
-  const was = id === 'flip' ? doneR[req] : done[id];
+  const was = (id === 'flip' ? doneR[req] : done[id]) && idle();
   let label = v.cta, dis = ui.busy, fn = v.act || (() => go(cur + 1));
   if (v.wait) { label = ok || was ? v.next : v.wait; dis = dis || !(ok || was); }
   const tip = v.tip && !ok && !ui.busy, sub = ui.busy ? ['재생 건너뛰기', () => ui.flush && ui.flush()] : tip ? ui.hintN < 2 ? [ui.hintN ? '하나 더 알려 주세요' : '막히면 힌트 보기', () => { ui.hintN++; render(); }] : null : v.sub;
@@ -653,8 +655,8 @@ function settle() { run_++; const s = st(); Object.assign(ui, { busy: false, ski
 
 /* ── 8. 이동과 조작 ──────────────────────────────────────── */
 function targets() { const ch = N[cur].ch, head = c => N.findIndex(n => n.ch === c); return { pc: ch > 1 ? head(ch - 1) : null, ps: cur > 0 ? cur - 1 : null, ns: cur < N.length - 1 ? cur + 1 : null, nc: ch < 3 ? head(ch + 1) : null }; }
-function go(i, pager) { if (i === null || i === undefined || !N[i]) return; free = null; cur = i; settle(); render({ pager }); }
-function setReq(i) { req = i; settle(); render(); }
+function go(i, pager) { if (i === null || i === undefined || !N[i]) return; free = null; cur = i; came = top_(); settle(); render({ pager }); }
+function setReq(i) { req = i; came = top_(); settle(); render(); }
 function setFree(k) { free = k; settle(); render({ pager: true }); }
 function undo() { if (ui.busy || H().length < 2) return; run_++; H().pop(); settle(); render(); }
 function redo() { if (ui.busy) return; hist[key()] = null; settle(); render(); }

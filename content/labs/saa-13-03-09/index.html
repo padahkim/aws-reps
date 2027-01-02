@@ -526,6 +526,8 @@ const node = () => N[cur].id;
 const key = () => free ? 'free' : node() === 'place' ? 'place' + req : node();
 const H = () => hist[key()] || (hist[key()] = [Sim.START[free ? 'free' : node()]()]);
 const st = () => H()[H().length - 1];
+let came = null;
+const idle = () => H().length < 2 || st() === came; // 들어온 뒤로 아직 바꾸지 않았다. 해 본 장면은 이때만 그냥 지나간다
 /* 설명·기록·시각이 보여 주는 상태: 재생 중에는 만들기 전 모습이다(결과를 미리 말하지 않는다) */
 const shownState = () => ui.anim ? ui.anim.prev : st();
 const isPlace = () => !free && node() === 'place';
@@ -741,7 +743,7 @@ function view() {
     if (!said.open) return { title: '동료에게 한마디로 알려 주세요', pre: '', coach: q, more: ta + (show ? wayBox(way, false) : coach('막히면 오른쪽에서 서버와 보관함을 눌러 보세요. 두 환경의 길은 어디에서 갈라지나요?', 'sunk') + wayBox(way, true)), chip: '떠올리기', hint: '이름표를 누르면 그 값이 온 길이 켜져요.', cta: '비교해 보기', act: () => { said.open = true; done.say = true; render(); } };
     return { title: '동료에게 한마디로 알려 주세요', pre: '', coach: '', more: (show ? wayBox(way, false) : q + ta) + coach('복사하지 않아도 돼요. 같은 템플릿으로 만들고 <b>Env만</b> 다르게 고르세요. 서버 크기는 표에서 찾고, 보관함은 조건이 참일 때만 만들어져요.', 'res') + `<div class="mark" role="group" aria-label="내 답에 들어 있었나요?"><b>내 답에 들어 있었나요?</b>${M.map(m => `<button type="button" data-mark="${m[0]}" data-fk="m${m[0]}" aria-pressed="${!!said.marks[m[0]]}"><i>${TICK}</i><span>${m[1]}</span></button>`).join('')}</div>` + (show ? '' : wayBox(way, true)), chip: '정리', hint: '들어 있던 줄을 눌러 표시하세요.', cta: '자유롭게 바꿔 보기', act: () => setFree(true) };
   }
-  const L = Sim.lesson(id, s), was = !!done[id], can = L.done || was, showWay = way.length && (L.way || s.traced);
+  const L = Sim.lesson(id, s), can = Sim.met(id, s) || (!!done[id] && idle()), showWay = way.length && (L.way || s.traced);
   let body = L.coach.map(c => coach(c.t, c.c)).join('');
   if (L.done) body += wayBox(way, false) + L.tail.map(c => coach(c.t, c.c)).join('');
   else {
@@ -837,7 +839,7 @@ async function deploy(e) {
 
 /* ── 8. 이동과 조작 ──────────────────────────────────────── */
 function targets() { const ch = N[cur].ch, head = c => N.findIndex(n => n.ch === c); return { pc: ch > 1 ? head(ch - 1) : null, ps: cur > 0 ? cur - 1 : null, ns: cur < N.length - 1 ? cur + 1 : null, nc: ch < 3 ? head(ch + 1) : null }; }
-function go(i, pager) { if (i === null || i === undefined || !N[i]) return; settle(); free = false; cur = i; ui.hintN = 0; render({ pager }); }
+function go(i, pager) { if (i === null || i === undefined || !N[i]) return; settle(); free = false; cur = i; came = st(); ui.hintN = 0; render({ pager }); }
 function setReq(i) { settle(); req = i; render(); }
 function setFree(on) { settle(); free = on; ui.hintN = 0; render({ pager: true }); }
 function undo() { if (ui.busy || H().length < 2) return; settle(); H().pop(); render(); }

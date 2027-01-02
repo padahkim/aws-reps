@@ -417,6 +417,8 @@ const ui = { busy: false, skip: false, flush: null, hintN: 0, label: '' };
 const step = () => N[cur], node = () => step().id;
 const H = () => hist[node()] || (hist[node()] = [{ s: step().start(), op: '' }]);
 const top_ = () => H()[H().length - 1], st = () => top_().s;
+let came = null;
+const idle = () => H().length < 2 || top_() === came; // 들어온 뒤로 아직 바꾸지 않았다. 해 본 장면은 이때만 그냥 지나간다
 const goalsOf = s => step().goals ? step().goals(s) : null;
 const reached = s => node() === 'say' ? said.open : goalsOf(s).every(g => g[1]);
 const goalBox = s => `<div class="goals"><b>이번에 할 일</b>${goalsOf(s).map(g => `<div class="${g[1] ? 'ok' : ''}">${g[1] ? OK : NA}<span>${g[0]}</span></div>`).join('')}</div>`;
@@ -439,7 +441,7 @@ function render(o) {
   $('#ctx').textContent = v.ctx || ''; $('#ttl').textContent = v.title; $('#txt').innerHTML = v.text || ''; $('#more').innerHTML = v.more || '';
   if ($('#say')) $('#say').value = said.text;
   let label = v.cta, dis = ui.busy, fn = v.act;
-  if (id !== 'say') { const pass = ok || done[id]; if (pass) { label = v.next || '다음 단계로'; fn = () => go(cur + 1); } else if (!v.act) { label = '그림에서 직접 해 보세요'; dis = true; } }
+  if (id !== 'say') { const pass = ok || (done[id] && idle()); if (pass) { label = v.next || '다음 단계로'; fn = () => go(cur + 1); } else if (!v.act) { label = '그림에서 직접 해 보세요'; dis = true; } }
   const tips = !ok && !ui.busy && v.tip || null;
   const sub = ui.busy ? ['재생 건너뛰기', () => { ui.skip = true; }] : tips && ui.hintN < tips.length ? [ui.hintN ? '하나 더 알려 주세요' : '막히면 힌트 보기', () => { ui.hintN++; render(); }] : v.sub;
   $('#foot').innerHTML = (tips && ui.hintN ? `<p class="coach sunk" style="margin-bottom:6px">${tips[ui.hintN - 1]}</p>` : '') +
@@ -483,7 +485,7 @@ function targets() {
   const ch = N[cur].ch, head = c => N.findIndex(n => n.ch === c);
   return { pc: ch > 1 ? head(ch - 1) : null, ps: cur > 0 ? cur - 1 : null, ns: cur < N.length - 1 ? cur + 1 : null, nc: ch < 3 ? head(ch + 1) : null };
 }
-function go(i, pager) { if (i === null || i === undefined || !N[i]) return; cur = i; settle(); render({ pager }); }
+function go(i, pager) { if (i === null || i === undefined || !N[i]) return; cur = i; came = top_(); settle(); render({ pager }); }
 function undo() { if (ui.busy || H().length < 2) return; H().pop(); settle(); render(); }
 function redo() { if (ui.busy) return; hist[node()] = null; settle(); render(); }
 function restart() { cur = 0; done = {}; hist = {}; said = { text: '', open: false, marks: {} }; settle(); lastNode = null; render(); }

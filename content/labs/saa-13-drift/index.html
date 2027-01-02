@@ -294,6 +294,8 @@ const node = () => N[cur].id;
 const H = () => hist[node()] || (hist[node()] = [{ s: Sim.starts[node()], op: null }]);
 const top_ = () => H()[H().length - 1];
 const st = () => top_().s;
+let came = null;
+const idle = () => H().length < 2 || top_() === came; // 들어온 뒤로 아직 바꾸지 않았다. 해 본 장면은 이때만 그냥 지나간다
 const kOf = z => z === LG ? 1 : 0;
 function goals(id, s) {
   if (id === 'cost') return [['서버 요금 줄이기', s.actual === SM], ['템플릿과 실제 서버 맞추기', Sim.synced(s)], ['겹쳐서 다시 확인하기', Sim.checked(s)]];
@@ -446,7 +448,7 @@ function render(o) {
   if ($('#say')) $('#say').value = said.text;
   // 하단 버튼
   let label = v.cta, dis = ui.busy, fn = v.act || (() => go(cur + 1));
-  if (v.wait) { label = ok || done[id] ? v.next : v.wait; dis = dis || !(ok || done[id]); fn = () => go(cur + 1); }
+  if (v.wait) { const pass = ok || (done[id] && idle()); label = pass ? v.next : v.wait; dis = dis || !pass; fn = () => go(cur + 1); }
   const sub = ui.busy ? ['재생 건너뛰기', () => ui.flush && ui.flush()] : v.tip && !ok ? [ui.hintN ? '' : '막히면 힌트 보기', () => { ui.hintN = 1; render(); }] : v.sub;
   $('#foot').innerHTML = (v.tip && !ok && ui.hintN && !ui.busy ? `<p class="coach sunk" style="margin-bottom:6px">${v.tip[ui.hintN - 1]}</p>` : '') + `<button type="button" class="cta" id="cta" data-fk="cta" ${dis ? 'disabled' : ''}>${ui.busy ? ui.label || label : label}</button>` +
     (v.tip && !ok && ui.hintN === 1 && !ui.busy ? '<button type="button" class="sub" id="sub" data-fk="sub">하나 더 알려 주세요</button>' : sub && sub[0] ? `<button type="button" class="sub" id="sub" data-fk="sub">${sub[0]}</button>` : '');
@@ -521,7 +523,7 @@ function targets() {
   const ch = N[cur].ch, head = c => N.findIndex(n => n.ch === c);
   return { pc: ch > 1 ? head(ch - 1) : null, ps: cur > 0 ? cur - 1 : null, ns: cur < N.length - 1 ? cur + 1 : null, nc: ch < 3 ? head(ch + 1) : null };
 }
-function go(i, pager) { if (i === null || i === undefined || !N[i]) return; cur = i; settle(); render({ pager }); }
+function go(i, pager) { if (i === null || i === undefined || !N[i]) return; cur = i; came = top_(); settle(); render({ pager }); }
 function undo() { if (ui.busy || H().length < 2) return; H().pop(); settle(); render(); }
 function redo() { if (ui.busy) return; hist[node()] = null; settle(); render(); }
 function restart() { cur = 0; done = {}; hist = {}; said = { text: '', open: false, marks: {} }; settle(); lastNode = null; render(); }
