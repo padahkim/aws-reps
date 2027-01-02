@@ -38,7 +38,7 @@ const CASE = {
     name: '사흘만 a에서', n: 6,
     conds: (c, r) => [['행사 사흘 동안 a에 자리가 꼭 있다', r || c === 'zone'], ['행사 뒤에 남는 요금이 없다', c === 'none']],
     bill: (c, r) => [['행사 사흘의 요금 (기다린 날은 빼고)', c !== 'none' ? 25920 : r ? 43200 : 0, 'b'], ['그 뒤 362일의 약정 요금', c === 'none' ? 0 : 3127680, 'r']], unit: '6대의 1년 청구서', max: 3200000,
-    why: (c, r) => c === 'none' ? r ? '사흘 동안 자리를 잡고, 끝난 뒤 예약을 취소했어요. 용량 예약에는 1년 약정이 없어요.' : '약정은 없지만 행사 날 6대가 못 켜졌어요.' : (r || c === 'zone' ? '자리는 잡혔어요. 하지만' : '행사 날 6대가 못 켜졌어요. 게다가') + ' 행사가 끝난 뒤에도 362일 동안 약정 요금이 나와요.'
+    why: (c, r) => c === 'none' ? r ? '사흘 동안 자리를 잡고, 끝난 뒤 예약을 취소했어요. 용량 예약에는 1년 약정이 없어요.' : '남는 요금은 없어요. 하지만 행사 날 6대가 못 켜졌어요.' : (r || c === 'zone' ? '자리는 잡혔어요. 하지만' : '행사 날 6대가 못 켜졌어요. 게다가') + ' 행사가 끝난 뒤에도 362일 동안 약정 요금이 나와요.'
   },
   any: {
     name: '어디서든, 할인만', n: 6, hand: true,
@@ -46,7 +46,7 @@ const CASE = {
     conds(c, r, s) { const seen = ['a', 'b'].filter(d => s.days[d]), all = f => seen.some(d => !f(d)) ? false : seen.length > 1 ? true : null; return [['a에서 뜬 날도 b에서 뜬 날도 할인이 붙는다', all(d => cut(c, d))], ['쓰지 않는 것에 내는 돈이 없다', all(d => !spare(c, r, d))]]; },
     bill: (c, r, s) => [['약정 요금', c === 'none' ? 0 : 360, 'v'], ['온디맨드 요금', cut(c, s.at) ? 0 : 600, c === 'zone' ? 'r' : 'b'], ['쓰지 않은 예약 (a의 빈자리)', r && s.at === 'b' ? 600 : 0, 'r']], unit: '6대의 1시간 청구서', max: 1200,
     why(c, r, s) {
-      if (!s.days.b) return c === 'none' ? '할인이 없어서 온디맨드 값을 그대로 내요. b에서 뜬 날도 보세요.' : 'a에서 뜬 날은 할인이 붙었어요. 6대를 b로 옮겨 보세요.';
+      if (!s.days.b) return c === 'none' ? '할인이 없어서 온디맨드 값을 그대로 내요. b에서 뜬 날도 보세요.' : 'a에서 뜬 날은 할인이 붙었어요. b에서 뜬 날도 보세요.';
       return c === 'zone' ? '영역 RI는 a에서만 깎아 줘요. b에서 뜬 날은 약정 요금도 내고 온디맨드 요금도 냈어요.' : c === 'reg' ? r ? 'b에서 뜬 날, 할인 6대분은 돌고 있는 서버가 다 썼어요. 그래서 a의 빈 예약은 온디맨드 값을 그대로 냈어요.' : s.days.a ? '리전 RI는 a에서도 b에서도 깎아 줘요. 자리를 잡지 않으니 빈자리 요금도 없어요.' : 'b에서 뜬 날도 할인이 붙었어요. a에서 뜬 날도 보세요.' : r ? '할인은 없고, b에서 뜬 날 a의 빈 예약 요금까지 냈어요.' : '빈자리 요금은 없지만 1년 내내 온디맨드 값을 내요.';
     }
   }
@@ -87,7 +87,7 @@ function caseBoard(s) {
   return `<div class="box ctl">${s.all ? `<div><small>상황</small>${seg(['need', '상황'], { year: '1년 내내 a에서', three: '사흘만', any: '어디서든' }, s.need)}</div>` : ''}<div><small>할인 약정 (1년)</small>${seg(['commit', '할인 약정'], COMMIT, s.c)}</div><div><small>용량 예약 (a에 ${C.n}대)</small>${seg(['cr', '용량 예약'], { off: '끔', on: '켬' }, s.cr ? 'on' : 'off', s.c === 'zone')}</div>${C.hand ? `<div class="hand"><small>새벽에 6대가 뜬 곳</small>${seg(['at', '새벽에 6대가 뜬 곳'], { a: 'a', b: 'b' }, s.at)}</div>` : `<button type="button" class="btn go" data-play="case" data-fk="case">${SEND[s.need]}</button>`}</div>
     ${s.c === 'zone' ? `<p class="lock">${s.need !== 'year' || s.run ? '영역 RI에는 a의 자리가 이미 들어 있어요. 그래서 용량 예약 스위치를 잠갔어요.' : '영역 RI를 고르면 용량 예약은 켤 수 없어요. 까닭은 점검해 보면 나와요.'}</p>` : ''}
     <div class="azs">${caseMap(s)}</div><p class="leg"><i class="us dc"></i>약정 할인이 붙은 서버 ${legend.slice(legend.indexOf('<i'))}
-    <div class="two"><div class="box cs"><h3>조건</h3>${conds(s).map(x => cond(x[1], x[0])).join('')}<p class="why ${!why ? 'mut' : pass(s) ? 'grn' : failed(s) ? 'red' : ''}">${why ? C.why(s.c, s.cr, s) : s.go ? '지켜보세요…' : '스위치를 맞추고 보내 보면 결과가 나와요.'}</p></div>
+    <div class="two"><div class="box cs"><h3>조건</h3>${conds(s).map(x => cond(x[1], x[0])).join('')}<p class="why ${!why ? 'mut' : pass(s) ? 'grn' : failed(s) ? 'red' : ''}">${why ? C.why(s.c, s.cr, s) : s.go ? '지켜보세요…' : '스위치를 맞추고 아래 단추를 누르면 결과가 나와요.'}</p></div>
     <div class="box bill" data-live="cb"><h3>${C.hand ? `${s.at}에서 뜬 날, ` : ''}${C.unit} <small>가상 요금</small></h3>${C.bill(s.c, s.cr, s).map((b, i) => on ? line(b[0], b[1] * grow(s, i), C.max, col[b[2]], b[2] === 'r' && b[1] * grow(s, i) > 0) : `<div class="ln mut"><span>${b[0]}</span><b>?</b><i></i></div>`).join('')}</div></div>`;
 }
 const tell = s => { const ok = pass(s); return { ...s, seen: ok ? { ...s.seen, [s.need + '-' + s.c]: true } : s.seen, log: [...s.log, [CASE[s.need].name, COMMIT[s.c] + (s.cr ? ' + 예약' : ''), CASE[s.need].why(s.c, s.cr, s), ok ? 'good' : failed(s) ? 'bad' : '']] }; };
@@ -183,13 +183,13 @@ Lab({
     },
     flip() {
       const ok = pass(s);
-      if (s.need === 'three') return { ctx: '신청 서버는 할인과 자리를 함께 챙겼어요.', title: ok ? '자리만 사흘, 깔끔하게' : failed(s) ? s.c === 'none' ? '행사 날에 서버가 못 켜졌어요' : '행사는 끝났는데 요금이 안 끝나요' : '여름 특강에도 1년 약정을 걸까요?', text: ok ? coach('사흘만 쓸 때는 용량 예약만 있으면 돼요. 끝나면 바로 취소해요. 1년 약정은 행사가 끝나도 1년을 채워야 해요.', 'good') + coach('RI는 되팔 수도 있지만, 산 지 30일이 지나야 하고 사려는 곳도 있어야 해요.', 'sunk') + coach('이번에는 채점팀에서 연락이 왔어요.') : quote('회계팀: “신청 서버는 약정에 용량 예약까지 더하니 든든했죠? 여름 특강 서버 6대에도 똑같이 걸어요.”') + coach('여름 특강도 사흘이에요. 끝나면 서버를 치워요. 회사의 다른 서버에는 이미 약정이 다 붙어 있어요.') + (failed(s) ? coach('✕가 켜진 줄을 보고 스위치를 다시 맞춰 보세요.', 'warn') : coach(s.c === 'reg' && s.cr ? '일단 회계팀 말대로 켜 뒀어요. 바꿀 것이 있으면 바꾼 뒤 행사를 치러 보세요.' : '맞췄으면 행사를 치르고 1년을 보내 보세요.', 'sunk')), cta: ok ? ['채점팀 이야기 듣기', 'turn'] : s.run ? undefined : [SEND.three, 'play:case'], wait: '스위치를 바꿔 보세요', goals: ok ? null : [['여름 특강의 두 조건 지키기', false]], hint: '행사가 끝난 뒤 362일 동안 무엇이 남는지 보세요.', tips: ['약정은 1년 동안 무조건 내는 돈이에요. 사흘만 쓰는데 필요할까요?', '약정 없음에 용량 예약을 켜 보세요.'] };
+      if (s.need === 'three') return { ctx: '신청 서버는 할인과 자리를 함께 챙겼어요.', title: ok ? '자리만 사흘, 깔끔하게' : failed(s) ? s.c === 'none' ? '행사 날에 서버가 못 켜졌어요' : '행사는 끝났는데 요금이 안 끝나요' : '여름 특강에도 1년 약정을 걸까요?', text: ok ? coach('사흘만 쓸 때는 용량 예약만 있으면 돼요. 끝나면 바로 취소해요. 1년 약정은 행사가 끝나도 1년을 채워야 해요.', 'good') + coach('RI는 되팔 수도 있지만, 산 지 30일이 지나야 하고 사려는 곳도 있어야 해요.', 'sunk') + coach('이번에는 채점팀에서 연락이 왔어요.') : quote('회계팀: “신청 서버는 약정에 용량 예약까지 더하니 든든했죠? 여름 특강 서버 6대에도 똑같이 걸어요.”') + coach('여름 특강도 사흘이에요. 끝나면 서버를 치워요. 회사의 다른 서버에는 이미 약정이 다 붙어 있어요.') + (failed(s) ? coach('✕가 켜진 줄을 보고 스위치를 다시 맞춰 보세요.', 'warn') : coach(s.c === 'reg' && s.cr ? '일단 회계팀 말대로 스위치를 맞춰 뒀어요. 바꿀 것이 있으면 바꾼 뒤 행사를 치러 보세요.' : '맞췄으면 행사를 치르고 1년을 보내 보세요.', 'sunk')), cta: ok ? ['채점팀 이야기 듣기', 'turn'] : s.run ? undefined : [SEND.three, 'play:case'], wait: '스위치를 바꿔 보세요', goals: ok ? null : [['여름 특강의 두 조건 지키기', false]], hint: '행사가 끝난 뒤 362일 동안 무엇이 남는지 보세요.', tips: ['약정은 1년 동안 무조건 내는 돈이에요. 사흘만 쓰는데 필요할까요?', '약정 없음에 용량 예약을 켜 보세요.'] };
       return { ctx: '특강에는 자리만 필요했어요.', title: ok ? '할인만 필요하면 자리는 안 잡아요' : '채점팀은 요금만 줄이고 싶대요', text: ok ? coach('<b>할인만</b> → 리전 RI나 Savings Plans<br><b>자리만</b> → 용량 예약<br><b>둘 다</b> → 둘을 합치거나 영역 RI', 'good') + coach('시험에서는 “특정 가용 영역에서 용량을 보장”이 나오면 자리, “비용 절감”만 나오면 할인이에요.', 'exam') : quote('채점팀: “특강이 끝난 뒤에 퀴즈 채점 서버 6대를 새로 만들었어요. 계산이 많아서 특강 서버와 다른 c5로 골랐고, 앞으로 1년 내내 돌아요. 날마다 새벽에 그날 문제를 담은 새 서버로 갈아 끼우는데, a에 자리가 없으면 b에 뜨면 돼요. AWS가 도로 가져갈 수 있는 스팟은 채점이 멈출 수 있어서 못 써요. 요금만 줄여 주세요.”') + coach('이미 산 약정은 m5에만 붙어서, c5에 맞는 약정을 새로 정해요. 스위치는 특강 때처럼 <b>약정 없이 용량 예약만</b> 켠 채로 시작해요. 둘을 맞추고, <b>a에 뜬 날</b>과 <b>b에 뜬 날</b>의 청구서를 모두 확인해 보세요.'), goals: [['채점팀의 두 조건 지키기', ok]], wait: '스위치를 맞추고 두 날을 확인하세요', hint: '스위치를 바꾸면 두 날을 다시 확인해요.', tips: ['이 팀은 자리가 필요 없어요. 그리고 b에서도 깎아 주는 약정이어야 해요.', '리전 RI로 두고 용량 예약을 끈 다음, a와 b를 모두 눌러 보세요.'] };
     },
     say() {
       const L = ['그 약정은 <b>요금만</b> 깎아 주고 자리는 잡지 않는다', '다음에는 <b>가용 영역을 정해서</b> 자리도 잡는다', '자리를 잡는 것은 <b>용량 예약</b>이나 <b>영역 RI</b>다'], after = [['saa-03-rack', '다음 실습: 여덟 번째 서버가 뜨지 않는다']];
       return s.open ? { title: '내 말에 들어 있었나요?', text: coach('들어 있던 줄을 눌러 표시해 보세요.', 'sunk'), more: sayMore(s, L) + coach('이제 자리까지 챙길 줄 알아요. 그런데 DB팀은 자리가 넉넉한데도 여덟 번째 서버가 안 뜬대요.'), cta: ['다시 써 보기', 'close'], after, hint: '그림은 모두 열려 있어요. 상황까지 바꿔 가며 보내 볼 수 있어요.' }
-        : { ctx: '맡은 서버를 모두 정리했어요.', title: '팀장이 다시 물어봐요', text: quote('팀장: “그래서 수강 신청 날, 할인 약정이 있는데 왜 서버가 안 켜졌던 거예요? 다음부터는 어떻게 하죠?”') + coach('지금까지 본 것을 내 말로 답해 보세요. 용어 없이 말해도 좋아요.'), more: sayMore(s, L), cta: ['확인할 줄 보기', 'open'], after, hint: '막히면 그림의 스위치를 바꿔 보며 떠올려 보세요.' };
+        : { ctx: '맡은 서버마다 할인과 자리를 정했어요.', title: '팀장이 다시 물어봐요', text: quote('팀장: “그래서 수강 신청 날, 할인 약정이 있는데 왜 서버가 안 켜졌던 거예요? 다음부터는 어떻게 하죠?”') + coach('지금까지 본 것을 내 말로 답해 보세요. 용어 없이 말해도 좋아요.'), more: sayMore(s, L), cta: ['확인할 줄 보기', 'open'], after, hint: '막히면 그림의 스위치를 바꿔 보며 떠올려 보세요.' };
     }
   }[id]()),
   notes: [

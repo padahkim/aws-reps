@@ -24,7 +24,7 @@ const STORY = {
   'conv-spot': '회수됐지만 새 서버가 이어서 끝냈고, 가장 적게 냈어요.',
   'conv-year': '하루 6시간만 쓰는데, 꺼 둔 18시간에도 약정 요금을 냈어요.',
   'test-od': '2주 쓰고 껐더니 요금도 거기서 멈췄어요.',
-  'test-spot': '도중에 회수돼 처음부터 다시 했어요. 3주가 걸려서 여는 날을 놓쳤어요.',
+  'test-spot': '1주 만에 회수돼 2주짜리 일을 처음부터 다시 했어요. 모두 3주가 걸려서 여는 날을 놓쳤어요.',
   'test-year': '서버는 2주 뒤에 없어졌는데, 남은 50주 동안 약정 요금을 냈어요.',
   'live-od': '방송하는 시간에만 냈고, 끊긴 적도 없어요.',
   'live-spot': '생방송 도중에 서버가 회수돼 화면이 멈췄어요.',
@@ -77,9 +77,9 @@ const BOARD = {
   three: s => rows(s), flip: s => rows(s),
   recall(s) {
     const H = ['약정이 있나요?', '도중에 끊길 수 있나요?', '어떤 일에 어울리나요?'], h = s.h, y = h * 365;
-    const c = { od: y * 100, spot: y * 30, year: HOURS * 60 }, m = HOURS * 100;
+    const c = { od: y * 100, spot: y * 30, year: HOURS * +s.rate.slice(1) }, m = HOURS * 100;
     return `<div class="box"><table class="recall"><thead><tr><th></th>${H.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${REC.map((r, i) => `<tr><th scope="row">${r[0]}</th>${r[1].map((x, j) => { const k = i + '-' + j, o = s.seen[k]; return `<td><button type="button" class="cell${o ? ' open' : ''}" data-do="see" data-v="${k}" data-fk="c${k}" aria-label="${r[0]}, ${H[j]} ${o ? x : '가려져 있음'}">${o ? x : '떠올린 뒤 열기'}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-      ${Object.keys(s.seen).length < 9 ? '<div class="box shut">아홉 칸을 모두 열면 여기에 <b>마음대로 바꿔 보기</b>가 나와요.</div>' : `<div class="box"><h3>마음대로 바꿔 보기 <small>서버 한 대를 1년 쓸 때</small></h3><div class="free"><div><label class="mut"><span data-live="fh">하루에 켜 두는 시간: <b>${h}시간</b></span><input type="range" min="1" max="24" step="1" value="${h}" data-slide="h" data-fk="h" aria-label="하루에 켜 두는 시간"></label>${seg(['stop', '끊겨도 되나'], { no: '끊기면 안 됨', yes: '끊겨도 이어 함' }, s.stop)}</div>
+      ${Object.keys(s.seen).length < 9 ? '<div class="box shut">아홉 칸을 모두 열면 여기에 <b>마음대로 바꿔 보기</b>가 나와요.</div>' : `<div class="box"><h3>마음대로 바꿔 보기 <small>서버 한 대를 1년 쓸 때</small></h3><div class="free"><div><label class="mut"><span data-live="fh">하루에 켜 두는 시간: <b>${h}시간</b></span><input type="range" min="1" max="24" step="1" value="${h}" data-slide="h" data-fk="h" aria-label="하루에 켜 두는 시간"></label>${seg(['stop', '끊겨도 되나'], { no: '끊기면 안 됨', yes: '끊겨도 이어 함' }, s.stop)}${seg(['rate', '1년 약정의 1시간 값'], { r60: '약정 60원', r45: '약정 45원' }, s.rate)}</div>
       <div class="bill" data-live="fb">${['od', 'spot', 'year'].map(p => { const use = p !== 'spot' || s.stop === 'yes', best = use && c[p] === Math.min(c.od, c.year, s.stop === 'yes' ? c.spot : 1e12); return line(PLAN[p] + (use ? best ? ' · <b class="grn">조건에 맞고 가장 적음</b>' : '' : ' · 끊길 수 있어서 못 써요'), c[p], m, use ? COL[p] : '#c9c6ba'); }).join('')}</div></div></div>`}`;
   }
 };
@@ -122,14 +122,14 @@ Lab({
     spot: { plan: 'od', guess: null, n: 0, flag: FLAGS[0], t: 0, ranSpot: false, log: [['지난밤', '변환 서버', '온디맨드로 6시간 · 600원']] },
     three: { step: 'three', p: { pay: null, conv: 'spot', test: null }, ran: false, w: 0, log: [['방금', '영상 변환 서버', '스팟으로 정함 · 끊겨도 이어서 할 수 있음']] },
     flip: { step: 'flip', p: { pay: 'year', live: 'spot', real: 'od' }, ran: false, w: 0, log: [['반년 뒤', '온라인 강의 회사', '강의를 생방송으로도 내보내기로 함'], ['반년 뒤', '테스트 서버', '새 수강 페이지 테스트를 마치고 없앰 · 이제 정식으로 엶']] },
-    recall: { seen: {}, h: 6, stop: 'no', log: [] }
+    recall: { seen: {}, h: 6, stop: 'no', rate: 'r60', log: [] }
   }[id]),
   reached: (id, s) => ({ bill: () => s.on === 6, spot: () => s.ranSpot, three: () => allGood(s), flip: () => allGood(s), recall: () => Object.keys(s.seen).length === 9 }[id]()),
   board: (id, s) => BOARD[id](s),
   act: {
     guess: (s, v) => ({ ...s, guess: v }),
     see: (s, v) => ({ ...s, seen: { ...s.seen, [v]: true } }),
-    stop: (s, v) => ({ ...s, stop: v })
+    stop: (s, v) => ({ ...s, stop: v }), rate: (s, v) => ({ ...s, rate: v })
   },
   slide: { on: (s, v) => ({ ...s, on: v }), h: (s, v) => ({ ...s, h: v }) },
   slideEnd: { on: (s, v) => ({ ...s, on: v, log: [...s.log, ['이번 달', 'EC2', v < 6 ? `하루 ${v}시간만 켬 · 영상이 남음` : `하루 ${v}시간 켬 · 켜져 있던 시간만 초 단위로 셈 · ${won(v * 3000)}`, v === 6 ? 'good' : v < 6 ? 'bad' : '']] }) },
@@ -180,14 +180,14 @@ Lab({
     },
     recall() {
       const n = Object.keys(s.seen).length, ok = n === 9;
-      return { title: ok ? '요금 방식 셋을 모두 떠올렸어요' : '안 보고 떠올려 볼까요?', text: ok ? coach('그림의 <b>마음대로 바꿔 보기</b>에서 손잡이를 끌어 보세요. 이 가상 요금에서는 하루 15시간부터 <b>1년 약정</b>이 온디맨드보다 싸져요.', 'good') + coach('1년 내내 켜 두는 서버에는 약정이 맞았죠. 그런데 약정을 산 강의 추천팀이 “서버를 바꿨더니 할인이 사라졌다”고 해요. 무슨 일인지 들어 봐요.') : coach('칸마다 먼저 속으로 답해 보고, 눌러서 맞는지 확인하세요. 말이 똑같지 않아도 돼요.'), goals: ok ? null : [[`칸 9개 열어 보기 (${n}/9)`, ok]], after: [['saa-03-follow', '다음 실습: 서버를 바꿨더니 할인이 사라졌다']], hint: ok ? '손잡이를 끌면 세 요금이 함께 바뀌어요.' : '아홉 칸을 다 열면 마음대로 바꿔 볼 수 있어요.' };
+      return { title: ok ? '요금 방식 셋을 모두 떠올렸어요' : '안 보고 떠올려 볼까요?', text: ok ? coach('<b>1년 약정</b>은 켜지 않은 시간에도 내요. 여기서는 온디맨드 값의 60%(100원에 60원)를 24시간 내내 내니까, 하루의 60%인 24 × 0.6 = <b>14.4시간</b>보다 오래 켜야 온디맨드보다 싸요.', 'good') + coach('약정이 <b>1시간에 45원</b>이라면 하루 몇 시간부터 이득일까요? 먼저 셈해 보고, 그림의 <b>마음대로 바꿔 보기</b>에서 확인해 보세요.') + coach('1년 내내 켜 두는 서버에는 약정이 맞았죠. 그런데 약정을 산 강의 추천팀이 “서버를 바꿨더니 할인이 사라졌다”고 해요. 무슨 일인지 들어 봐요.') : coach('칸마다 먼저 속으로 답해 보고, 눌러서 맞는지 확인하세요. 말이 똑같지 않아도 돼요.'), goals: ok ? null : [[`칸 9개 열어 보기 (${n}/9)`, ok]], after: [['saa-03-follow', '다음 실습: 서버를 바꿨더니 할인이 사라졌다']], hint: ok ? '손잡이를 끌면 세 요금이 함께 바뀌어요.' : '아홉 칸을 다 열면 마음대로 바꿔 볼 수 있어요.' };
     }
   }[id]()),
   notes: [
     { t: '리전 · 가용 영역 · 서브넷', b: '리전은 AWS가 서버를 둔 지역, 가용 영역은 그 안에서 서로 떨어진 시설 묶음, 서브넷은 가용 영역 하나 안에 있는 내 네트워크 한 칸이에요. 서버는 서브넷 안에서 떠요.' },
     { t: '온디맨드', on: 'bill', b: '약정 없이 빌리고, 켜져 있던 시간만 초 단위로 내요(한 번 켜면 최소 60초).' },
     { t: '스팟 인스턴스', on: 'spot', b: 'AWS에 남는 서버를 싸게(최대 90% 할인) 빌려요. AWS가 그 자리를 다시 써야 하면 2분 전에 알리고 가져가요. 이것을 회수라고 해요. 회수되면 새 스팟 서버를 다시 요청하도록 미리 정해 둘 수 있어요.' },
-    { t: '1년 약정', on: 'three', b: '오래 쓰겠다고 약속하고 할인받아요. 약속한 만큼은 쓰지 않아도 내요. 1년과 3년이 있고, 종류는 다음 실습에서 골라요.' },
+    { t: '1년 약정', on: 'three', b: '오래 쓰겠다고 약속하고 할인받아요. 약속한 만큼은 쓰지 않아도 내요. 그래서 약정 값이 온디맨드의 몇 %인지 보고, 하루의 그만큼보다 오래 켤 서버에만 이득이에요. 1년과 3년이 있고, 종류는 다음 실습에서 골라요.' },
     { t: '이 모형의 단순화', b: '요금은 가상 값이고, 서버 요금만 셌어요. 디스크 요금은 실습 5에서 봐요. 회수된 뒤 새 스팟 서버가 30분 만에 떴지만, 실제로는 남는 자리가 없으면 더 기다릴 수 있어요. 회수된 스팟은 종료되는 것으로만 그렸어요. 1년을 돌릴 때는 서버마다 한 번씩만 회수된다고 했어요. 변환 프로그램이 하던 데까지 저장하도록 만들어져 있다고 가정했어요.' }
   ]
 });

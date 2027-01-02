@@ -35,7 +35,7 @@ export const saa03Cards: CardDeck = {
       views: {
         m: { title: "m · 용도", items: [["m", "범용", "live"], ["c", "컴퓨팅 최적화"], ["r", "메모리 최적화"]], find: ["첫 글자가 용도를 알려 줘요", "c5.large는 컴퓨팅 최적화, r5.large는 메모리 최적화 서버예요."] },
         five: { title: "5 · 세대", items: [["m5", "다섯 번째 세대", "live"], ["m6i", "여섯 번째 세대, i는 Intel"], ["m7g", "일곱 번째 세대, g는 AWS가 만든 프로세서 Graviton"]], find: ["숫자가 클수록 새로 나온 서버예요", "숫자 앞의 글자는 용도, 뒤의 글자는 프로세서 종류 같은 특징이에요. m5와 m6i는 서로 다른 패밀리예요."] },
-        size: { title: "large · 크기", items: [["large", "CPU 2개, 메모리 8GiB", "live"], ["xlarge", "CPU 4개, 메모리 16GiB"], ["2xlarge", "CPU 8개, 메모리 32GiB"]], find: ["한 칸 커지면 두 배가 돼요", "m5 패밀리의 사양이에요. 여기서 CPU는 AWS가 세는 가상 CPU(vCPU)이고, GiB는 GB보다 조금 큰 단위예요."] },
+        size: { title: "large · 크기", items: [["large", "CPU 2개, 메모리 8GiB", "live"], ["xlarge", "CPU 4개, 메모리 16GiB"], ["2xlarge", "CPU 8개, 메모리 32GiB"]], find: ["xlarge 앞의 숫자만큼 곱해요", "m5 패밀리의 사양이에요. 2xlarge는 xlarge의 2배, 4xlarge는 4배예요. 그래서 m5.4xlarge는 CPU 4 × 4 = 16개, 메모리 16 × 4 = 64GiB예요. large는 xlarge의 절반이고요. 여기서 CPU는 AWS가 세는 가상 CPU(vCPU)이고, GiB는 GB보다 조금 큰 단위예요."] },
       },
       exam: "m5 같은 이름과 ‘메모리 최적화’ 같은 용도를 모두 패밀리라고 부를 수 있어요. Savings Plans 이야기에 나오는 패밀리는 m5 쪽이에요.",
       doc: "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-type-names.html",
