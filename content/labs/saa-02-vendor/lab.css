@@ -13,6 +13,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--canvas);color:va
 button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:default}h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}[hidden]{display:none!important}
 code{font-family:var(--mono);font-size:.9em;letter-spacing:-.02em}
+code.src{display:block;margin:7px 0;padding:8px 10px;border-radius:8px;background:var(--sunken);white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.6}
 :focus-visible{outline:2px solid var(--go);outline-offset:2px}
 
 #app{height:100%;display:grid;grid-template:"top" auto "map" auto "card" minmax(0,1fr) "foot" auto/minmax(0,1fr)}

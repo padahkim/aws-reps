@@ -30,17 +30,18 @@ function picture(s, o = {}) {
 const run = (s, at, ok, log, tone) => { s.r = { at, ok, log, side: log === 'iden' && s.more === undefined ? [false, true] : [s.role !== 'none' && (s.more === undefined || s.more === 'on'), ok] }; return { play: [{ path: ok ? ['prog', 'bucket', 'prog'] : ['prog', 'bucket'], label: ok ? '매출 파일' : '읽게 해 주세요', tone: tone || (ok ? '' : 'no') }] }; };
 
 const FIX = [['role', '역할 쪽에 허용을 적는다'], ['bucket', '버킷 쪽에 허용을 적는다'], ['deny', '적혀 있는 거부를 고친다']];
+const plain = k => U.log(tail(k).replace(/<\/?mark>/g, '')); // 여기서는 까닭을 직접 찾는다
 const Q = [
-  { k: 'res', show: U.log(tail('res')), a: FIX, right: 'bucket', short: 'no resource-based policy allows', why: '버킷 같은 대상 쪽에 허용이 없다는 말이에요. 버킷 쪽에 허용을 적어요.', no: { role: 'identity가 아니라 resource라고 적혀 있어요. 요청한 역할이 아니라, 버킷 같은 대상 쪽을 말해요.', deny: '거부라는 말(deny)은 이 메시지에 없어요. 허용이 없다는 말이에요.' } },
-  { k: 'deny', show: U.log(tail('deny')), a: FIX, right: 'deny', short: 'explicit deny', why: '거부라고 적혀 있다는 말이에요. 허용을 더해도 안 열리니 그 거부를 고쳐요.', no: { role: 'deny는 거부라고 적혀 있다는 말이에요. 역할에 허용을 더해도 거부가 이겨요.', bucket: 'deny는 거부라고 적혀 있다는 말이에요. 버킷에 허용을 더해도 거부가 이겨요.' } },
-  { k: 'iden', show: U.log(tail('iden')), a: FIX, right: 'role', short: 'no identity-based policy allows', why: '요청하는 역할 쪽에 허용이 없다는 말이에요. 역할 쪽에 허용을 적어요.', no: { bucket: '이 오류는 버킷 쪽 이야기가 아니에요. identity는 요청하는 쪽, 여기서는 역할을 말해요.', deny: '거부라는 말(deny)은 이 메시지에 없어요. 허용이 없다는 말이에요.' } },
+  { k: 'res', show: plain('res'), a: FIX, right: 'bucket', short: 'no resource-based policy allows', why: '버킷 같은 대상 쪽에 허용이 없다는 말이에요. 버킷 쪽에 허용을 적어요.', no: { role: 'identity가 아니라 resource라고 적혀 있어요. 요청한 역할이 아니라, 버킷 같은 대상 쪽을 말해요.', deny: '거부라는 말(deny)은 이 메시지에 없어요. 허용이 없다는 말이에요.' } },
+  { k: 'deny', show: plain('deny'), a: FIX, right: 'deny', short: 'explicit deny', why: '거부라고 적혀 있다는 말이에요. 허용을 더해도 안 열리니 그 거부를 고쳐요.', no: { role: 'deny는 거부라고 적혀 있다는 말이에요. 역할에 허용을 더해도 거부가 이겨요.', bucket: 'deny는 거부라고 적혀 있다는 말이에요. 버킷에 허용을 더해도 거부가 이겨요.' } },
+  { k: 'iden', show: plain('iden'), a: FIX, right: 'role', short: 'no identity-based policy allows', why: '요청하는 역할 쪽에 허용이 없다는 말이에요. 역할 쪽에 허용을 적어요.', no: { bucket: '이 오류는 버킷 쪽 이야기가 아니에요. identity는 요청하는 쪽, 여기서는 역할을 말해요.', deny: '거부라는 말(deny)은 이 메시지에 없어요. 허용이 없다는 말이에요.' } },
 ];
 
 startLab({
   key: 'saa-02-split.v1', calm: ['same', 'other'],
   simple: '계정 이름과 사람, 파일은 모두 지어낸 것이에요. 오류 메시지는 실제 형식에서 맨 앞의 User와 계정 번호, 긴 주소를 줄였어요. 두 계정은 같은 AWS 조직(여러 계정을 묶는 기능)에 들어 있어서 오류에 까닭이 나와요. 조직에 없는 계정에서 온 요청이면 S3는 <code>Access Denied</code>만 보여 줘요. 파일은 S3의 기본 암호화를 쓴다고 봤어요. KMS(암호화 열쇠를 맡아 주는 서비스)의 열쇠로 잠근 파일이면 그 열쇠를 쓸 허용도 따로 있어야 해요. 보고서를 저장하는 허용은 그림에서 줄였어요. 버킷에 적는 정책의 문법은 S3 섹션에서 다뤄요.',
   notes: [
-    { t: '역할 쪽 정책과 버킷 쪽 정책', on: 'fix', b: '역할이나 유저(사람마다 만들어 주는 로그인)에 적은 것이 identity-based policy(자격 증명 기반 정책)예요. “나는 무엇을 해도 된다.” 버킷 같은 대상에 적은 것이 resource-based policy(리소스 기반 정책)예요. “누가 나를 써도 된다.”' },
+    { t: '역할 쪽 정책과 버킷 쪽 정책', on: 'fix', b: '역할이나 유저(사람마다 만들어 주는 로그인)에 적은 것이 identity-based policy(자격 증명 기반 정책)예요. “나는 무엇을 해도 된다.” 버킷 같은 대상에 적은 것이 resource-based policy(리소스 기반 정책)예요. “누가 나를 써도 된다.” 버킷에는 이렇게 적어요.<code class="src">"Effect": "Allow",\n"Principal": {"AWS":"…:role/report-role"},\n"Action": "s3:GetObject",\n"Resource": "…:sales/*"</code>Principal은 누구인지, Action은 무엇을, Resource는 어디에인지예요. 역할 쪽에 적을 때는 붙은 역할이 곧 그 누구라서 Principal이 없어요.' },
     { t: '같은 계정과 다른 계정', on: 'rule', b: '같은 계정 안의 요청은 대개 둘 가운데 한쪽이 허용하면 돼요. 다른 계정으로 가는 요청은 양쪽이 모두 허용해야 해요.' },
     { t: '허용이 없음과 명시적 거부', on: 'deny', b: '허용한 곳이 없어서 막혔으면 허용을 더해서 열어요. 거부라고 적혀서 막혔으면 허용을 아무리 더해도 안 열려요. 그 거부를 고쳐야 해요. 오류 메시지는 까닭을 하나만 보여 줘요. 고친 뒤 다른 까닭이 나오면 그것도 마저 고쳐요.' },
   ],
@@ -113,7 +114,7 @@ startLab({
       map: s => picture(s),
       view: (s, ui, ok) => {
         const r = s.r, goals = [['보고서에 환불 내역이 들어간다', !!(r && r.ok)], ['개발자 스무 명에게는 환불 폴더가 계속 막혀 있다', ok]];
-        const ctl = U.seg('more', '보고서 역할의 환불 읽기', s.more, [['', '적지 않음'], ['on', '역할과 버킷 양쪽에 허용']]) + (s.sawDeny ? U.seg('deny', '매출 버킷에 있던 거부', s.deny, [['on', '그대로 둔다'], ['off', '거부를 지운다'], ['except', '보고서 역할도 거부에서 뺀다']]) : '');
+        const ctl = U.seg('more', '보고서 역할의 환불 읽기', s.more, [['', '적지 않음'], ['on', '역할과 버킷 양쪽에 허용']]) + (s.sawDeny ? U.seg('deny', '매출 버킷에 있던 거부', s.deny, [['on', '그대로 둔다'], ['except', '보고서 역할도 거부에서 뺀다'], ['off', '거부를 지운다']]) : '');
         if (ok) return { ctx: '목요일 오후', title: '환불 내역까지 들어간 보고서가 왔어요', goals,
           text: `<p>거부가 적혀 있으면 <b>허용을 아무리 더해도</b> 안 열려요. 이것을 ${W.deny}라고 해요. 거부를 통째로 지우지 않고, 꼭 필요한 역할만 그 거부에서 뺐어요.</p>`, body: ctl, next: '다른 팀의 오류 봐 주기' };
         let out = '';
@@ -133,7 +134,7 @@ startLab({
           text: ok ? '' : U.say('동료', '다른 계정 버킷을 읽는 역할에 관리자 권한까지 줬는데 왜 막혀요?'),
           body: U.tell(s, '', ['버킷이 <b>다른 계정</b>에 있으면 역할 쪽 허용만으로는 안 돼요.', '버킷 쪽에도 그 역할을 <b>허용한다고 적어야</b> 해요.', '그래도 막히면 오류 메시지에서 <b>거부(explicit deny)</b>가 있는지 봐요.'], '시험에서는 “다른 계정의 버킷에 접근하지 못한다”는 상황으로 나와요. 지금 역할을 그대로 쓴다면 <b>양쪽 허용</b>이 답이에요. 버킷이 있는 계정의 역할을 맡는 답도 있어요. 역할을 맡는 일은 다음 실습에서 해 봐요.'),
           cta: ok ? ['다음 실습: 꺼진 서버를 켜 주세요', { lab: 'saa-02-borrow' }] : ['요점과 비교해 보기', 'open'] };
-        return { ctx: '옛 프로그램을 지운 금요일', title: '다른 팀도 계정을 옮기다 막혔어요', text: '<p>세 팀 모두 프로그램만 새 계정으로 옮겼고, 버킷은 원래 계정에 있어요. 막힌 까닭은 오류 메시지 끝부분에 적혀 있어요. 어디를 고치라고 답할까요?</p>', goals: [['세 팀에 고칠 곳을 알려 준다', U.right(s, Q)]],
+        return { ctx: '옛 프로그램을 지운 금요일', title: '다른 팀도 계정을 옮기다 막혔어요', text: '<p>세 팀 모두 프로그램만 새 계정으로 옮겼고, 버킷은 원래 계정에 있어요. 오류 메시지에서 막힌 까닭을 찾아보세요. 어디를 고치라고 답할까요?</p>', goals: [['세 팀에 고칠 곳을 알려 준다', U.right(s, Q)]],
           body: U.ask1(s, Q), cta: U.done(s, Q), wait: '고칠 곳을 골라 보세요.' };
       } },
   ],
