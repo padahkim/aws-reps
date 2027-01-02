@@ -93,7 +93,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-05",
     kind: "visual",
     title: "열두 번 팔린 영상이 삼천 번 다운로드됐어요",
-    summary: "파일 저장소를 공개하지 않고 영상을 내주는 법. 산 사람에게는 잠깐 통하는 주소를 주고, 모두에게 보일 예고편은 CloudFront로만 열어요.",
+    summary: "파일 저장소의 영상 주소가 커뮤니티에 퍼졌어요. 돈을 안 낸 사람은 막고, 산 손님과 예고편을 보는 방문자에게는 계속 보여 주려면 어떻게 할까요?",
   },
   {
     id: "saa-05-lock",
@@ -101,7 +101,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-05",
     kind: "visual",
     title: "허락했다는데 안 열려요",
-    summary: "우리 영상을 극장에서 틀 상영관 회사가 파일을 못 읽어요. AWS 계정이 다르면 양쪽에, KMS 키로 잠근 파일이면 키에도 허락을 적어요.",
+    summary: "우리 영상을 극장에서 틀 상영관 회사가 파일을 못 읽어요. 자기 쪽에는 읽기 허락을 분명히 적었대요. 허락을 어디에 더 적어야 할까요?",
   },
   {
     id: "saa-05-road",
@@ -109,7 +109,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-05",
     kind: "visual",
     title: "원본 영상은 집에서 안 열려야 해요",
-    summary: "우리 VPC 안에서만 열기로 한 원본 영상이 집 노트북에서도 열려요. 허용을 더하는 대신 거부를 적고, VPC 엔드포인트로 오는 길만 남겨요.",
+    summary: "우리 VPC 안에서만 열기로 한 원본 영상이 집 노트북에서도 열려요. 편집용 컴퓨터에서는 그대로 열리고 집에서는 안 열리게 하려면 무엇을 적어야 할까요?",
   },
   {
     id: "saa-13-stack",
