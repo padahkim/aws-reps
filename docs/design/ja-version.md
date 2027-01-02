@@ -153,8 +153,8 @@ Fable이 적은 나머지 뒤집을 조건: 실습을 눌렀을 때 논리 오�
 
 | 작업 | 겹치는 파일 | 할 일 |
 |---|---|---|
-| [PR 329 놀기방](https://github.com/padahkim/aws-reps/pull/329) | `app/app-bar.tsx`, `app/globals.css`, `scripts/gen-sw.ts` | 서로 다른 줄이다. 놀기방 주소는 일본어판에서 닫혀 있다 |
-| [PR 327 EC2](https://github.com/padahkim/aws-reps/pull/327), [PR 328 S3](https://github.com/padahkim/aws-reps/pull/328) | 없음 | 그대로 머지하면 된다 |
+| [PR 329 놀기방](https://github.com/padahkim/aws-reps/pull/329) | `app/app-bar.tsx`, `app/globals.css`, `scripts/gen-sw.ts` | 자동으로 합쳐진다. 합친 사본에서 빌드까지 확인했다. 놀기방 주소는 일본어판에서 닫혀 있고, 게임 글 약 600조각이 공통 글로 세어진다. 놀기방을 번역하기로 하면 `scripts/ja/dict.ts`에서 단위를 따로 뗀다 |
+| [PR 327 EC2](https://github.com/padahkim/aws-reps/pull/327), [PR 328 S3](https://github.com/padahkim/aws-reps/pull/328) | 없음 | 그대로 머지하면 된다. PR 327은 합친 사본에서 빌드까지 확인했다 |
 
 ## 버린 안
 

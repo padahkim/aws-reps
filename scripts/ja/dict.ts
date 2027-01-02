@@ -4,7 +4,7 @@
 //   i18n/ja/app.json   공통 사전 { "한국어": "日本語" } — 화면 문구, 용어집, 제목 목록
 //   i18n/ja/<단위>.json 그 단위에서만 쓰는 사전. 공통 사전보다 먼저 본다
 //   i18n/ja/terms.json  용어표 { "역할": { "ja": ["ロール"], "source": "공식 문서 URL" } }
-import { existsSync, globSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { registry } from "../../content/registry.ts";
@@ -18,6 +18,7 @@ type Dict = Record<string, string>;
 /** 일본어판을 지을 때 베끼는 소스. 테스트, 문항 원본 JSON, 날것 원본은 앱에 들어가지 않는다. */
 export const sources = globSync(["app/**/*.*", "lib/**/*.*", "content/**/*.*", "mdx-components.tsx"], { cwd: root })
   .filter((f) => !/^app\/(_source|%5Fsource)\/|\.test\.ts$|^content\/drills-src\/|^content\/[^/]+\.(jsx|html)$|\.md$/.test(f))
+  .filter((f) => statSync(join(root, f)).isFile()) // 라우트 폴더 이름에도 점이 들어간다 (game.txt/route.ts)
   .sort();
 
 /** 단위 = 함께 공개되는 묶음. DVA 는 챕터, SAA 는 섹션, 나머지는 전부 공통("app"). */
