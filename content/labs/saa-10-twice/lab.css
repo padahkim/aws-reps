@@ -1,0 +1,50 @@
+/* 꽃다발 두 개 실습: 큐와 서버를 한 줄씩 그린 시간 막대 */
+:root{--ground:#f1f2f5;--head:#33324a;--accent:#4b55a8;--accent-2:#39428a;--tint:#ebecf8;--work:#3f7f5f;--hide:#8a8fa8;--wait:#d99a2b}
+.set{display:grid;gap:8px;margin-bottom:14px}.set>p{font-size:14px;font-weight:700;color:var(--ink-2)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dial{display:grid;font-size:15px;font-weight:600;margin-bottom:6px}.dial b{color:var(--accent-2)}
+.free{margin-bottom:10px;font-weight:600;color:var(--ink-2)}
+
+.lanes{position:relative;display:grid;gap:8px}
+.lane{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px}
+.lane>b{font-size:14px;line-height:1.3}
+.lane>div{position:relative;height:40px;border-radius:8px;background:#eceef3}
+.lane.q>div{background:#fff1d3}
+.lane i{position:absolute;top:0;bottom:0;display:flex;align-items:center;border-radius:6px;overflow:hidden;font-size:13px;font-weight:700;color:#fff}
+.lane i span{padding:0 8px;white-space:nowrap}
+.hide{background:repeating-linear-gradient(135deg,#7f849e 0 8px,#8c91a9 8px 16px)}
+.gone{background:#fff;color:var(--ink-3)!important;border:1.5px dashed var(--rule-2)}
+.work{background:var(--work)}.work.dead{background:#9a6158}
+.lane .back{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;border-radius:2px;background:var(--wait)}
+.set em,.lane em{font-style:normal}.lane em{position:absolute;top:50%;transform:translateY(-50%);margin-left:6px;display:flex;align-items:center;gap:3px;font-size:13px;font-weight:800;white-space:nowrap;color:var(--work)}.lane .off{color:var(--no)}.lane .flip{transform:translate(-100%,-50%);margin-left:-50px}
+.axis>div{height:20px!important;background:none!important;font-size:12.5px;color:var(--ink-2)}.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}.axis span:first-child{transform:none}
+.axis .van{right:0;transform:none;font-weight:800;color:var(--accent-2)}
+.now{position:absolute;inset:0;pointer-events:none}.now>div{height:100%;background:none}.now u{position:absolute;top:0;bottom:20px;border-left:2px solid var(--accent)}
+.tip{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:13px;color:var(--ink-2)}.tip i{width:4px;height:16px;border-radius:2px;background:var(--wait)}
+.gift{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:10px;padding:5px 12px;border-radius:9px;font-size:15px}.gift span{display:flex;gap:2px}.gift span:empty{display:none}
+.gift.ok{background:var(--ok-soft);color:var(--ok)}.gift.no{background:var(--no-soft);color:var(--no)}
+.night+.night{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}.night h3{font-size:15px;margin-bottom:8px}
+
+.cap{display:flex;flex-wrap:wrap;gap:0 14px;font-size:13.5px;color:var(--ink-2);margin-bottom:8px}.cap b{margin-right:auto;color:var(--ink)}
+.key{display:inline-flex;align-items:center;gap:4px;color:var(--no);font-weight:600}.key.good{color:var(--ok)}
+.tries{display:grid;gap:8px}
+.tries li{display:grid;grid-template-columns:150px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:58px;padding:8px 14px;border-radius:10px;background:#f4f5f9}
+.tries p{line-height:1.35}.tries b,.tries small{display:block}.tries small{font-size:13px;color:var(--ink-2)}
+.tries div{display:flex;flex-wrap:wrap;gap:4px}.tries i{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;color:#fff;animation:fade .25s}.bad{background:var(--no)}.good>svg,.tries .good{background:none}.tries i.good{background:var(--ok)}
+.tries em{font-style:normal;font-size:14px;font-weight:700}.tries .dlq{background:#fff1d3}.tries .loop em{color:var(--no)}.tries .card em{color:var(--ok)}.tries .dlq em{color:#7a5200}
+
+.flow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px}
+.bx{position:relative;display:grid;align-content:center;gap:4px;min-height:92px;padding:10px 14px;border:2px solid #c3c6d6;border-radius:10px;background:#f4f5f9;line-height:1.35}.bx small{font-size:13.5px;color:var(--ink-2)}
+.flow .bx+.bx::before{content:"";position:absolute;right:calc(100% + 4px);top:50%;width:18px;height:3px;background:#a5a9bd}
+.bx.new,.bx.good{border-color:var(--ok);background:var(--ok-soft)}
+.dlq.bx{margin-top:14px;border-color:var(--wait);background:#fff6e2;min-height:76px}
+.slip{justify-self:start;padding:6px 12px;border-radius:6px;background:#fff;box-shadow:0 1px 4px rgba(60,50,20,.2);font-size:14.5px;font-weight:700}
+.below{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.below .do{flex:1 1 180px}
+
+@media(max-width:560px){
+  .lane{grid-template-columns:62px minmax(0,1fr);gap:8px}.lane>b{font-size:13px}.lane i{font-size:12.5px}.lane i span{padding:0 5px}.lane em{font-size:12.5px;margin-left:4px}
+  .tries li{grid-template-columns:1fr auto;gap:6px 10px;padding:8px 10px}.tries div{grid-column:1/-1;grid-row:2}.tries i{width:22px;height:22px}
+  .flow{gap:14px}.bx{padding:8px}.bx b{font-size:14px}.bx small{font-size:12.5px}.flow .bx+.bx::before{width:12px;right:calc(100% + 2px)}
+}
+/* 3장면은 저녁 둘을 함께 보여 준다. 큰 화면에서 한 화면에 들어오게 낮춘다 */
+@media(min-width:901px) and (max-height:860px){.night .lanes{gap:5px}.night .lane>div{height:30px}.night .gift{min-height:36px;margin-top:6px;padding:2px 12px}.night .gift svg{height:26px}}
