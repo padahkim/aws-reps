@@ -51,18 +51,18 @@ const alive = s => { if (!s.hit) return up(s); const p = place(s.st, s.n, s.az);
 
 /* ── fix: 틀린 배치도 석 장 ── */
 const SHEET = {
-  A: { st: 'spread', who: '로그인 서버 9대', title: '분산 배치 그룹', zones: { a: '가용 영역 a', b: '가용 영역 b' }, rule: '가용 영역마다 7대까지다', ok: w => ['a', 'b'].every(z => w.filter(x => x === z).length <= LIMIT), no: '가용 영역 a에 7대가 넘어요.', yes: '두 가용 영역에 나뉘어 모두 떠요.' },
+  A: { st: 'spread', who: '로그인 서버 9대', title: '분산 배치 그룹', zones: { a: '가용 영역 a', b: '가용 영역 b' }, rule: '가용 영역마다 7대까지다', ok: w => ['a', 'b'].every(z => w.filter(x => x === z).length <= LIMIT), no: '한 가용 영역에 아직 7대가 넘게 있어요.', yes: '두 가용 영역에 나뉘어 모두 떠요.' },
   B: { st: 'cluster', who: '추천팀 학습 서버 8대', title: '클러스터 배치 그룹', zones: { a: '가용 영역 a', b: '가용 영역 b' }, rule: '가용 영역 하나 안에만 만든다', ok: w => new Set(w).size === 1, no: '두 가용 영역에 걸쳐 있어요.', yes: '한 가용 영역에 모두 모였어요.' },
-  C: { st: 'part', who: '수강 기록 DB 서버 6대', title: '파티션 배치 그룹', zones: { p1: '파티션 1', p2: '파티션 2', p3: '파티션 3' }, rule: '같은 조각의 사본은 서로 다른 파티션에 둔다', ok: w => [0, 3].every(i => new Set(w.slice(i, i + 3)).size === 3), no: '같은 조각의 사본이 한 파티션에 모여 있어요.', yes: '파티션 하나가 통째로 꺼져도 사본이 둘씩 남아요.' }
+  C: { st: 'part', who: '퀴즈 DB 서버 6대', title: '파티션 배치 그룹', zones: { p1: '파티션 1', p2: '파티션 2', p3: '파티션 3' }, rule: '같은 조각의 사본은 서로 다른 파티션에 둔다', ok: w => [0, 3].every(i => new Set(w.slice(i, i + 3)).size === 3), no: '같은 조각의 사본이 한 파티션에 모여 있어요.', yes: '파티션 하나가 통째로 꺼져도 사본이 둘씩 남아요.' }
 };
 const SHEET0 = { A: Array(9).fill('a'), B: ['a', 'a', 'a', 'a', 'a', 'b', 'b', 'b'], C: ['p1', 'p1', 'p3', 'p1', 'p2', 'p3'] };
 const fixed = (s, k) => SHEET[k].ok(s.sh[k]);
 const allFixed = s => Object.keys(SHEET).every(k => fixed(s, k));
-const sheets = s => `<div class="shs">${Object.entries(SHEET).map(([k, S]) => { const ok = fixed(s, k), t = s.sh[k] !== SHEET0[k]; return `<div class="box sh"><h3>${S.who} <small>${S.title}</small></h3><div class="zs ${k}">${Object.entries(S.zones).map(([z, name]) => `<div class="zone" data-zone="${k}-${z}" role="button" tabindex="0" aria-label="${S.who}, ${name}"><small>${name}</small><div>${s.sh[k].map((x, i) => x === z ? `<button type="button" class="tok t${k === 'C' && i > 2 ? ' two' : ''}" data-tok="${k}-${i}" data-fk="t-${k}${i}" aria-pressed="false" aria-label="${k === 'C' ? `기록 조각 ${i < 3 ? 'A' : 'B'}를 담은 ` : ''}서버 ${i + 1}">${k === 'C' ? i < 3 ? 'A' : 'B' : ''}</button>` : '').join('')}</div></div>`).join('')}</div>${k === 'C' ? '<small>글자는 서버가 담은 기록 조각이에요.</small>' : ''}${t ? `${cond(ok, S.rule)}<p class="${ok ? 'grn' : 'red'} st">${ok ? S.yes : S.no}</p>` : '<p class="st mut">옮겨 보면 지켜야 할 약속이 나와요.</p>'}</div>`; }).join('')}</div>`;
+const sheets = s => `<div class="shs">${Object.entries(SHEET).map(([k, S]) => { const ok = fixed(s, k), t = s.sh[k] !== SHEET0[k]; return `<div class="box sh"><h3>${S.who} <small>${S.title}</small></h3><div class="zs ${k}">${Object.entries(S.zones).map(([z, name]) => `<div class="zone" data-zone="${k}-${z}" role="button" tabindex="0" aria-label="${S.who}, ${name}"><small>${name}</small><div>${s.sh[k].map((x, i) => x === z ? `<button type="button" class="tok t${k === 'C' && i > 2 ? ' two' : ''}" data-tok="${k}-${i}" data-fk="t-${k}${i}" aria-pressed="false" aria-label="${k === 'C' ? `기록 조각 ${i < 3 ? 'A' : 'B'}를 담은 ` : ''}서버 ${i + 1}">${k === 'C' ? i < 3 ? 'A' : 'B' : ''}</button>` : '').join('')}</div></div>`).join('')}</div>${k === 'C' ? '<small>A, B는 기록 조각이고, 한 대가 사본 한 벌이에요.</small>' : ''}${t ? `${cond(ok, S.rule)}<p class="${ok ? 'grn' : 'red'} st">${ok ? S.yes : S.no}</p>` : '<p class="st mut">옮겨 보면 지켜야 할 약속이 나와요.</p>'}</div>`; }).join('')}</div>`;
 
 const BOARD = {
   eight: s => `<div class="box ctl">${pickN(s)}${pickAz(s, 3)}</div><div data-live="map" class="mapw">${map(s)}</div>`,
-  part: s => `<div class="box ctl">${pickSt(s)}${s.st === 'spread' ? pickAz(s, 3) : ''}</div><div class="mapw">${map({ ...s, can: s.st === 'part' && s.fired ? 'hit' : null, copies: s.st === 'part' })}</div>${s.st === 'part' ? lamps(s) : ''}${judge(s)}`,
+  part: s => `<div class="box ctl">${pickSt(s)}</div><div class="mapw">${map({ ...s, can: s.st === 'part' && s.fired ? 'hit' : null, copies: s.st === 'part' })}</div>${s.st === 'part' ? lamps(s) : ''}${judge(s)}`,
   close: s => `<div class="box ctl">${pickSt(s)}${s.st === 'cluster' ? pickAz(s, 2) : ''}</div><div class="mapw">${map(s)}</div><div class="box">${gauge(s)}</div>${judge(s)}`,
   few: s => `<div class="box ctl">${pickSt(s)}<small>${s.st === 'cluster' ? '' : '서버가 있는 랙을 누르면 고장 나요.'}</small></div><div class="mapw">${map({ ...s, can: s.st === 'cluster' ? null : 'hit' })}</div>${judge(s)}${s.hit ? `<p class="alive ${alive(s) > 1 ? 'grn' : 'red'}" role="status">결제 서버 3대 가운데 ${alive(s)}대가 살아 있어요.</p>` : ''}`,
   fix: s => s.free ? `<div class="box ctl">${pickSt(s)}${pickN(s)}${pickAz(s, 3)}</div><div data-live="map" class="mapw">${map({ ...s, can: s.st === 'cluster' ? null : 'hit' })}</div><div class="box">${gauge(s)}</div>` : sheets(s)
@@ -76,7 +76,7 @@ Lab({
   steps: [{ id: 'eight', name: '안 뜨는 여덟 번째' }, { id: 'part', name: '묶음으로 떼어 놓기' }, { id: 'close', name: '가깝게 모으기' }, { id: 'few', name: '결제 서버 3대' }, { id: 'fix', name: '배치도 고치기' }],
   start: id => ({
     eight: { st: 'spread', n: 1, az: 1, saw: {}, log: [] },
-    part: { need: 'db', st: 'spread', n: 30, az: 3, guess: null, fired: false, hit: null, log: [] },
+    part: { need: 'db', st: 'spread', n: 30, az: 1, guess: null, fired: false, hit: null, log: [['어제', 'DB팀', '가용 영역 셋에 나눴더니 서로 맞추느라 느려짐', 'bad']] },
     close: { need: 'ml', st: 'part', n: 8, az: 1, refused: false, log: [['어제', '추천팀', 'DB팀을 따라 파티션으로 띄움 · 학습이 너무 느림', 'bad']] },
     few: { need: 'pay', st: 'cluster', n: 3, az: 1, hit: null, log: [] },
     fix: { sh: SHEET0, free: false, st: 'part', n: 30, az: 3, hit: null, log: [] }
@@ -104,19 +104,19 @@ Lab({
   drop(s, tok, zone) {
     const [k, i] = tok.split('-'), [k2, z] = zone.split('-'); if (k !== k2 || s.sh[k][i] === z) return null;
     const w = s.sh[k].map((x, j) => j === +i ? z : x), n = { ...s, sh: { ...s.sh, [k]: w } };
-    return note(n, '서버 옮김', ST[SHEET[k].st], `${SHEET[k].zones[z]}로 옮김 · ${fixed(n, k) ? SHEET[k].yes : SHEET[k].no}`, fixed(n, k) ? 'good' : '');
+    return note(n, '서버 옮김', ST[SHEET[k].st], `${SHEET[k].zones[z]} · ${fixed(n, k) ? SHEET[k].yes : SHEET[k].no}`, fixed(n, k) ? 'good' : '');
   },
   play: {},
   view: (id, s) => ({
     eight() {
       const a = s.saw.eight, b = s.saw.all, ok = a && b;
       return { ctx: '온라인 강의 회사 · 수강 기록 DB', title: ok ? '가용 영역을 다 켜도 21대예요' : a ? '여덟 번째에서 멈췄어요' : '여덟 번째 서버부터 안 떠요',
-        text: ok ? coach('<b>분산 배치 그룹</b>은 가용 영역마다 <b>7대까지</b>예요. 가용 영역이 셋이면 21대라서 30대는 들어가지 않아요.', 'good') + coach('분산 배치 그룹을 여러 개 만들어 30대를 채울 수는 있어요. 하지만 그룹이 다르면 같은 랙에 놓일 수 있어서, 떼어 놓으려던 뜻이 사라져요.', 'sunk') : a ? coach('랙이 남아 있어도 안 떠요. 분산 방식은 가용 영역마다 7대까지라는 규칙이 있어요. 그럼 가용 영역을 더 켜면 30대가 다 뜰까요?') : quote('DB팀: “수강 기록이 많아져서 DB를 서버 30대에 나눠 담아요. 기록마다 사본을 세 벌 두는데, 세 벌이 한꺼번에 꺼지면 안 돼요. 그래서 ‘분산’으로 띄웠더니 여덟 번째부터 안 떠요.”') + coach('<b>랙</b>은 서버를 꽂는 선반 한 줄이에요. 전원과 네트워크를 함께 써서, 랙이 고장 나면 꽂힌 서버가 함께 꺼져요. <b>분산</b>은 한 대마다 다른 랙에 놓아 달라는 설정이에요.', 'sunk') + coach('대수 손잡이를 끌어서 DB팀처럼 늘려 보세요.'),
+        text: ok ? coach('DB팀이 쓴 설정의 이름은 <b>분산 배치 그룹</b>이에요. 가용 영역마다 <b>7대까지</b>예요. 가용 영역이 셋이면 21대라서 30대는 들어가지 않아요.', 'good') + coach('분산 배치 그룹을 여러 개 만들어 30대를 채울 수는 있어요. 하지만 그룹이 다르면 같은 랙에 놓일 수 있어서, 떼어 놓으려던 뜻이 사라져요.', 'sunk') : a ? coach('랙이 남아 있어도 안 떠요. 분산 방식은 가용 영역마다 7대까지라는 규칙이 있어요. 그럼 가용 영역을 더 켜면 30대가 다 뜰까요?') : quote('DB팀: “수강 기록이 많아져서 DB를 서버 30대에 나눠 담아요. 기록마다 사본을 세 벌 두는데, 세 벌이 한꺼번에 꺼지면 안 돼요. 그래서 ‘분산’으로 띄웠더니 여덟 번째부터 안 떠요.”') + coach('<b>랙</b>은 서버를 꽂는 선반 한 줄이에요. 전원과 네트워크를 함께 써서, 랙이 고장 나면 꽂힌 서버가 함께 꺼져요. <b>분산</b>은 한 대마다 다른 랙에 놓아 달라는 설정이에요.', 'sunk') + coach('대수 손잡이를 끌어서 DB팀처럼 늘려 보세요.'),
         goals: [['DB팀처럼 여덟 대 넘게 늘려 보기', a], ...(a ? [['가용 영역을 모두 켜고 30대 띄워 보기', b]] : [])], hint: '놓을 랙은 AWS가 골라요. 우리는 방식과 대수를 정해요.', tips: a ? ['가용 영역을 3개로 바꿔 보세요.', '가용 영역을 3개로 바꾸고 대수를 30대로 두세요.'] : ['대수 손잡이를 오른쪽으로 끌어 보세요. 손잡이를 누른 뒤 방향키로도 움직여요.', '대수를 8대 이상으로 맞추세요.'] };
     },
     part() {
-      if (s.st !== 'part') return { ctx: '분산으로는 30대를 다 띄울 수 없었어요.', title: 'DB팀에 맞는 다른 방식을 찾아봐요', text: quote('DB팀: “한 대씩 다 떨어뜨릴 필요는 없어요. 랙 하나가 고장 나도 같은 기록의 사본이 남기만 하면 돼요.”') + coach('서버를 어떻게 놓을지 정하는 설정을 <b>배치 그룹</b>이라고 해요. 방식은 셋이에요. 아래 두 줄이 모두 ✓가 되는 방식을 찾아보세요.'), goals: [['DB팀의 두 조건을 지키는 방식 찾기', false]], wait: '배치 방식을 바꿔 보세요', hint: '방식을 바꾸면 서버가 다시 놓여요.', tips: ['남은 두 방식을 눌러 보고 두 줄을 견줘 보세요.', '“파티션”을 눌러 보세요.'] };
-      if (!s.fired) return { ctx: '30대가 세 묶음으로 나뉘었어요.', title: '정말 사본이 남는지 고장 내 봐요', text: coach('<b>파티션</b>은 서버 묶음이에요. 파티션마다 자기 랙을 따로 써요. DB는 서버가 어느 파티션에 있는지 보고, 같은 기록의 사본을 파티션마다 한 벌씩 나눠 둬요.') + coach('기록은 조각으로 나눠 담아요. 서버 안의 A, B가 그 조각이에요. <b>랙 3이 고장 나면 조각 A의 사본은 세 벌 가운데 몇 벌이 남을까요?</b>'), picks: [['g0', '한 벌도 안 남는다'], ['g1', '한 벌'], ['g2', '두 벌']].map(([k, t]) => ['guess', k, t, s.guess === k]), cta: s.guess ? ['랙 3 고장 내 보기', 'fire'] : null, wait: '예상을 하나 골라 주세요', hint: '예상은 틀려도 괜찮아요.' };
+      if (s.st !== 'part') return { ctx: '분산으로는 30대를 다 띄울 수 없었어요.', title: 'DB팀에 맞는 다른 방식을 찾아봐요', text: quote('DB팀: “가용 영역 셋에 나눠 보니 서로 맞추느라 느려졌어요. 30대를 한 곳에 둘게요. 대신 랙 하나가 고장 나도 같은 기록의 사본은 남아야 해요.”') + coach('서버를 어떻게 놓을지 정하는 설정을 <b>배치 그룹</b>이라고 해요. 방식은 셋이에요. 아래 두 줄이 모두 ✓가 되는 방식을 찾아보세요.'), goals: [['DB팀의 두 조건을 지키는 방식 찾기', false]], wait: '배치 방식을 바꿔 보세요', hint: '방식을 바꾸면 서버가 다시 놓여요.', tips: ['남은 두 방식을 눌러 보고 두 줄을 견줘 보세요.', '“파티션”을 눌러 보세요.'] };
+      if (!s.fired) return { ctx: '30대가 세 묶음으로 나뉘었어요.', title: '정말 사본이 남는지 고장 내 봐요', text: coach('여기서 <b>파티션</b>은 서버 묶음이에요. DB를 나누는 파티션과는 다른 말이에요. 파티션마다 자기 랙을 따로 쓰고, DB는 같은 기록의 사본을 파티션마다 한 벌씩 둬요.') + coach('기록은 조각으로 나눠 담아요. A라고 적힌 <b>한 랙의 5대가 조각 A의 사본 한 벌</b>이에요. <b>랙 3이 고장 나면 조각 A의 사본은 세 벌 가운데 몇 벌이 남을까요?</b>'), picks: [['g0', '한 벌도 안 남는다'], ['g1', '한 벌'], ['g2', '두 벌']].map(([k, t]) => ['guess', k, t, s.guess === k]), cta: s.guess ? ['랙 3 고장 내 보기', 'fire'] : null, wait: '예상을 하나 골라 주세요', hint: '예상은 틀려도 괜찮아요.' };
       return { title: '꺼진 서버가 모두 한 묶음 안에 있어요', text: fb(s.right, s.right ? '예상이 맞았어요. 두 벌이 남았어요.' : '예상과 달랐어요 — 괜찮아요! 두 벌이 남았어요.') + coach('랙 3에 꽂힌 5대는 모두 파티션 2의 서버예요. 다른 파티션은 다른 랙을 쓰니까 멀쩡하고, 사본도 거기 남아 있어요. 그래서 DB팀에는 <b>파티션 배치 그룹</b>이 맞아요.', 'good') + coach('다른 랙도 눌러서 고장 내 볼 수 있어요. 파티션 셋에 랙이 둘씩이라는 것은 이 그림의 가정이에요.', 'sunk') };
     },
     close() {
@@ -128,13 +128,13 @@ Lab({
     few() {
       const ok = passed(s) && s.hit;
       return { ctx: '이번에는 결제팀이 물어보러 왔어요.', title: ok ? '30대에는 틀렸던 답이 여기서는 맞아요' : '결제 서버는 3대뿐이에요',
-        text: ok ? coach('<b>분산</b>은 한 대마다 다른 랙에 놓는다고 약속해요. 7대 한도도 3대에는 문제가 안 돼요.', 'good') + coach('시험에서는 “지연이 가장 낮게”는 클러스터, “큰 DB를 랙 묶음으로 분리”는 파티션, “소수의 중요한 서버를 하나씩 분리”는 분산이에요.', 'exam') : quote('결제팀: “결제 서버를 3대로 늘렸어요. 카드사와 잇는 선이 가용 영역 a에만 있어서 셋 다 a에 둬야 해요. 랙 하나가 고장 나도 두 대는 꼭 살아 있어야 하고요. 서버를 자주 새로 띄우는데, 그때마다 우리가 챙기지 않아도 그랬으면 좋겠어요.”') + coach('방식을 고르고, 서버가 있는 랙을 눌러 고장 내 보세요.'),
-        goals: [['한 대씩 떼어 놓는 방식 찾기', passed(s)], ['그 방식에서 랙 하나 고장 내 보기', !!ok]], wait: '방식을 고르고 랙을 눌러 보세요', hint: '30대일 때와 조건이 어떻게 다른지 보세요.', tips: ['파티션은 묶음끼리만 떼어 놓아요. 한 묶음 안의 서버는 같은 랙에 놓일 수 있어요.', '“분산”을 고르고 서버가 있는 랙을 누르세요.'] };
+        text: ok ? coach('<b>분산</b>은 한 대마다 다른 랙에 놓는다고 약속해요. 7대 한도도 3대에는 문제가 안 돼요.', 'good') + coach('시험에서는 “지연이 가장 낮게”는 클러스터, “큰 DB를 랙 묶음으로 분리”는 파티션, “소수의 중요한 서버를 하나씩 분리”는 분산이에요.', 'exam') : quote('결제팀: “결제 서버를 3대로 늘렸어요. 카드사와 잇는 선이 가용 영역 a에만 있어서 셋 다 a에 둬야 해요. 랙 하나가 고장 나도 두 대는 꼭 살아 있어야 하고요. 서버를 자주 새로 띄우니, 매번 챙기지 않아도 저절로 떨어져 있으면 좋겠어요.”') + coach('방식을 고르고, 서버가 있는 랙을 눌러 고장 내 보세요.'),
+        goals: [['결제팀의 조건을 지키는 방식 찾기', passed(s)], ['그 방식에서 랙 하나 고장 내 보기', !!ok]], wait: '방식을 고르고 랙을 눌러 보세요', hint: '30대일 때와 조건이 어떻게 다른지 보세요.', tips: ['파티션은 묶음끼리만 떼어 놓아요. 한 묶음 안의 서버는 같은 랙에 놓일 수 있어요.', '“분산”을 고르고 서버가 있는 랙을 누르세요.'] };
     },
     fix() {
       const n = Object.keys(SHEET).filter(k => fixed(s, k)).length, after = [['saa-03-sleep', '다음 실습: 아침마다 20분을 기다리는 서버']], go = coach('서버를 어디에 둘지는 이제 정할 수 있어요. 이번에는 분석팀이 “아침마다 20분을 기다린다”며 찾아왔어요.');
       if (s.free) return { title: '마음껏 놓아 보세요', text: coach('방식, 대수, 가용 영역을 바꿔 보고 랙도 눌러 보세요.') + go, after, hint: '클러스터에서는 가용 영역이 하나로 돌아가요.' };
-      return { ctx: '새로 온 동료가 세 팀의 배치도를 그려 왔어요.', title: n === 3 ? '석 장 모두 고쳤어요' : '동료의 배치도를 고쳐 주세요', text: n === 3 ? coach('분산은 <b>가용 영역마다 7대</b>, 클러스터는 <b>가용 영역 하나</b>, 파티션은 <b>사본을 묶음마다 나눠서</b>. 셋의 약속이 서로 달라요.', 'good') + go : coach('석 장 모두 한 군데씩 틀려서 이대로는 못 써요. 무엇이 틀렸는지 찾아서, 서버를 끌어 맞는 곳으로 옮겨 주세요. 서버를 누른 뒤 놓을 곳을 눌러도 돼요.'),
+      return { ctx: '새로 온 동료가 세 팀의 배치도를 그려 왔어요.', title: n === 3 ? '석 장 모두 고쳤어요' : '동료의 배치도를 고쳐 주세요', text: n === 3 ? coach('분산은 <b>가용 영역마다 7대</b>, 클러스터는 <b>가용 영역 하나</b>, 파티션은 <b>사본을 묶음마다 나눠서</b>. 셋의 약속이 서로 달라요.', 'good') + go : coach('석 장 모두 약속을 하나씩 어겨서 이대로는 못 써요. 무엇이 틀렸는지 찾아서, 서버를 끌어 맞는 곳으로 옮겨 주세요. 서버를 누른 뒤 놓을 곳을 눌러도 돼요.'),
         goals: n === 3 ? null : Object.entries(SHEET).map(([k, S]) => [S.who, fixed(s, k)]), cta: n === 3 ? ['마음대로 놓아 보기', 'free'] : undefined, after, wait: `배치도를 고쳐 보세요 (${n}/3)`, hint: '가용 영역과 파티션 번호는 우리가 정해요. 그 안의 어느 랙에 놓을지는 AWS가 골라요.', tips: ['방식마다 지켜야 할 약속이 달라요. 분산은 대수, 클러스터는 가용 영역, 파티션은 사본을 보세요.', '분산은 2대를 b로, 클러스터는 한쪽으로 모두, 파티션은 파티션 1의 A 하나를 파티션 2로 옮기세요.'] };
     }
   }[id]()),
