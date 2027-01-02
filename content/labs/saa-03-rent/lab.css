@@ -24,3 +24,4 @@
 .free{display:grid;grid-template-columns:1fr 1.35fr;gap:20px;align-items:center}
 @media (max-height:720px){.place{width:236px}}
 @media (max-height:760px){.srv{padding-block:5px;gap:2px}.srv .slot{height:38px}.srvs{gap:6px}.stg>span{height:26px}.yr{height:20px}.res .cond{line-height:1.35}}
+.say1{margin:6px 0 2px}

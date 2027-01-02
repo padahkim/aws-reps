@@ -103,7 +103,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-03",
     kind: "visual",
     title: "서버를 바꿨더니 할인이 사라졌다",
-    summary: "서버 이름표와 약정서를 맞대어 보고, 앞으로 바뀔 것에 맞는 약정(Savings Plans·예약 인스턴스)을 골라요.",
+    summary: "서버 사양과 약정서를 맞대어 보고, 앞으로 바뀔 것에 맞는 약정(Savings Plans·예약 인스턴스)을 골라요.",
   },
   {
     id: "saa-03-seat",

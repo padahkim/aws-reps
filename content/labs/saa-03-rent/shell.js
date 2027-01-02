@@ -6,7 +6,8 @@
      steps              [{ id, name }]
      start(id)          그 단계의 처음 상태 (앞 단계를 건너뛰어도 혼자 서는 상태)
      reached(id, s)     이 단계를 해냈는가
-     view(id, s)        왼쪽 설명 { ctx, title, text, more, goals, picks, cta, wait, hint, tips }
+     view(id, s)        왼쪽 설명 { ctx, title, text, more, goals, picks, cta, wait, hint, tips, after }
+                        after 는 마지막 단계를 해냈을 때 나오는 [[실습 id, 단추 글, 'only-big' | 'only-small']]. 큰 화면이나 좁은 화면에서만 보일 수 있다
      board(id, s)       그림 HTML. 끄는 동안 바뀌는 곳에는 data-live="이름" 을 붙인다
      act                그림과 설명의 단추 { 이름(s, 값) → 새 상태 } (data-do="이름" data-v="값")
      slide              막대 { 이름(s, 숫자) → 새 상태 } (input data-slide="이름")
@@ -42,6 +43,9 @@ function Lab(def) {
   /** 지금 초점이 있는 단추나 칸. 다시 그린 뒤 같은 곳으로 돌려놓는다. */
   const held = () => { const d = document.activeElement && document.activeElement.dataset || {}; return d.fk ? `[data-fk="${d.fk}"]` : d.zone ? `[data-zone="${d.zone}"]` : d.cta ? '#foot .cta' : null; };
 
+  /** 아래 칸의 큰 단추 가운데 지금 화면에 보이는 것 */
+  const big = () => [...document.querySelectorAll('#foot .cta:not(:disabled)')].find(b => b.offsetParent) || $('#ttl');
+
   function render(o) {
     const s = S(), k = id(), fk = !busy && back || held(); if (!busy) back = null;
     const ok = !busy && def.reached(k, s); if (ok && !done[k]) done[k] = true;
@@ -50,10 +54,11 @@ function Lab(def) {
     $('#ctx').textContent = v.ctx || ''; $('#ttl').textContent = v.title; $('#txt').innerHTML = v.text || '';
     $('#more').innerHTML = (v.picks ? `<div class="picks" role="group" aria-label="예상 고르기">${v.picks.map(p => `<button type="button" data-do="${p[0]}" data-v="${p[1]}" data-fk="p-${p[1]}" aria-pressed="${!!p[3]}">${p[2]}</button>`).join('')}</div>` : '') + (v.more || '') +
       (v.goals ? `<div class="goals"><b>이번에 할 일</b>${v.goals.map(g => `<div>${mk(g[1] ? true : null)}<span>${g[0]}</span></div>`).join('')}</div>` : '');
-    const c = busy ? ['재생 중이에요', null] : v.cta || (pass ? (end ? null : ['다음: ' + N[cur + 1].name, 'next']) : [v.wait || '그림에서 직접 해 보세요', null]);
-    const tips = !busy && !ok && v.tips, sub = busy ? ['건너뛰고 결과 보기', 'skip'] : tips && hintN < tips.length ? [hintN ? '하나 더 알려 주세요' : '막히면 힌트 보기', 'tip'] : v.sub || (v.cta && pass && !end && v.cta[1] !== 'next' ? ['다음: ' + N[cur + 1].name, 'next'] : null);
-    $('#foot').innerHTML = (tips && hintN ? `<p class="tip" role="status">${tips[hintN - 1]}</p>` : '') + (c ? `<button type="button" class="cta" data-fk="cta" data-cta="${c[1] || ''}" ${c[1] ? '' : 'disabled'}>${c[0]}</button>` : '') + (sub ? `<button type="button" class="sub" data-fk="sub" data-cta="${sub[1]}">${sub[0]}</button>` : '');
-    $('#foot').hidden = !c && !sub;
+    const go2 = !busy && end && pass && v.after;
+    const c = busy ? ['재생 중이에요', null] : go2 ? null : v.cta || (pass ? (end ? null : ['다음: ' + N[cur + 1].name, 'next']) : [v.wait || '그림에서 직접 해 보세요', null]);
+    const tips = !busy && !ok && v.tips, sub = busy ? ['건너뛰고 결과 보기', 'skip'] : go2 && v.cta ? v.cta : tips && hintN < tips.length ? [hintN ? '하나 더 알려 주세요' : '막히면 힌트 보기', 'tip'] : v.sub || (v.cta && pass && !end && v.cta[1] !== 'next' ? ['다음: ' + N[cur + 1].name, 'next'] : null);
+    $('#foot').innerHTML = (tips && hintN ? `<p class="tip" role="status">${tips[hintN - 1]}</p>` : '') + (go2 ? go2.map(a => `<a class="cta ${a[2] || ''}" href="/labs/${a[0]}" target="_top">${a[1]}</a>`).join('') : '') + (c ? `<button type="button" class="cta" data-fk="cta" data-cta="${c[1] || ''}" ${c[1] ? '' : 'disabled'}>${c[0]}</button>` : '') + (sub ? `<button type="button" class="sub" data-fk="sub" data-cta="${sub[1]}">${sub[0]}</button>` : '');
+    $('#foot').hidden = !c && !sub && !go2;
     $('#dg').innerHTML = def.board(k, s); $('#dg').classList.toggle('busy', !!busy);
     if (busy) document.querySelectorAll('#dg button,#dg input,#more button').forEach(b => { b.disabled = true; });
     const from = def.start(k).log.length;
@@ -71,7 +76,7 @@ function Lab(def) {
     // 초점을 잃지 않게: 있던 곳 → (재생 중이면) 건너뛰기 → 큰 단추 → 장면 제목 순서로 찾는다
     const moved = last !== k && !(o && o.pager), was = !moved && fk && document.querySelector(fk);
     if (last !== k) { $('#body').scrollTop = 0; $('#dg').scrollTop = 0; if (last !== null) scrollTo(0, 0); }
-    if (moved || fk) (was && !was.disabled ? was : busy ? $('#foot .sub') : $('#foot .cta:not(:disabled)') || $('#ttl')).focus({ preventScroll: true });
+    if (moved || fk) (was && !was.disabled ? was : busy ? $('#foot .sub') : big()).focus({ preventScroll: true });
     last = k;
   }
   /** 끌거나 재생하는 동안에는 data-live 조각만 갈아 끼운다 (손에 쥔 막대를 놓치지 않게). */
