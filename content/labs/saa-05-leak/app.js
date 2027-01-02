@@ -53,10 +53,10 @@ const steps = [
     view: (s) => ({
       ctx: '월요일 아침 · 공연 실황을 찍어 영상 파일로 파는 작은 회사, 나는 개발자',
       title: '12번 팔린 영상이 3,400번 다운로드됐어요',
-      text: `<p>영상은 AWS의 파일 저장소인 [[S3|s3]] 안의 [[버킷|bucket]] <code>${BKT}</code>에 있어요. 손님이 결제하면 우리 서버가 아래 주소를 메일로 보내 줘요.</p><p>돈을 낸 사람은 12명뿐인데, 나머지는 어떻게 받았을까요?</p>`,
+      text: `<p>영상은 AWS의 파일 저장소인 [[S3|s3]] 안의 [[버킷|bucket]] <code>${BKT}</code>에 있어요. 손님이 우리 사이트에 로그인해서 결제하면, 서버가 아래 주소를 메일로 보내 줘요.</p><p>돈을 낸 사람은 12명뿐인데, 나머지는 어떻게 받았을까요?</p>`,
       board: `<p class="cap">「겨울 정원」 실황 영상 · 지난 주말 (가상 숫자)</p><div class="stat"><div><small>판매</small><b>12건</b></div><div class="hot"><small>다운로드</small><b>3,400번</b></div></div>${address(PAID)}${s.ran ? lanes([lane('stranger', '로그인도 결제도 안 한 창', '메일 속 주소를 그대로 열었어요', true, false, '', 1)]) + policy('pub', '누가 무엇을 해도 되는지 적는 문서') : ''}`,
       ask: ui.opts('guess', s.guess, [['login', '로그인 화면이 나온다'], ['deny', '거부된다'], ['open', '그냥 다운로드된다']], '로그인하지 않은 새 창에서 이 주소를 열면 어떻게 될까요?', s.ran)
-        + (s.ran ? ui.fb('', s.guess === 'open' ? '예상대로 그냥 다운로드돼요' : '예상과 달리 그냥 다운로드돼요', `[[버킷 정책|policy]]의 <code>Principal</code>(누구에게) 칸이 <code>"*"</code>, 곧 <b>누구나</b>로 되어 있어요. 손님이 메일 주소로 바로 받게 하려고 처음에 이렇게 열어 둔 거예요.</p><p>그래서 누군가 주소를 커뮤니티에 올리자 돈을 안 낸 사람도 받았어요. 파일 이름을 바꿔도, 새 주소가 또 퍼지면 똑같아요.`) : ui.go('run', '새 창에서 열어 보기', !s.guess)),
+        + (s.ran ? ui.fb('', s.guess === 'open' ? '예상대로 그냥 다운로드돼요' : '예상과 달리 그냥 다운로드돼요', `[[버킷 정책|policy]]의 <code>Principal</code>(누구에게) 칸이 <code>"*"</code>, 곧 <b>누구나</b>로 되어 있어요. 손님이 메일 속 주소로 바로 받게 하려고, 처음 만들 때 내가 이렇게 열어 뒀어요.</p><p>그래서 누군가 주소를 커뮤니티에 올리자 돈을 안 낸 사람도 받았어요. 파일 이름을 바꿔도, 새 주소가 또 퍼지면 똑같아요.`) : ui.go('run', '새 창에서 열어 보기', !s.guess)),
       ok: !!s.ran, next: '아무나 못 열게 막기', wait: '예상을 고르고 열어 보세요',
     }) },
 
@@ -66,14 +66,14 @@ const steps = [
       const w = { bpa: s.on, pol: 'pub' };
       return {
         ctx: '주소만 알면 누구나 받을 수 있었어요', title: '우선 ‘누구나’부터 막아요',
-        text: `<p>S3에는 [[퍼블릭 액세스 차단|bpa]]이라는 스위치가 있어요. 켜면 버킷 정책에 “누구나”라고 적혀 있어도 통하지 않아요. 새 버킷에는 처음부터 켜져 있는데, 주소로 바로 받게 하려고 꺼 뒀던 거예요. 다른 버킷에서 또 일어나지 않게, 우리 AWS 계정의 <b>모든 버킷에 한꺼번에</b> 켤 거예요.</p><p>그런데 이 버킷은 여럿이 쓰고 있어요. 우리 서버는 결제를 받는 일 말고도, 여기서 영상을 꺼내 예고편을 만들어요. 읽기 허락이 적힌 [[역할(Role)|role]]로 요청해요. 홈페이지는 첫 화면에 그 예고편을 보여 줘요.</p><p>새는 것부터 막고, 함께 막히는 쪽은 하나씩 다시 열게요.</p>`,
+        text: `<p>S3에는 [[퍼블릭 액세스 차단|bpa]]이라는 스위치가 있어요. 켜면 버킷 정책에 “누구나”라고 적혀 있어도 통하지 않아요. 새 버킷에는 처음부터 켜져 있는데, 그때 내가 꺼 뒀어요. 다른 버킷에서 또 일어나지 않게, 우리 AWS 계정의 <b>모든 버킷에 한꺼번에</b> 켤 거예요.</p><p>그런데 이 버킷은 여럿이 쓰고 있어요. 우리 서버는 결제를 받는 일 말고도, 여기서 영상을 꺼내 예고편을 만들어요. 읽기 허락이 적힌 [[역할(Role)|role]]로 요청해요. 홈페이지는 미리 만들어 둔 글과 그림이고, [[CloudFront|cf]]라는 서비스가 방문자에게 내줘요. 예고편만은 버킷 주소를 그대로 적어 뒀어요.</p><p>새는 것부터 막고, 함께 막히는 쪽은 하나씩 다시 열게요.</p>`,
         board: lanes([
           lane('stranger', '돈을 안 낸 사람', '퍼진 주소 → 유료 영상', can.plain(w, 'paid'), false, '', s.on),
           lane('buyer', '영상을 산 손님', '메일 속 주소 → 유료 영상', can.plain(w, 'paid'), true, '', s.on),
           lane('home', '홈페이지 방문자', '버킷 주소 → 예고편', can.plain(w, 'trailer'), true, '', s.on),
           lane('server', '우리 서버', '역할로 서명한 요청 → 유료 영상', can.server(w), true, '', s.on)]) + bucket(w),
         ask: ui.opts('guess', s.guess, [['none', '아무도 못 연다'], ['srv', '우리 서버만'], ['two', '우리 서버와 산 손님']], '스위치를 켠 뒤에도 영상을 열 수 있는 쪽은?', s.on)
-          + ui.sw('bpa', s.on, '퍼블릭 액세스 차단 · 계정 전체', s.on ? '켜짐. “누구나”는 이제 통하지 않아요' : '꺼짐. 예상을 고르면 켤 수 있어요', !s.guess)
+          + ui.sw('bpa', s.on, '퍼블릭 액세스 차단 · 계정 전체', s.on ? '켜짐. “누구나”는 이제 통하지 않아요' : s.guess ? '꺼짐' : '꺼짐. 예상을 고르면 켤 수 있어요', !s.guess)
           + (s.on ? ui.fb('ok', s.guess === 'srv' ? '예상대로 우리 서버만 남았어요' : '우리 서버만 남았어요', 'S3는 누가 결제했는지 몰라요. 산 손님도, 돈을 안 낸 사람도 <b>누구인지 밝히지 않은 요청</b>이라 똑같이 막혀요. 서버의 요청에는 “나는 이 역할이다”를 증명하는 <b>서명</b>이 붙어 있어서 그대로 통과해요.</p><p>차단은 정책의 글을 지우지 않고 눌러 두기만 해요. 끄면 “누구나”가 다시 통해요.')
             + ui.talk('산 손님의 문의', '“결제했는데 AccessDenied라고만 나와요.”') + ui.talk('홈페이지 담당자', '“예고편이 안 나와요. 첫 화면인데요!”') : ''),
         ok: !!(s.on && s.guess), next: '산 손님부터 받게 하기', wait: '예상을 고르고 켜 보세요',
@@ -89,11 +89,11 @@ const steps = [
         off: ['', '돈을 안 낸 사람도 다시 받아요', '처음과 똑같아졌어요. S3는 누가 결제했는지 모르니, “누구나”로 열면 산 손님만 골라 줄 수 없어요.'],
         user: ['', '손님은 여전히 못 받아요', 'IAM 유저는 우리 회사 안에서 AWS를 쓰는 사람의 계정이에요. 계정을 만들어 줘도, 손님이 브라우저로 주소를 열 때는 그 계정의 서명이 붙지 않아요. 손님 수만큼 비밀 키를 나눠 주고 거두는 일도 생겨요.'],
         relay: ['', '받아지긴 하는데, 서버가 버티지 못해요', '4GB가 손님 수만큼 서버를 지나가요. 12명이 함께 받으면 48GB예요. 예고편을 만들던 작은 서버가 영상을 나르느라 꽉 찼어요.'],
-        sign: ['ok', '산 손님만, S3에서 바로 받아요', '[[미리 서명된 URL|presign]]이에요. 결제를 확인한 서버가 <b>자기 역할의 권한으로 서명한 주소</b>를 만들어 줘요. 파일은 S3에서 바로 가니 서버는 바쁘지 않아요. 버킷은 계속 비공개예요.</p><p>지난 주말에 산 12명에게도 새 주소를 다시 보내면 돼요.'],
+        sign: ['ok', '산 손님만, S3에서 바로 받아요', '[[미리 서명된 URL|presign]]이에요. 결제를 확인한 서버가 <b>자기 역할의 권한으로 서명한 주소</b>를 만들어 줘요. 파일은 S3에서 바로 가니 서버는 바쁘지 않아요. 버킷은 계속 비공개예요.'],
       }[t];
       return {
         ctx: '차단을 켜자 산 손님까지 막혔어요', title: '산 손님만 받게 하려면?',
-        text: `<p>누가 스위치를 꺼도 새지 않게, 정책의 “누구나” 줄도 지웠어요. 정책이 비어도 우리 서버는 읽을 수 있어요. 서버의 허락은 버킷이 아니라 <b>역할 쪽</b>에 적혀 있거든요.</p><p>누가 결제했는지 아는 것도 우리 서버뿐이에요.</p><p>영상은 한 편에 4GB라 메일에 붙일 수 없고, 서버는 예고편을 만드느라 이미 바쁜 작은 컴퓨터예요.</p>`,
+        text: `<p>누가 스위치를 꺼도 새지 않게, 정책의 “누구나” 줄도 지웠어요. 정책이 비어도 우리 서버는 읽을 수 있어요. 서버의 허락은 버킷이 아니라 <b>[[역할|role]] 쪽</b>에 적혀 있거든요.</p><p>누가 결제했는지 아는 것도 우리 서버뿐이에요.</p><p>영상은 한 편에 4GB라 메일에 붙일 수 없고, 서버는 예고편을 만드느라 이미 바쁜 작은 컴퓨터예요.</p>`,
         board: lanes([lane('buyer', '영상을 산 손님', buyer[1], buyer[0], true, '', show), lane('stranger', '돈을 안 낸 사람', '퍼진 옛 주소', can.plain(w, 'paid'), false, '', show)])
           + `<div class="meter ${t === 'relay' ? 'hot' : ''}"><span>우리 서버가 바쁜 정도 (가상 값)</span><div><i style="width:${t === 'relay' ? 100 : 45}%"></i></div></div>` + (t === 'sign' ? address(PAID, '<i>?X-Amz-Expires=…&amp;X-Amz-Signature=…</i>') : '') + bucket(w),
         ask: ui.opts('way', s.way, [['off', '차단을 끄고 정책에 “누구나”를 다시 적는다'], ['user', '손님마다 IAM 유저를 만들어 준다', 'IAM(Identity and Access Management): AWS에서 누가 무엇을 할 수 있는지 관리하는 곳'], ['relay', '서버가 파일을 받아 손님에게 보내 준다'], ['sign', '서버가 그 파일만 여는 기한 있는 주소를 만들어 준다']], '어떻게 열어 줄까요?')
@@ -112,44 +112,44 @@ const steps = [
       const a = live(A, from(A)), b = live(B, from(B)), leak = live(LEAK, from(A));
       const PT = [[0, 14], [A, 46], [1, 88], [LEAK, 146], [6, 208], [B, 268], [18, 306]];
       const x = (h) => { for (let k = 1; k < PT.length; k++) if (h <= PT[k][0]) { const [p, q] = [PT[k - 1], PT[k]]; return p[1] + (q[1] - p[1]) * (h - p[0]) / (q[0] - p[0]); } return 306; };
-      const bar = (y, t) => `<path d="M14 ${y}h292" stroke="#e2dfd5" stroke-width="3" stroke-linecap="round"/><path d="M${x(from(t))} ${y}H${Math.max(x(from(t) + life), x(from(t)) + 9)}" stroke="#2f56d9" stroke-width="10" stroke-linecap="round"/>`;
+      const bar = (y, t) => `<path d="M14 ${y}h292" stroke="#e2dfd5" stroke-width="3" stroke-linecap="round"/>${!seen ? '' : `<path d="M${x(from(t))} ${y}H${Math.max(x(from(t) + life), x(from(t)) + 9)}" stroke="#2f56d9" stroke-width="10" stroke-linecap="round"/>`}`;
+      const cut = seen && s.i > 1 ? `<path d="M${x(from(A) + 6)} 32V56" stroke="#b03a08" stroke-width="2.500" stroke-dasharray="4 4"/><text x="${x(from(A) + 6)}" y="71" fill="#b03a08" text-anchor="middle">6시간쯤에 끊김</text>` : '';
       const dot = (y, t, c, txt, dx) => `<circle cx="${x(t)}" cy="${y}" r="6" fill="#fff" stroke="${c}" stroke-width="3"/><text x="${x(t) + (dx || 0)}" y="${y - 13}" fill="${c}" text-anchor="middle">${txt}</text>`;
-      const temp = s.i > 1 ? `</p><p>${L[s.i][0]}로 정했는데 6시간쯤에 끊겼죠? 서버의 역할은 잠깐 쓰는 [[임시 자격 증명|temp]]으로 서명해요. 이것이 끝나면 주소도 함께 끝나요.` : '';
+      const temp = s.i > 1 ? `</p><p>그림의 점선처럼, ${L[s.i][0]}로 정해도 6시간쯤에 끊겨요. 서버의 역할은 잠깐 쓰는 [[임시 자격 증명|temp]]으로 서명해요. 이것이 끝나면 주소도 함께 끝나요.` : '';
       const R = !seen ? '' : click
-        ? (s.i < 2 ? ui.fb('ok', '두 손님은 받고, 퍼진 주소는 못 쓰게 됐어요', '주소는 누른 뒤 <b>받기 시작할 때까지만</b> 살아 있으면 돼요. 그러니 짧을수록 좋아요. 4GB를 받는 도중에 기한이 지나도 받던 것은 이어져요. 끊겨서 다시 시작할 때만 ‘받기’를 한 번 더 누르면 돼요.</p><p>다만 기한 안에는 주소를 가진 사람 누구나 열 수 있고, 산 손님이 <b>받은 파일을 다시 올리는 것</b>도 이 방법으로는 못 막아요.')
+        ? (s.i < 2 ? ui.fb('ok', '두 손님은 받고, 퍼진 주소는 못 쓰게 됐어요', '주소는 누른 뒤 <b>받기 시작할 때까지만</b> 살아 있으면 돼요. 그러니 짧을수록 좋아요. 4GB를 받는 도중에 기한이 지나도 받던 것은 이어져요. 끊겨서 다시 시작할 때만 ‘받기’를 한 번 더 누르면 돼요. 지난 주말의 12명도 로그인해서 ‘받기’를 누르면 돼요.</p><p>다만 기한 안에는 주소를 가진 사람 누구나 열 수 있고, 산 손님이 <b>받은 파일을 다시 올리는 것</b>도 이 방법으로는 못 막아요.')
           : ui.fb('', '돈을 안 낸 사람도 받았어요', `서명된 주소는 <b>가진 사람 누구나</b> 쓸 수 있어요. 누를 때 만드니 길게 둘 까닭이 없는데, 세 시간 뒤에 퍼진 주소가 아직 살아 있었어요.${temp}`))
         : ui.fb('', s.i === 0 ? '두 손님 모두 못 받았어요' : s.i === 1 ? '다음 날 아침의 손님이 못 받았어요' : '퍼진 주소는 열리고, 다음 날 아침의 손님은 못 받았어요', `${s.i > 1 ? '서명된 주소는 <b>가진 사람 누구나</b> 쓸 수 있어요. ' : ''}메일에 넣은 주소는 손님이 메일을 볼 때까지 살아 있어야 해요. 짧으면 늦게 본 손님이 못 받고, 길면 퍼진 주소도 오래 살아요.${temp}</p><p>기한만 바꿔서는 안 되겠어요. 주소를 <b>만드는 때</b>도 바꿔 보세요.`);
       return {
         ctx: '이제 산 손님은 서명된 주소로 받아요', title: '그런데 이 주소도 커뮤니티에 올라오면요?',
         text: '<p>다행히 서명된 주소에는 기한을 정할 수 있어요. 지금은 결제가 끝나면 서버가 주소를 만들어 메일로 보내요.</p><p>지난 주말 기록을 보니 메일을 받고 10분 만에 누른 손님도, 다음 날 아침에야 누른 손님도 있었어요. 퍼진 주소는 세 시간 뒤부터 열렸고요.</p>',
-        board: `<div class="tl"><p class="cap">두 손님의 주소가 살아 있는 동안 (파란 막대, 시각은 가상 값)</p><svg viewBox="0 0 320 138" role="img" aria-label="두 주소의 수명과 누르는 때"><g font-size="12">${bar(44, A)}${dot(44, A, '#2343b3', '10분 뒤 누름', 8)}${dot(44, LEAK, '#4b5262', '3시간 뒤 퍼진 주소', 22)}${bar(102, B)}${dot(102, B, '#2343b3', '다음 날 아침 누름', -10)}<text x="14" y="130" fill="#656b78">결제한 때</text></g></svg></div>`
+        board: `<div class="tl"><p class="cap">두 손님이 누르는 때 · 파란 막대는 주소가 살아 있는 동안 (가상 값)</p><svg viewBox="0 0 320 138" role="img" aria-label="두 주소의 수명과 누르는 때"><g font-size="12">${bar(44, A)}${dot(44, A, '#2343b3', '10분 뒤 누름', 8)}${cut}${dot(44, LEAK, '#4b5262', '3시간 뒤 퍼진 주소', 22)}${bar(102, B)}${dot(102, B, '#2343b3', '다음 날 아침 누름', -10)}<text x="14" y="130" fill="#656b78">결제한 때</text></g></svg></div>`
           + lanes(seen ? [lane('buyer', '바로 누른 손님', '10분 뒤', a, true, '', 1), lane('buyer', '늦게 누른 손님', '다음 날 아침', b, true, '', 1), lane('stranger', '돈을 안 낸 사람', '퍼진 주소를 3시간 뒤에', leak, false, '', 1)] : []),
-        ask: (s.n ? ui.seg('at', s.at, [['mail', '메일을 보낼 때'], ['click', '로그인해서 ‘받기’를 누를 때']], '주소를 만드는 때') : '')
-          + `<div class="rng"><label for="rg">주소의 기한<output>${L[s.i][0]}</output></label><input id="rg" type="range" min="0" max="3" step="1" value="${s.i}" data-act="i" aria-valuetext="${L[s.i][0]}"><div><span>5분</span><span>1시간</span><span>하루</span><span>7일</span></div></div>` + ui.go('run', seen ? '이렇게 해 봤어요' : '이렇게 내보내기', seen) + R,
+        ask: `<div class="rng"><label for="rg">주소의 기한<output>${L[s.i][0]}</output></label><input id="rg" type="range" min="0" max="3" step="1" value="${s.i}" data-act="i" aria-valuetext="${L[s.i][0]}"><div><span>5분</span><span>1시간</span><span>하루</span><span>7일</span></div></div>` + (s.n ? ui.seg('at', s.at, [['mail', '메일을 보낼 때'], ['click', '로그인해서 ‘받기’를 누를 때']], '주소를 만드는 때', 0, 1) : '') + ui.go('run', seen ? '이렇게 해 봤어요' : '이렇게 내보내기', seen) + R,
         ok: seen && click && s.i < 2, next: '이제 예고편 차례예요', wait: s.n ? '만드는 때와 기한을 바꿔 보세요' : '막대를 옮겨 기한을 정해 보세요',
       };
     } },
 
-  { id: 'trailer', name: '모두에게 계속 열기', init: () => ({ guess: '', saw: 0, pol: '', tried: '' }),
-    act: (s, a, v) => { if (a === 'guess' && !s.saw) s.guess = v; if (a === 'see') s.saw = 1; if (a === 'pol') s.pol = v; if (a === 'run') s.tried = s.pol; },
+  { id: 'trailer', name: '모두에게 계속 열기', init: () => ({ guess: '', saw: 0, pol: '', tried: '', saved: 'none' }),
+    act: (s, a, v) => { if (a === 'guess' && !s.saw) s.guess = v; if (a === 'see') s.saw = 1; if (a === 'how') s.saw = 2; if (a === 'pol') s.pol = v; if (a === 'run') { s.tried = s.pol; if (s.pol !== 'pubT') s.saved = s.pol; } },
     view: (s) => {
       const film = (on, t) => `<div class="site"><small>우리 홈페이지 첫 화면</small><div class="film ${on ? 'on' : 'off'}"><svg viewBox="0 0 46 46" aria-hidden="true">${on ? '<circle cx="23" cy="23" r="21" fill="#fff"/><path d="m18 14 15 9-15 9z" fill="#262b45"/>' : '<path d="m13 13 20 20m0-20L13 33" stroke="#b03a08" stroke-width="5" stroke-linecap="round"/>'}</svg>${t}</div></div>`;
-      if (!s.saw) return {
+      if (s.saw < 2) return {
         ctx: '산 손님의 문의는 해결했어요. 남은 것은 홈페이지 담당자의 문의예요', title: '예고편에도 같은 방법을 쓸까요?',
         text: '<p>홈페이지는 미리 만들어 둔 글과 그림이라, 사람이 올 때마다 서버가 새 주소를 만들어 줄 수 없어요. 한 번 적어 둔 주소가 다음에 고칠 때까지 그대로예요.</p><p>여기에 한 시간짜리 서명된 주소를 만들어 적어 둔다고 해 봐요.</p>',
-        board: film(1, '「겨울 정원」 예고편'),
-        ask: ui.opts('guess', s.guess, [['ok', '계속 잘 나온다'], ['some', '처음 온 사람에게만 나온다'], ['gone', '아무에게도 안 나온다']], '내일 아침, 홈페이지의 예고편은?') + ui.go('see', '내일 아침으로 가 보기', !s.guess), ok: false, wait: '예상을 고르고 확인해 보세요',
+        board: film(!s.saw, s.saw ? '예고편을 불러올 수 없어요' : '「겨울 정원」 예고편'),
+        ask: ui.opts('guess', s.guess, [['ok', '계속 잘 나온다'], ['some', '처음 온 사람에게만 나온다'], ['gone', '아무에게도 안 나온다']], '내일 아침, 홈페이지의 예고편은?', s.saw) + (s.saw ? ui.fb('', s.guess === 'gone' ? '예상대로 아무에게도 안 나와요' : '예상과 달리 아무에게도 안 나와요', '한 시간이 지나 주소의 기한이 끝났어요. 처음 온 사람도 홈페이지에 적힌 <b>같은 주소</b>를 열어서, 모두에게 한꺼번에 끊겨요.') + ui.go('how', '그럼 어떻게 열지 정하기') : ui.go('see', '내일 아침으로 가 보기', !s.guess)), ok: false, wait: s.saw ? '예고편을 여는 방법을 정해 보세요' : '예상을 고르고 확인해 보세요',
       };
-      const t = s.tried, seen = t && t === s.pol, rej = t === 'pubT', w = { bpa: 1, pol: t && !rej ? t : 'none' };
+      const t = s.tried, seen = t && t === s.pol, rej = t === 'pubT', w = { bpa: 1, pol: s.saved };
       const R = {
-        pubT: ['', '저장되지 않았어요', '폴더 하나만이라도 “누구나”는 공개예요. 퍼블릭 액세스 차단이 켜져 있으면 S3가 이런 정책의 저장을 거부해요. 계정 전체에 켰으니 예고편만 다른 버킷으로 옮겨도 똑같아요.'],
+        pubT: ['', '저장되지 않았어요', '폴더 하나만이라도 “누구나”는 공개예요. 퍼블릭 액세스 차단이 켜져 있으면 S3가 이런 정책의 저장을 거부해요. </p><p>계정 전체의 차단을 끄고, 예고편만 담은 버킷을 따로 공개하는 방법도 있어요. 대신 월요일 같은 실수를 막아 주던 장치가 <b>모든 버킷에서</b> 사라져요. 버킷을 하나도 공개하지 않는 쪽으로 해 볼게요.'],
         srv: ['', '예고편은 그대로 안 나와요', '정책은 저장됐어요. 하지만 홈페이지 방문자에게 영상을 내주는 것은 서버가 아니라 CloudFront예요. CloudFront의 요청은 이 문장에 해당하지 않아요.'],
         cfAll: ['', '예고편은 나오는데, 유료 영상도 나와요', '<code>stage-film/*</code>는 버킷 전체예요. CloudFront 주소 뒤에 <code>paid/…</code>를 붙이면 누구나 유료 영상을 받아요.'],
         cfT: ['ok', '예고편만, 누구나 계속 볼 수 있어요', '방문자는 CloudFront를 거쳐서만 <code>trailer/</code> 폴더를 볼 수 있어요. 버킷 주소로 바로 오면 여전히 거부돼요. 정해진 배포 하나에만 열어 준 정책이라 “공개”로 치지 않아서, 차단도 켜 둔 그대로예요.'],
       }[t];
       return {
-        ctx: s.guess === 'gone' ? '예상대로 한 시간 뒤 주소의 기한이 끝나 모두에게 끊겼어요' : '한 시간 뒤 주소의 기한이 끝나, 누구에게도 나오지 않아요', title: '누구나, 계속 봐야 하는 것은 어떻게 열까요?',
-        text: `<p>홈페이지의 글과 그림은 이미 [[CloudFront|cf]]가 방문자에게 내주고 있어요. 그러니 CloudFront가 우리 버킷에서 예고편을 꺼내 가게 하고, 홈페이지에는 CloudFront 주소를 적으면 돼요.</p><p>CloudFront가 <b>자기 이름으로 서명해서</b> 버킷에 오도록 [[OAC|oac]] 설정은 켜 뒀어요. 우리가 만든 CloudFront 설정 하나를 <b>배포(Distribution)</b>라고 불러요. 남은 일은 버킷 정책에 문장 하나를 적는 거예요. 퍼블릭 액세스 차단은 끄지 않아요.</p>`,
+        ctx: '서명된 주소는 기한이 끝나면 모두에게 끊겨요', title: '누구나, 계속 봐야 하는 것은 어떻게 열까요?',
+        text: `<p>홈페이지의 글과 그림은 [[CloudFront|cf]]가 내주고 있었죠. 예고편도 CloudFront에 맡겨요. CloudFront가 우리 버킷에서 예고편을 꺼내 가게 하고, 홈페이지에는 CloudFront 주소를 적으면 돼요.</p><p>먼저 CloudFront에 [[OAC|oac]] 설정을 켜요. 그러면 CloudFront가 <b>자기 이름으로 서명해서</b> 버킷에 와요. 우리가 만든 CloudFront 설정 하나를 <b>배포(Distribution)</b>라고 불러요. 남은 일은 버킷 정책에 문장 하나를 적는 거예요. 퍼블릭 액세스 차단은 끄지 않아요.</p>`,
         board: film(can.cf(w, 'trailer'), can.cf(w, 'trailer') ? '「겨울 정원」 예고편' : '예고편을 불러올 수 없어요')
           + lanes([lane('home', '홈페이지 방문자', 'CloudFront 주소 → 예고편', can.cf(w, 'trailer'), true, '', seen), lane('stranger', '돈을 안 낸 사람', 'CloudFront 주소 → 유료 영상', can.cf(w, 'paid'), false, '', seen), lane('stranger', '돈을 안 낸 사람', '버킷 주소 → 예고편', can.plain(w, 'trailer'), false, '', seen)]) + bucket(w, rej ? '방금 저장은 거부됨' : ''),
         ask: ui.opts('pol', s.pol, [['pubT', '누구나, <code>trailer/</code> 폴더를'], ['srv', '우리 서버의 역할이, <code>trailer/</code> 폴더를'], ['cfAll', '우리 CloudFront가, 버킷 전체를'], ['cfT', '우리 CloudFront가, <code>trailer/</code> 폴더를']], '버킷 정책에 적을 문장: “○○가 읽어도 된다”')
@@ -162,7 +162,7 @@ const steps = [
     const o = sayStep({
       ctx: '문의 두 건을 모두 해결했고, 버킷은 한 번도 다시 공개하지 않았어요', title: '동료가 물어요',
       text: ui.talk('동료', '“차단을 끄고 ‘누구나’로 되돌리면 둘 다 바로 됐을 텐데, 왜 손님과 예고편을 다르게 열었어요?”') + '<p>무슨 일이 있었는지 떠올리며 답해 보세요. 그림의 스위치는 마음대로 눌러 봐도 돼요.</p>',
-      marks: ['“누구나”로 되돌리면 주소를 아는 <b>누구나</b> 유료 영상을 다시 받는다', '산 손님에게는 서버가 결제를 확인하고 <b>잠깐만 통하는 주소</b>를 준다', '예고편은 <b>누구나 계속</b> 봐야 해서, CloudFront만 그 폴더를 꺼내게 한다'],
+      marks: ['“누구나”로 되돌리면 주소를 아는 <b>누구나</b> 유료 영상을 다시 받는다', '산 손님에게는 서버가 결제를 확인하고 <b>잠깐만 통하는 주소</b>를 준다', '예고편은 <b>누구나 계속</b> 봐야 해서, 버킷은 닫아 둔 채 CloudFront가 그 폴더를 꺼내게 한다'],
       exam: '“AWS 계정이 없는 사람에게 잠깐”이면 미리 서명된 URL, “버킷을 공개하지 않고 전 세계에 계속”이면 CloudFront와 OAC를 떠올리면 돼요.',
       after: 'S3 실습 「허락했다는데 안 열려요」로 이어져요. 이번에는 상영관 회사가 이 영상을 가지러 와요.',
       board: () => '', link: ['/labs/saa-05-lock', '다음 실습으로'],
@@ -178,7 +178,7 @@ const steps = [
       },
       view: (s) => {
         const w = s.w, v = view0(s), viaCf = !isPublic(w.pol);
-        v.board = `<p class="cap">마음대로 바꿔 보기</p>${ui.sw('fbpa', w.bpa, '퍼블릭 액세스 차단')}${ui.sw('flink', w.link, '산 손님의 서명된 주소', w.link ? '기한이 남아 있어요' : '기한이 지났어요')}${ui.seg('fpol', w.pol, [['none', '정책 비움'], ['pub', '누구나 · 전체'], ['cfAll', 'CloudFront · 전체'], ['cfT', 'CloudFront · 예고편']], '버킷 정책')}${s.no ? ui.fb('note', '저장되지 않았어요', '차단이 켜져 있으면 “누구나” 정책은 새로 저장할 수 없어요. 먼저 적혀 있던 것은 글만 남고 통하지 않아요. 차단을 끄고 다시 골라 보세요.') : ''}`
+        v.board = `<p class="cap">마음대로 바꿔 보기</p>${ui.sw('fbpa', w.bpa, '퍼블릭 액세스 차단')}${ui.sw('flink', w.link, '산 손님의 서명된 주소', w.link ? '기한이 남아 있어요' : '기한이 지났어요')}${ui.seg('fpol', w.pol, [['none', '정책 비움'], ['pub', '누구나 · 전체'], ['cfAll', 'CloudFront · 전체'], ['cfT', 'CloudFront · 예고편']], '버킷 정책', 0, 1)}${s.no ? ui.fb('note', '저장되지 않았어요', '차단이 켜져 있으면 “누구나” 정책은 새로 저장할 수 없어요. 먼저 적혀 있던 것은 글만 남고 통하지 않아요. 차단을 끄고 다시 골라 보세요.') : ''}`
           + lanes([lane('buyer', '영상을 산 손님', '서명된 주소 → 유료 영상', can.link(w), true), lane('stranger', '돈을 안 낸 사람', `${viaCf ? 'CloudFront' : '버킷'} 주소 → 유료 영상`, viaCf ? can.cf(w, 'paid') : can.plain(w, 'paid'), false), lane('home', '홈페이지 방문자', `${viaCf ? 'CloudFront' : '버킷'} 주소 → 예고편`, viaCf ? can.cf(w, 'trailer') : can.plain(w, 'trailer'), true), lane('server', '우리 서버', '역할로 서명한 요청 → 유료 영상', can.server(w), true)]);
         return v;
       },
@@ -201,6 +201,7 @@ const NOTES = [
   { t: '버킷은 처음부터 비공개', b: '새 버킷은 아무나 열 수 없어요. 이 실습처럼 버킷 정책으로 공개하려면 “누구나”를 적고 차단까지 꺼야 해요.' },
   { on: 'leak', t: '버킷 정책의 Principal', b: '누구에게 허락하는지 적는 칸이에요. <code>"*"</code>는 로그인하지 않은 사람까지 누구나예요.' },
   { on: 'block', t: '퍼블릭 액세스 차단', b: '공개 정책을 눌러 두는 안전장치예요. 버킷 하나에도, 계정 전체에도 켤 수 있어요. 같은 계정의 허락받은 역할은 막지 않아요.' },
+  { on: 'block', t: '역할(Role)', b: '프로그램에 맡기는 AWS의 신분이에요. 무엇을 해도 되는지는 역할 쪽에 적어요. 그래서 버킷 정책이 비어 있어도, 같은 계정의 서버는 자기 역할로 읽을 수 있어요.' },
   { on: 'give', t: '미리 서명된 URL', b: 'AWS 계정이 없는 사람에게 파일 하나를 잠깐 열어 줄 때 써요. 올리기용 주소도 만들 수 있어요.' },
   { on: 'time', t: '서명된 주소의 기한', b: '가진 사람 누구나 쓸 수 있어서, 누를 때 만들고 짧게 잡아요. IAM 유저로 서명하면 최대 7일이에요. 역할로 서명하면 임시 자격 증명이 끝날 때 함께 끝나요. 남은 시간이 짧은 자격 증명으로 서명하면 정한 기한보다 일찍 끊길 수 있어요.' },
   { on: 'trailer', t: 'CloudFront로만 열기', b: '버킷은 비공개로 두고, 버킷 정책에 우리 CloudFront 배포만 적어요. CloudFront 쪽에는 OAC를 켜요. 주소만 알면 누구나 볼 수 있으니 공개해도 되는 폴더만 열어요.' },
