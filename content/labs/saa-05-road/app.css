@@ -29,3 +29,4 @@
 .sen{display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:#fff;border:1.5px solid var(--pol-line);font-weight:600;line-height:1.5}
 .sen>small{font-size:12.5px;font-weight:700;color:var(--pol-ink)}
 @media (min-width:900px){.lanes{grid-template-columns:1fr 1fr}}
+.map.small svg{max-width:400px}
