@@ -42,7 +42,7 @@
     <p class="passed">멈춘 지 <b>${mins(s)}분</b>${s.up ? "" : " · 처음 5분은 저절로 돌아오는지 지켜봤어요"}</p>
     ${more}${s.up ? `<div class="list"><b>승격한 DB에 남은 마지막 기록</b>${table(ROWS, 2)}</div>` : ""}
     <div class="below"><button type="button" class="do" data-act="wait" ${works(s) || s.wait > 2 ? "disabled" : ""}>10분 더 기다리기</button><button type="button" class="do" data-act="up" ${s.up ? "disabled" : ""}>${s.up ? "복제본을 승격했어요" : "복제본 승격하기 (10분쯤)"}</button><button type="button" class="do" data-act="move" ${s.moved ? "disabled" : ""}>${s.moved ? "주소를 바꿨어요" : "장비 12대의 주소 바꾸기 (12분쯤)"}</button></div>`;
-  const versus = `<div class="versus"><b>같은 사고, 다른 구성</b><table><thead><tr><th></th><th>대기본이 있을 때</th><th>복제본만 있을 때</th></tr></thead><tbody><tr><th>다시 저장될 때까지</th><td>1분 30초</td><td class="lost">WAIT분</td></tr><tr><th>사람이 한 일</th><td>없음</td><td class="lost">승격, 주소 바꾸기</td></tr><tr><th>‘저장됨’이었는데 없는 기록</th><td>0건</td><td class="lost">2건</td></tr></tbody></table></div>`;
+  const versus = `<div class="versus"><b>같은 사고, 다른 구성</b><table><thead><tr><th></th><th>대기본이 있을 때</th><th>복제본만 있을 때</th></tr></thead><tbody><tr><th>다시 저장될 때까지</th><td>1분 30초</td><td class="lost">WAIT분</td></tr><tr><th>사람이 한 일</th><td>없음</td><td class="lost">승격, 주소 바꾸기</td></tr><tr><th>‘저장됨’이라고 답했는데 없는 기록</th><td>0건</td><td class="lost">2건</td></tr></tbody></table></div>`;
 
   /* ── 서울이 통째로 멈추면(region) ── */
   const region = s => `<div class="map"><section class="reg ${s.down ? "off" : ""}"><header><b>서울 리전</b>${s.down ? "<span>리전 전체 멈춤</span>" : ""}</header><div class="azs three">${az("AZ a", db("대기본", { cls: "wait" }), { off: s.down })}${az("AZ b", db("원본"), { off: s.down })}${az("AZ c", db("읽기 전용 복제본", { cls: "read" }), { off: s.down })}</div></section>
@@ -115,7 +115,7 @@
         init: () => ({ wait: 0, up: false, moved: false, last: null }),
         act: { wait: s => { s.wait++; s.last = "wait"; }, up: s => { s.up = true; s.last = "up"; }, move: s => { s.moved = true; s.last = "move"; } },
         goals: s => [["대기본 없이, 결승선 기록이 다시 저장되게 한다", works(s)]],
-        tell: s => !s.last ? null : works(s) ? ["ok", `저장은 되는데 ${s.wait ? `더 기다린 ${s.wait * 10}분을 빼도 ` : ""}${LEAST}분이 걸렸어요`, "지켜본 5분, 승격 10분, 주소 바꾸기 12분이에요. 복제본은 마지막 3초를 받기 전이라 ‘저장됨’이었던 기록 두 건이 없어요. 승격하는 동안 주소를 함께 바꾸면 17분쯤으로 줄어요. 그래도 그 두 건은 승격한 DB에 없어요. 멈춘 원본이 돌아온 뒤에 사람이 찾아봐야 해요."]
+        tell: s => !s.last ? null : works(s) ? ["ok", `저장은 되는데 ${s.wait ? `더 기다린 ${s.wait * 10}분을 빼도 ` : ""}${LEAST}분이 걸렸어요`, "지켜본 5분, 승격 10분, 주소 바꾸기 12분이에요. 복제본은 마지막 3초를 받기 전이라, ‘저장됨’이라고 답한 기록 두 건이 없어요. 승격하는 동안 주소를 함께 바꾸면 17분쯤으로 줄어요. 그래도 그 두 건은 승격한 DB에 없어요. 멈춘 원본이 돌아온 뒤에 사람이 찾아봐야 해요."]
           : s.last === "wait" && s.up ? ["no", "10분이 지났는데 장비는 아직 저장하지 못해요", "승격은 끝났어요. 그런데 장비는 아직 <code>race-db</code>로 보내고 있어요. 승격한 DB는 주소가 달라요."]
           : s.last === "wait" ? ["no", "10분이 지났는데 그대로예요", "복제본은 원본이 멈춰도 저절로 나서지 않아요. 조회는 계속 받지만, 저장을 받으려면 누군가 승격해야 해요."]
           : s.last === "up" ? ["", "복제본이 저장도 받는 DB가 됐어요", "그런데 장비는 아직 <code>race-db</code>로 보내고 있어요. AWS가 이 이름을 새 원본으로 옮겨 주는 것은 대기본이 있을 때예요. 승격한 DB는 주소가 달라요."]

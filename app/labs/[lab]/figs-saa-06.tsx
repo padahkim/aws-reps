@@ -111,9 +111,9 @@ const SCENES: Record<Saa06Fig, Record<Cond, TryScene>> = {
       },
     },
     flip: {
-      hint: "미리 둘 것을 고르고, 신청 100번에 답하자마자 원본을 멈춰 보세요.",
+      hint: "미리 둘 것을 고르고, 100번 신청에 답하자마자 원본을 멈춰 보세요.",
       options: REGION,
-      before: { title: "방금 100번에 “저장됐어요”", items: [["원본", "1번~100번", "live"]] },
+      before: { title: "방금 100번 신청에 “저장됐어요”", items: [["원본", "1번~100번", "live"]] },
       run: "가용 영역 멈추기",
       ask: "100번 신청이 남아 있을까요?",
       after: {
@@ -222,7 +222,7 @@ const SCENES: Record<Saa06Fig, Record<Cond, TryScene>> = {
       ask: "만들 수 있고, 저절로 이어질까요?",
       after: {
         inst: { title: "1, 2분 뒤 이어짐", items: [["원본", "멈춤", "dead"], ["대기본", "새 원본이 됨", "live"]], find: ["저절로 이어졌어요", "MariaDB도 대기본을 둘 수 있어요."] },
-        clus: { title: "만들 수 없음", state: FAIL, items: [["MariaDB", "고를 수 없는 엔진", "bad"]], find: ["시작도 못 했어요", "MySQL과 PostgreSQL에서만 만들 수 있어요."] },
+        clus: { title: "만들 수 없음", state: FAIL, items: [["MariaDB", "고를 수 없는 엔진", "bad"]], find: ["시작도 못 했어요", "다중 AZ DB 클러스터는 MySQL과 PostgreSQL에서만 만들 수 있어요."] },
         rr: { title: "사람을 기다림", state: FAIL, items: [["원본", "멈춤", "dead"], ["복제본", "승격해야 함", "bad"]], find: ["저절로 안 이어져요", "사람이 승격할 때까지 저장이 안 돼요."] },
       },
     },
