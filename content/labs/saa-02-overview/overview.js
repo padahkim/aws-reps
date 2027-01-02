@@ -245,13 +245,13 @@ const FIG = {
   },
   // 템플릿 몇 줄. 같은 이름(f.name)이 나오는 두 줄을 잇고, 오른쪽에 한마디씩 붙인다.
   tpl(f) {
-    const bx = 6, bw = 196, lh = 22, y0 = 27, cw = 6, X = (ind, col) => bx + 18 + ind * 12 + col * cw;
+    const bx = 6, bw = f.bw || 196, lh = 22, y0 = 27, cw = 6, X = (ind, col) => bx + 18 + ind * 12 + col * cw;
     let g = `<g class="codebox"><rect x="${bx}" y="8" width="${bw}" height="${lh * f.lines.length + 12}" rx="8"/>`, at = [];
     f.lines.forEach(([ind, s], i) => {
       const y = y0 + i * lh, k = s.indexOf(f.name), x = X(ind, 0);
       if (k >= 0) { at.push([X(ind, k), y, x]); g += `<rect class="nm2" x="${X(ind, k) - 3}" y="${y - 11.5}" width="${f.name.length * cw + 6}" height="16" rx="4"/>`; }
       const tk = TIPS && [...TIPS.keys()].find(t => s.includes(t)), tx = tk ? X(ind, s.indexOf(tk)) : 0; // 코드 줄 안의 낱말에 붙인 뜻
-      const line = `<text x="${x}" y="${y}" style="font-size:10px" textLength="${s.length * cw}"${k < 0 && !tk && !f.notes.some(n => n[0] === i) ? ' class="dimc"' : ''}>${k >= 0 ? esc(s.slice(0, k)) + `<tspan class="nmt">${esc(f.name)}</tspan>` + esc(s.slice(k + f.name.length)) : esc(s)}</text>`;
+      const line = `<text x="${x}" y="${y}" style="font-size:10px" textLength="${s.length * cw}"${k < 0 && !tk && !(f.lit || []).includes(i) && !f.notes.some(n => n[0] === i) ? ' class="dimc"' : ''}>${k >= 0 ? esc(s.slice(0, k)) + `<tspan class="nmt">${esc(f.name)}</tspan>` + esc(s.slice(k + f.name.length)) : esc(s)}</text>`;
       g += tk ? tipWrap(tk, line, [tx - 5, y - 16.5, tk.length * cw + 10, 26], [tx, tx + tk.length * cw, y + 3.4]) : line;
     });
     if (at.length === 2) { const [a, b] = at, lx = bx + 9; g += `<path class="cwire" d="M${b[2] - 4} ${b[1] - 3.5}H${lx}V${a[1] - 3.5}H${a[2] - 5}M${a[2] - 10} ${a[1] - 7.5}l5 4-5 4"/>`; }

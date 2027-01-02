@@ -92,14 +92,14 @@ export const labs: LabDef[] = [
     sectionId: "saa-02",
     kind: "visual",
     title: "꺼진 서버를 켜 주세요",
-    summary: "다른 계정의 서버를 켜고 파일을 복사하며, 역할을 맡을지 버킷에 적을지 골라요.",
+    summary: "다른 계정의 서버를 켜고 파일을 복사하며, 그 계정의 역할을 맡을지 버킷에 허용을 적을지 골라요.",
   },
   {
     id: "saa-02-vendor",
     trackId: "saa-c03",
     sectionId: "saa-02",
     kind: "visual",
-    title: "모르는 회사 화면에 뜬 우리 요금",
+    title: "다른 회사 화면에 뜬 우리 요금",
     summary: "외부 회사에 내준 역할을 잠그고, 누구를 대신한 요청인지 구별하는 외부 ID를 걸어요.",
   },
   {
@@ -108,7 +108,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-02",
     kind: "visual",
     title: "상파울루에서 켜진 서버",
-    summary: "조직 나무에서 거부를 걸 자리를 고르고, SCP가 할 수 있는 일과 없는 일을 확인해요.",
+    summary: "쓰지 않는 지역에 서버가 생기지 않게, 회사의 여러 계정에 한꺼번에 상한(SCP)을 걸어 봐요.",
   },
   {
     id: "saa-02-gate",
