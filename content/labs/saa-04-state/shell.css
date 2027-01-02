@@ -143,5 +143,8 @@ body[data-wide] .bar{padding-block:5px}
 @media(max-width:899px){
   body:not([data-wide]) #result .foot:has(.cta:not(:disabled)){position:sticky;bottom:0;z-index:3;padding:10px 0 12px;background:linear-gradient(transparent,var(--ground) 10px)}
   body:not([data-wide]) #result .tell{scroll-margin-bottom:84px}
+  /* 끝 장면: 모범 답이 길어도 다음으로 가는 버튼은 화면 아래에 붙어 있게 한다 */
+  body:not([data-wide]) #brief .end{display:contents}
+  body:not([data-wide]) #brief .end a.cta{position:sticky;bottom:12px;z-index:3;margin-top:8px;box-shadow:0 0 0 12px var(--ground)}
 }
 .do[aria-pressed=true]:hover:not(:disabled),.do.main:hover:not(:disabled){background:var(--accent-2);color:#fff}

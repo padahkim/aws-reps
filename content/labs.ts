@@ -8,6 +8,7 @@
 import { saa01Cards } from "./cards/saa-01-cards.ts";
 import { saa01 } from "./reviews/saa-01-commute.ts";
 import { saa02 } from "./reviews/saa-02-commute.ts";
+import { saa04 } from "./reviews/saa-04-commute.ts";
 import { saa13 } from "./reviews/saa-13-commute.ts";
 import type { TrackId } from "./tracks.ts";
 
@@ -88,6 +89,14 @@ export const labs: LabDef[] = [
     summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
   },
   {
+    id: "saa-04-overview",
+    trackId: "saa-c03",
+    sectionId: "saa-04",
+    kind: "visual",
+    title: "로드 밸런서와 Auto Scaling 한눈에",
+    summary: "로드 밸런서 고르기, 멈춘 서버 바꾸기, 늘리고 줄이기, 새 프로그램 올리기를 그림 42장으로 훑어요.",
+  },
+  {
     id: "saa-04-state",
     trackId: "saa-c03",
     sectionId: "saa-04",
@@ -110,6 +119,14 @@ export const labs: LabDef[] = [
     kind: "visual",
     title: "주문은 밀리는데 서버는 한가해요",
     summary: "손님의 기다림을 말해 주는 숫자를 찾아, 서버가 저절로 늘고 줄게 해요.",
+  },
+  {
+    id: "saa-04-commute",
+    trackId: "saa-c03",
+    sectionId: "saa-04",
+    kind: "review",
+    title: `출퇴근 복습 ${saa04.questions.length}문제`,
+    summary: "풀린 로그인, 켜져 있는데 멈춘 서버, 밀리는 주문 상황을 떠올리며 로드 밸런서와 Auto Scaling을 되짚어요.",
   },
   {
     id: "saa-13-stack",

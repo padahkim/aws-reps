@@ -42,15 +42,14 @@
   const clock = t => `<div class="clock"><span>${hour(t)}</span><i><u style="left:${t}%"></u></i></div>`;
   /** old: 줄어들 서버, stay: 남는 서버, fresh: 아침에 생기는 서버. log·pic 은 어디에 두었는지. */
   function night(s, { old, stay, fresh }) {
-    const cut = s.t >= 27, born = s.t >= 91, am = s.t >= 100, mem = s.log !== "ext", inDisk = s.pic === "disk" || s.pic === "hand";
+    const cut = s.t >= 27, born = s.t >= 91, am = s.t >= 100, mem = s.log !== "ext", inDisk = s.pic === "disk";
     return {
       list: [cut ? { n: old, gone: true, note: "줄이며 없앰" } : { n: old, log: mem && s.log !== "disk", logd: s.log === "disk", pic: inDisk }, { n: stay }, ...(born ? [{ n: fresh, note: "새로 생김" }] : [])],
       at: am ? stay : cut ? null : old, in: am ? !mem : true, pics: am ? s.pic === "efs" : true, n: am ? "am" : "pm"
     };
   }
   const spots = (key, s, list) => `<div class="pick"><p>${list.q}</p><div class="spots">${list.of.map(([id, t, d, out]) => `<div class="spot ${s[key] === id ? "has" : ""}" data-drop="${id}"><em class="${out ? "far" : ""}">${out ? "서버 밖" : "서버 안"}</em><b>${t}</b><small>${d}</small>${s[key] === id ? `<button type="button" class="chip ${list.cls}" data-drag="it">${list.name}</button>` : ""}</div>`).join("")}</div>
-    ${s[key] === "hand" ? `<div class="hand"><span>옮길 것</span><button type="button" class="chip ${list.cls}" data-drag="it">${list.name}</button></div>` : ""}
-    <button type="button" class="do main" data-act="sleep" ${s[key] === "hand" ? "disabled" : ""}>${s[key] === "hand" ? "먼저 둘 곳을 정해 주세요" : s.t >= 100 ? "이 자리로 다시 하룻밤 지내 보기" : "하룻밤 지내 보기"}</button></div>`;
+    <button type="button" class="do main" data-act="sleep">${s.t >= 100 ? "이 자리로 다시 하룻밤 지내 보기" : "하룻밤 지내 보기"}</button></div>`;
   const opts = (list, s) => `<div class="opts">${Object.entries(list).map(([k, t]) => `<button type="button" data-act="guess" data-arg="${k}" aria-pressed="${s.guess === k}">${t}</button>`).join("")}</div>`;
   const guess = (s, k) => { if (s.guess === k) return false; s.guess = k; };
   const time = (s, v) => { s.t = v; };
@@ -67,6 +66,7 @@
     bye: "<b>여기까지 했어요.</b> 이제 서버가 없어지거나 새로 생겨도 손님은 몰라요. 그런데 며칠 뒤 새벽, 서버 한 대가 멈췄는데 아무도 바꿔 주지 않았어요.",
     after: [["saa-04-health", "다음 실습: 멈춘 서버가 왜 그대로죠?"]],
     notes: [
+      { on: "swing", t: "EC2와 VPC", b: "EC2는 Elastic Compute Cloud의 줄임말로, AWS에서 빌려 쓰는 서버예요. VPC는 Virtual Private Cloud의 줄임말로, AWS 안에 만드는 나만의 네트워크예요." },
       { on: "swing", t: "로드 밸런서", b: "손님의 요청을 먼저 받아 뒤에 있는 서버들에 나눠 보내는 AWS 서비스예요. 정식 이름은 Elastic Load Balancing이고 줄여서 ELB라고 해요. 이 실습의 것은 웹 요청을 다루는 Application Load Balancer(ALB)예요." },
       { on: "stick", t: "대상 그룹", b: "로드 밸런서가 요청을 나눠 줄 서버들의 묶음이에요. 고정 세션은 대상 그룹의 설정이에요." },
       { on: "stick", t: "고정 세션(Sticky session)", b: "로드 밸런서가 손님의 브라우저에 쿠키를 심어 두고, 정해 둔 시간 동안 같은 손님을 같은 서버로 보내는 설정이에요. 그 서버가 없어지면 다른 서버로 보내요." },
@@ -123,25 +123,25 @@
         ctx: "고정 세션을 켠 뒤로 문의가 멈췄어요",
         text: says("현수", "대표", "밤에는 손님이 거의 없는데 두 대 값을 내고 있네요. 한가할 때는 줄고 바쁠 때는 늘게 할 수 없나요?") +
           word("Auto Scaling 그룹", "서버를 몇 대 둘지 맡아서, 바쁠 때는 늘리고 한가할 때는 줄여 주는 기능이에요.") +
-          "<p>그래서 서버를 Auto Scaling 그룹에 맡겼어요. 오늘 새벽에 한 대로 줄이는데, 빠지는 서버가 하린 님이 쓰던 <b>서버 1</b>이에요. 하린 님이 아침에 다시 열면 무엇이 남아 있을까요?</p>",
+          "<p>그래서 서버를 Auto Scaling 그룹에 맡겼어요. 어느 서버를 뺄지는 그룹이 골라요. 오늘 새벽에는 하린 님이 쓰던 <b>서버 1</b>이 빠져요. 나는 밤에 잠깐 꺼 뒀다가 아침에 다시 켜는 줄 알았어요.</p><p>하린 님이 아침에 다시 열면 무엇이 남아 있을까요?</p>",
         init: () => ({ t: 0, guess: null, log: "mem", pic: "disk", re: false }),
         act: { relog: s => { s.re = true; }, sleep: s => s.guess ? sleep(s) : false },
         goals: s => [["예상을 고르고 아침까지 지내 본다", s.t >= 100]],
         tell: s => s.t < 100 ? null : [s.guess === "none" ? "ok" : "no", s.guess === "none" ? "예상대로 둘 다 없어졌어요" : s.guess === "pic" ? "예상과 달랐어요 — 사진도 없어졌어요" : "예상과 달랐어요 — 둘 다 없어졌어요",
-          "줄일 때는 잠깐 끄는 것이 아니라 서버를 없애요. 메모리는 물론이고 <b>서버의 기본 디스크도 함께</b> 지워져요. 고정 세션도 보낼 서버가 없으니 서버 2로 보냈어요. 서버 3은 아침에 손님이 늘자 그룹이 새로 만든 빈 서버예요."],
+          "줄일 때는 잠깐 끄는 것이 아니라 서버를 없애요. 메모리는 물론이고 <b>서버의 기본 디스크도 함께</b> 지워져요. 고정 세션도 보낼 서버가 없으니 서버 2로 보냈어요. 아침에 다시 늘어난 것은 서버 1이 아니라, 그룹이 새로 만든 빈 서버 3이에요."],
         board: s => { const v = night(s, { old: 1, stay: 2, fresh: 3 }); return clock(s.t) + net({ ...v, in: v.in || s.re, sticky: true, relog: s.t >= 100 }) + (s.t ? "" : `<div class="pick"><p>아침에 하린 님의 로그인과 사진은?</p>${opts(LEFT, s)}<button type="button" class="do main" data-act="sleep" ${s.guess ? "" : "disabled"}>${s.guess ? "아침까지 지내 보기" : "먼저 예상을 골라 주세요"}</button></div>`); },
         hint: ["맞히지 않아도 괜찮아요. 하나를 고르면 밤을 보낼 수 있어요.", "예상을 하나 고르고 ‘아침까지 지내 보기’를 누르세요."],
-        next: "하린 님에게 사과하고 다시 고치기"
+        next: "손님들께 사과하고 다시 고치기"
       },
       {
         id: "login", drag: true, nav: "로그인 기록", title: "로그인 기록은 어디에 둘까요?",
-        ctx: "하린 님은 휴대폰에 있던 원본을 다시 올려 주셨어요. 또 잃을 수는 없어요",
-        text: "<p>서버는 낮에도 줄고 바뀌어요. 그때마다 책을 만들던 손님이 로그인 화면으로 튕겨요. 그래서 <b>로그인 기록</b>과 사진의 자리를 하나씩 새로 정할게요.</p>" +
-          "<p>진짜 서버를 고치기 전에, 똑같이 만든 <b>연습용 서버와 사진</b>으로 먼저 해 봐요. 로그인 기록을 한 곳에 놓고 하룻밤을 지내 보세요.</p><p>로그인 정보를 토큰(JWT)으로 만들어 손님 휴대폰에 맡겨도 돼요. 다만 휴대폰을 잃어버린 손님을 바로 로그아웃시키기 어려워요. 그래서 우리는 기록을 남기는 쪽으로 할게요.</p>" +
+        ctx: "서버 1에 사진을 둔 손님들께 사과했어요. 하린 님은 휴대폰에 있던 원본을 다시 올려 주셨어요",
+        text: "<p>또 잃을 수는 없어요. 서버는 낮에도 줄고 바뀌어요. 그때마다 책을 만들던 손님이 로그인 화면으로 튕겨요. 그래서 <b>로그인 기록</b>과 사진의 자리를 하나씩 새로 정할게요.</p>" +
+          "<p>진짜 서버를 고치기 전에, 똑같이 만든 <b>연습용 서버와 사진</b>으로 먼저 해 봐요. 로그인 기록을 다른 곳으로 옮기고 하룻밤을 지내 보세요.</p>" +
           word("ElastiCache", "서버들이 함께 쓰는 메모리 저장소예요. 우리 서버와 따로 있어서, 서버가 없어져도 그대로예요."),
-        init: () => ({ key: "log", log: "hand", pic: "disk", t: 0 }),
+        init: () => ({ key: "log", log: "mem", pic: "disk", t: 0 }),
         goals: s => [["하룻밤이 지나도 하린 님의 로그인이 그대로다", s.t >= 100 && s.log === "ext"]],
-        tell: s => s.t < 100 ? null : s.log === "ext" ? ["ok", "서버 2가 받았는데도 로그인이 그대로예요", "어느 서버가 받든 <b>같은 기록</b>을 읽으니까요. DynamoDB 같은 데이터베이스에 둬도 돼요. 그런데 연습용 사진은 아직 서버 디스크에 있어서 사라졌네요."]
+        tell: s => s.t < 100 ? null : s.log === "ext" ? ["ok", "서버 2가 받았는데도 로그인이 그대로예요", "어느 서버가 받든 <b>같은 기록</b>을 읽으니까요. DynamoDB 같은 데이터베이스에 둬도 돼요. 로그인 정보를 토큰(JWT, JSON Web Token)으로 만들어 손님 휴대폰에 맡기는 것도 서버 밖에 두는 방법인데, 휴대폰을 잃어버렸을 때 바로 로그아웃시키기는 더 어려워요. 그런데 연습용 사진은 아직 서버 디스크에 있어서 사라졌네요."]
           : s.log === "mem" ? ["no", "또 로그인이 풀렸어요", "메모리에 있던 기록은 서버 1과 함께 없어졌어요. 고정 세션은 손님을 보낼 곳만 정할 뿐, 기록을 지켜 주지는 않아요."]
           : ["no", "디스크에 적어도 풀렸어요", "메모리보다 안전해 보이지만 그 디스크도 서버 1의 것이에요. 서버 1과 함께 지워졌어요."],
         board: s => clock(s.t) + net({ ...night(s, { old: 1, stay: 2, fresh: 3 }), sticky: true }) +
@@ -153,8 +153,8 @@
         id: "photo", drag: true, nav: "올린 사진", title: "사진은 어디에 둘까요?",
         ctx: "로그인 기록은 ElastiCache에 두기로 했어요. 연습용 사진은 서버와 함께 사라졌어요",
         text: "<p>로그인 기록은 둘 곳을 정하는 설정이 있어서 한 줄만 바꿨어요. 사진은 달라요. 책 미리보기를 만드는 프로그램은 밖에서 사 온 것이라 우리가 고칠 수 없고, <code>/photos</code>라는 <b>폴더</b>에 있는 파일만 읽어요.</p><p>그래서 폴더는 그대로 쓰고, 그 폴더가 <b>실제로 있는 곳</b>만 바꿀게요.</p>" +
-          word("EBS 디스크", "서버 한 대에 붙여 쓰는 디스크예요. 서버가 없어져도 남게 따로 만들 수 있어요.") + word("EFS", "여러 서버에 한꺼번에 붙여 쓰는 폴더예요."),
-        init: () => ({ key: "pic", log: "ext", pic: "hand", t: 0 }),
+          word("EBS 디스크(Elastic Block Store)", "서버 한 대에 붙여 쓰는 디스크예요. 서버가 없어져도 남게 따로 만들 수 있어요.") + word("EFS(Elastic File System)", "여러 서버에 한꺼번에 붙여 쓰는 폴더예요."),
+        init: () => ({ key: "pic", log: "ext", pic: "disk", t: 0 }),
         goals: s => [["하룻밤이 지나도 사진 3장이 보인다", s.t >= 100 && s.pic === "efs"]],
         tell: s => s.t < 100 ? null : s.pic === "efs" ? ["ok", "서버 2에서도 사진 3장이 보여요", "어느 서버에서 <code>/photos</code>를 열어도 같은 폴더예요. 아침에 새로 생긴 서버 3도 마찬가지예요. 프로그램을 고칠 수 있다면 파일 보관 서비스인 S3에 두는 방법도 많이 써요."]
           : s.pic === "ebs" ? ["no", "디스크는 남았는데 사진이 안 보여요", "서버 1에 붙였던 디스크예요. 서버 1이 없어지자 디스크만 덩그러니 남았고, 서버 2의 <code>/photos</code>는 비어 있어요. 누군가 디스크를 옮겨 붙일 때까지 사진을 볼 수 없어요."]
