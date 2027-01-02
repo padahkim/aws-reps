@@ -125,9 +125,9 @@ const SCENES: Record<Saa04Fig, Record<Cond, TryScene>> = {
   },
   fixedIp: {
     base: {
-      hint: "두는 방법을 고르고, 한 달 뒤에 거래처가 연결하게 해 보세요.",
+      hint: "두는 방법을 고르고, 한 달 뒤에 인쇄 회사가 연결하게 해 보세요.",
       options: FIXED,
-      before: { title: "거래처의 방화벽", items: [["적을 수 있는 것", "IP만"], ["나눌 경로", "/files, /status"]] },
+      before: { title: "인쇄 회사의 방화벽", items: [["적을 수 있는 것", "IP만"], ["나눌 경로", "/files, /status"]] },
       run: "한 달 뒤 연결하기",
       ask: "연결되고, 경로대로 나뉠까요?",
       after: {
@@ -139,7 +139,7 @@ const SCENES: Record<Saa04Fig, Record<Cond, TryScene>> = {
     flip: {
       hint: "두는 방법을 고르고, 기계가 데이터를 보내게 해 보세요.",
       options: FIXED,
-      before: { title: "거래처의 기계", items: [["통신 방식", "TCP, HTTP 아님"], ["방화벽에 적을 것", "바뀌지 않는 IP"]] },
+      before: { title: "인쇄 기계", items: [["통신 방식", "TCP, HTTP 아님"], ["방화벽에 적을 것", "바뀌지 않는 IP"]] },
       run: "데이터 보내기",
       ask: "서버까지 도착할까요?",
       after: {

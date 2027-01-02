@@ -102,7 +102,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-04",
     kind: "visual",
     title: "새로 고치면 로그인하래요",
-    summary: "서버를 두 대로 늘리자 로그인이 풀려요. 서버 안에 둘 것과 밖에 둘 것을 가려요.",
+    summary: "서버를 두 대로 늘리자 로그인이 풀려요. 로그인 기록과 사진을 서버 안에 둘지 밖에 둘지 정해요.",
   },
   {
     id: "saa-04-health",
@@ -110,7 +110,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-04",
     kind: "visual",
     title: "멈춘 서버가 왜 그대로죠?",
-    summary: "프로그램만 멈춘 서버를 자는 동안 바꾸게 하고, 새 서버를 얼마나 기다려 줄지 맞춰요.",
+    summary: "밤에 프로그램만 멈춘 서버도 저절로 새것으로 바뀌게 하고, 새 서버가 준비될 때까지 얼마나 기다릴지 정해요.",
   },
   {
     id: "saa-04-scale",
