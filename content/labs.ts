@@ -102,7 +102,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-10",
     kind: "visual",
     title: "새벽 두 시까지 다시 보낸 카드",
-    summary: "방송 날 몰린 요청이 거절되지 않게 사이에 큐를 두고, 무엇을 보고 서버를 늘릴지 정해요.",
+    summary: "방송 날 몰린 요청이 거절되지 않게 사이에 큐를 두고, 얼마나 밀리면 서버를 늘릴지 정해요.",
   },
   {
     id: "saa-10-twice",

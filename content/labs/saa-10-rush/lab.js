@@ -53,11 +53,11 @@
   const now = s => Math.floor(s.t || 0);
   const at = (r, t, k) => r.rows.slice(0, t).reduce((a, x) => a + x[k], 0);
   /** 요청이 지나가는 길 */
-  function road(r, s, { how, n, cpu }) {
+  function road(r, s, { how, n }) {
     const t = now(s), live = t > 0 && t < LEN, row = t ? r.rows[Math.min(t, LEN) - 1] : null, full = live && row.lost > 0, k = row ? row.srv : n, q = row ? row.line : 0;
     return `<div class="road"><div class="box web"><b>웹 서버</b><small>주문을 저장하고 카드를 부탁해요</small></div>
       <div class="mid">${how === "queue" ? `<div class="queue"><b>SQS 큐</b><div class="slips" aria-hidden="true">${"<i></i>".repeat(Math.min(12, Math.ceil(q / 12)))}</div><small>${q ? `${q}건이 기다려요` : "비어 있어요"}</small></div>` : `<div class="wire ${full ? "no" : ""}"><span>${full ? `${NO} 거절` : how === "again" ? "거절되면 1분 뒤 한 번 더" : "바로 부르기"}</span></div>`}</div>
-      <div class="box card"><b>카드 서버 ${k}대</b><div class="servers" aria-hidden="true">${"<i></i>".repeat(k)}</div><small>1분에 ${k * PER}장${cpu ? " · CPU 10%" : ""}</small></div></div>`;
+      <div class="box card"><b>카드 서버 ${k}대</b><div class="servers" aria-hidden="true">${"<i></i>".repeat(k)}</div><small>1분에 ${k * PER}장</small></div></div>`;
   }
   const count = (r, s, how) => { const t = now(s); return `<dl class="count"><div><dt>나온 카드</dt><dd>${at(r, t, "made")}장</dd></div><div class="${at(r, t, "lost") ? "no" : ""}"><dt>빠진 카드</dt><dd>${at(r, t, "lost")}장</dd></div>${how === "queue" ? `<div class="${s.ran && r.late ? "late" : ""}"><dt>차를 놓친 카드</dt><dd>${s.ran ? `${r.late}장` : "–"}</dd></div>` : ""}</dl>`; };
   const pick = (act, list, on, off) => `<div class="pick">${list.map(([k, t, d]) => `<button type="button" class="do" data-act="${act}" data-arg="${k}" aria-pressed="${on === k}" ${off ? "disabled" : ""}>${t}${d ? `<small>${d}</small>` : ""}</button>`).join("")}</div>`;
@@ -142,25 +142,22 @@
         id: "scale", nav: "늦은 답", title: "빠지지는 않는데 늦어요",
         ctx: "웹 서버와 카드 서버 사이에 큐를 두었어요",
         text: s => says("수아", "주문 담당", "안 빠지는 건 정말 좋아요. 그런데 카드 서버가 한 대면 8시 40분에야 다 나와요. 배송 차는 8시 30분에 떠나니까, 늦게 나온 60장은 또 하루 늦게 가요.") +
-          "<p>여섯 대를 늘 켜 두면 안 몰리는 날에도 돈이 나가요. 방송 날만 손으로 켜 둘 수도 있지만, 예고 없이 몰리는 날에는 늦어요. 밀릴 때만 늘리도록 <b>무엇을 보고 늘릴지</b> 정해 보세요.</p>" +
-          word("Auto Scaling 그룹", "정해 둔 숫자를 보고 서버를 늘리고 줄여 주는 기능이에요. 새 서버는 켜지는 데 3분이 걸려요.") +
-          word("CPU 사용률", "서버가 계산하느라 바쁜 정도예요. 카드 서버는 인쇄소의 답을 기다리는 시간이 대부분이라 10%쯤이에요."),
-        init: () => ({ t: 0, ran: false, by: null, goal: 200 }),
+          "<p>여섯 대를 늘 켜 두면 안 몰리는 날에도 돈이 나가요. 방송 날만 손으로 켜 둘 수도 있지만, 예고 없이 몰리는 날에는 늦어요. 그래서 밀릴 때만 늘리려고 해요.</p><p>카드 서버는 인쇄소를 기다리는 일이라 CPU로는 바쁜지 알 수 없어요. 대신 <b>서버 한 대당 밀린 주문</b>을 보고, 정한 수를 넘으면 늘려요. 그 수를 몇 건으로 할지 정해 보세요.</p>" +
+          word("Auto Scaling 그룹", "정해 둔 숫자를 보고 서버를 늘리고 줄여 주는 기능이에요. 새 서버는 켜지는 데 3분이 걸려요."),
+        init: () => ({ t: 0, ran: false, goal: 200 }),
         act: {
-          by: (s, k) => { if (s.by === k) return false; s.by = k; still(s); },
           goal: (s, v) => { if (s.goal === v) return false; s.goal = v; still(s); },
-          run: s => { if (!s.by) return false; still(s); return { play: ["tick", 0, LEN, 3600] }; }
+          run: s => { still(s); return { play: ["tick", 0, LEN, 3600] }; }
         },
         goals: s => [["차가 떠나는 8시 30분까지 카드가 모두 나온다", s.ran && !run(plan(s)).late]],
         tell: s => {
           if (!s.ran) return null;
           const r = run(plan(s));
-          if (s.by === "cpu") return ["no", "서버가 한 대도 안 늘었어요", "밀린 주문이 가장 많을 때도 카드 서버의 CPU는 10%였어요. 인쇄소를 기다리는 일이라 <b>CPU만 보면 한가해 보여요</b>."];
           return r.late ? ["no", `카드 ${r.late}장이 배송 차를 놓쳤어요`, `한 대당 ${s.goal}건까지는 그냥 두기로 해서 서버가 ${r.top > 1 ? `${r.top}대까지만 늘었어요` : "한 대도 안 늘었어요"}. 마지막 카드는 8시 ${r.end}분에야 나왔고, 차는 8시 30분에 떠났어요. <b>더 일찍, 더 많이</b> 켜지려면 이 숫자를 어느 쪽으로 옮겨야 할까요?`]
             : ["ok", `8시 ${r.end}분까지 카드가 모두 나왔어요`, `밀리자 ${r.top}대까지 늘었다가, 줄어든 만큼 다시 꺼졌어요. 한 대가 ${s.goal}건을 만드는 데는 ${Math.round(s.goal / PER)}분쯤 걸려요. 켜지는 데 3분이 걸리고, 줄어들면 서버도 먼저 꺼지니 남은 시간보다 <b>넉넉히 작게</b> 잡아요. 너무 작게 잡으면 서버를 더 많이 켜서 돈이 더 들고요.`];
         },
-        board: (s, { busy }) => { const r = run(plan(s)); return `<div class="set tight"><p>서버를 늘리는 기준</p>${pick("by", [["cpu", "CPU 사용률", "평균 50%를 넘으면 늘려요"], ["line", "서버 한 대당 밀린 주문", "정한 수를 넘으면 늘려요"]], s.by, busy)}${s.by === "line" ? `<label class="dial"><span>한 대당 <b>${s.goal}건</b>까지는 그대로 두기</span><input type="range" min="10" max="200" step="10" value="${s.goal}" data-act="goal" aria-label="서버 한 대당 밀려도 되는 주문 수" aria-valuetext="${s.goal}건" ${busy ? "disabled" : ""}></label>` : ""}${go(s.by ? "내일 저녁 돌려 보기" : "먼저 기준을 골라 주세요", busy || !s.by)}</div>` + road(r, s, { how: "queue", n: 1, cpu: true }) + chart(r, now(s), { line: true, srv: true }) + count(r, s, "queue"); },
-        hint: ["밀린 주문이 늘 때 함께 커지는 숫자는 어느 쪽인가요?", "‘서버 한 대당 밀린 주문’을 고르고 막대를 60건으로 낮춰 돌려 보세요."],
+        board: (s, { busy }) => { const r = run(plan(s)); return `<div class="set tight"><label class="dial"><span>한 대당 <b>${s.goal}건</b>까지는 그대로 두기</span><input type="range" min="10" max="200" step="10" value="${s.goal}" data-act="goal" aria-label="서버 한 대당 밀려도 되는 주문 수" aria-valuetext="${s.goal}건" ${busy ? "disabled" : ""}></label>${go("내일 저녁 돌려 보기", busy)}</div>` + road(r, s, { how: "queue", n: 1 }) + chart(r, now(s), { line: true, srv: true }) + count(r, s, "queue"); },
+        hint: ["이 수가 크면 많이 밀린 뒤에야 서버가 늘어요. 차가 떠나기 전에 끝나려면 더 일찍 늘어야 해요.", "막대를 60건으로 낮추고 ‘내일 저녁 돌려 보기’를 누르세요."],
         next: "방송이 끝나고, 도윤 님의 제안"
       },
       {
@@ -193,5 +190,5 @@
       }
     ]
   });
-  function plan(s) { return { m: 3, how: "queue", n: 1, goal: s.by === "line" ? s.goal : 0 }; }
+  function plan(s) { return { m: 3, how: "queue", n: 1, goal: s.goal }; }
 })();
