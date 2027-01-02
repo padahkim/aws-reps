@@ -126,7 +126,7 @@ const questions: ReviewQuestion<Saa10Fig>[] = [
     lead:"같은 일을 세 대가 나눠 맡아요.",
     body:"큐 하나를 세 대가 함께 꺼내면, 꺼낸 메시지가 숨겨져서 한 대씩 나눠 맡아요.",
     why:{fan:"큐마다 같은 주문이 들어와서 카드가 세 장 나와요.", direct:"세 대가 모두 같은 주문을 받아요."},
-    more:"큐는 일을 나눌 때, 주제는 모두에게 알릴 때 써요.", doc:"decision-guides/latest/decision-guides/sns-or-sqs-or-eventbridge.html"},
+    more:"큐는 일을 나눌 때, 주제는 모두에게 알릴 때 써요.", doc:`${Q}sqs-queue-types.html`},
   fig:"teams"},
  {id:"sqs-8", stop:"필요한 소식만", topic:"구독 필터와 EventBridge 규칙",
   choices:{filter:["SNS 구독 필터","구독에 조건 달기"], rule:["EventBridge 규칙","생긴 일을 골라 보내기"], drop:["받은 서버가 버리기","모두 받고 골라냄"]},
