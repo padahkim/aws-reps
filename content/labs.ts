@@ -15,6 +15,7 @@ import type { TrackId } from "./tracks.ts";
 export const LAB_SECTIONS = [
   { id: "saa-01", title: "섹션 1 · VPC" },
   { id: "saa-02", title: "섹션 2 · IAM과 다중 계정" },
+  { id: "saa-06", title: "섹션 6 · RDS와 Aurora" },
   { id: "saa-13", title: "섹션 13 · CloudFormation" },
 ] as const;
 
@@ -85,6 +86,14 @@ export const labs: LabDef[] = [
     kind: "review",
     title: `출퇴근 복습 ${saa02.questions.length}문제`,
     summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
+  },
+  {
+    id: "saa-06-read",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "visual",
+    title: "DB가 두 대인데 왜 한 대만 바빠요?",
+    summary: "몰린 조회를 대기본·읽기 전용 복제본·캐시로 옮겨 보며 저마다 무엇을 맡는지 가려요.",
   },
   {
     id: "saa-13-stack",

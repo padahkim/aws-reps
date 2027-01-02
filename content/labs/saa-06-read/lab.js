@@ -1,0 +1,188 @@
+/* 섹션 6 · 실습 1 — 몰린 조회를 대기본, 읽기 전용 복제본, 캐시 가운데 어디로 보낼까.
+   카드 하나가 앱이 보내는 요청 한 가지이고, 카드가 놓인 상자가 앱이 묻는 곳이다. 부하는 카드에서 그때그때 계산한다.
+   근거: RDS 사용 설명서 Concepts.MultiAZSingleStandby · USER_ReadRepl · USER_ReadRepl.Create, ElastiCache 사용 설명서 Strategies */
+(() => {
+  "use strict";
+  const { says, word, OK, NO } = Lab;
+  const LAG = 3; // 저장한 것이 복제본에 닿는 데 걸리는 초(가상 값)
+  const ASK = 1; // 고친 뒤 확인 화면이 주소를 묻는 때(초)
+  const REQ = {
+    save: { n: "기록 저장", d: "결승선 장비가 보내요", icon: "M3 13V3h7l3 3v7zM5.5 13V9h5v4M6 3v3h3" },
+    mine: { n: "내 기록 보기", d: "저마다 자기 것을 열어요", icon: "M8 8a2.6 2.6 0 1 0 0-5.2A2.6 2.6 0 0 0 8 8zM3 13.5c.4-2.6 2.3-4 5-4s4.6 1.4 5 4" },
+    rank: { n: "순위표 보기", d: "모두 같은 화면을 열어요", icon: "M2.5 13.500V9h3.500v4.500M6 13.500V3.500h4v10M10 13.500V7h3.500v6.5" },
+    check: { n: "고친 주소 확인", d: "받을 주소를 고친 바로 뒤에 열려요", icon: "M3 8.5 6.5 12 13 4.5" }
+  };
+  const COST = { save: 30, mine: 50, rank: 40, check: 5 };
+  const svg = d => `<svg class="ic" viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+  /* ── 상태 ── at: 카드마다 놓인 상자. n: 복제본 수. big: 원본을 두 배로 키웠나. late: 대회 막바지(순위표 조회가 는다). */
+  const begin = o => ({ at: { save: "src", mine: "src", rank: "src" }, n: 0, big: false, cache: false, late: false, last: null, ...o });
+  const weight = (s, id, peak) => id === "rank" && s.late ? peak ? 300 : 90 : COST[id];
+  const put = (s, where) => Object.keys(s.at).filter(id => s.at[id] === where);
+  const refused = (s, id) => id === "save" && s.at.save !== "src";
+  function load(s, peak) {
+    const sum = where => put(s, where).filter(id => !refused(s, id)).reduce((a, id) => a + weight(s, id, peak), 0);
+    // 캐시: 순위표는 10초에 한 번만 DB에 묻는다. 저마다 다른 조회는 캐시에 없어서 거의 그대로 복제본으로 간다.
+    const miss = put(s, "cache").reduce((a, id) => a + (id === "save" ? 0 : id === "rank" ? 1 : COST[id]), 0);
+    return { src: sum("src") / (s.big ? 2 : 1), rep: s.n ? (sum("rep") + miss) / s.n : 0 };
+  }
+  const fits = (s, peak) => { const l = load(s, peak); return l.src <= 100 && l.rep <= 100; };
+  const readsOut = s => put(s, "src").every(id => id === "save" || id === "check");
+  function drop(s, [id, where]) {
+    if (s.at[id] === where) return false;
+    if (where !== "spare") s.at[id] = where;
+    s.last = { id, where };
+  }
+
+  /* ── 그리기 ── */
+  const card = (s, id, o) => `<button type="button" class="req r-${id} ${refused(s, id) ? "bad" : ""}" data-k="q${id}" data-drag="${id}" ${o.lock ? "disabled" : ""}>${svg(REQ[id].icon)}<span><b>${REQ[id].n}</b><small>${refused(s, id) ? "저장이 거절돼요" : REQ[id].d}</small></span><em>${weight(s, id)}</em></button>`;
+  const meter = (v, label) => `<div class="meter ${v > 100 ? "hot" : ""}"><span>${label}</span><i><u style="width:${Math.min(100, v / 1.5)}%"></u></i><b>${Math.round(v)}%</b></div>`;
+  function box(s, where, o) {
+    const l = load(s), p = load(s, true), ids = put(s, where), cards = ids.map(id => card(s, id, o)).join("");
+    const top = { src: [s.big ? "원본(두 배로 키움)" : "원본", "저장과 조회를 모두 받아요"], spare: ["대기본", "장애에 대비해 켜 둔 한 대"], rep: [s.n > 1 ? `읽기 전용 복제본 ${s.n}대` : "읽기 전용 복제본", s.n > 1 ? "조회를 똑같이 나눠 받아요" : "조회만 받아요"], cache: ["캐시", "답을 10초 동안 적어 둬요"] }[where];
+    const body = where === "spare" ? `<p class="none">${o.bounced ? `<b>${NO}접속할 주소가 없어요</b>원본이 저장한 것을 똑같이 받아 적고 있어요` : "받은 요청 0건"}</p>`
+      : `${where === "cache" ? "" : meter(l[where], s.late ? "지금" : "부하")}${s.late && where !== "cache" ? meter(p[where], "오후 3시") : ""}<div class="cards">${cards || `<p class="none">${where === "cache" ? "아직 맡은 조회가 없어요" : "받은 요청 0건"}</p>`}</div>`;
+    return `<section class="db b-${where}" data-k="${where}" ${o.lock ? "" : `data-drop="${where}" aria-label="${top[0]}"`}><header><b>${top[0]}</b><small>${top[1]}</small></header>${body}</section>`;
+  }
+  const boxes = (s, o = {}) => `<div class="dbs">${box(s, "src", o)}${o.spare === false ? "" : box(s, "spare", o)}${s.n ? box(s, "rep", o) : ""}${s.cache ? box(s, "cache", o) : ""}</div>`;
+  const legend = '<p class="legend">숫자는 이 실습에서 정한 가상의 부하예요. DB 한 대는 100%까지 견디고, 넘치면 요청이 밀려요.</p>';
+  const opts = (list, s) => `<div class="opts">${Object.entries(list).map(([k, t]) => `<button type="button" data-act="guess" data-arg="${k}" aria-pressed="${s.guess === k}">${t}</button>`).join("")}</div>`;
+  const guess = (s, k) => { if (s.guess === k) return false; s.guess = k; };
+  const SPARE = ["no", "대기본에는 조회를 보낼 수 없어요", "접속할 주소가 없어요. 대기본은 원본이 멈출 때 대신하려고 켜 둔 한 대예요."];
+  const SAVE = { rep: ["no", "결승선 기록이 저장되지 않아요", "읽기 전용 복제본은 이름대로 <b>읽기만</b> 받아요. 저장은 거절돼요. 저장은 원본으로 보내야 해요."], cache: ["no", "결승선 기록이 DB에 남지 않아요", "캐시는 DB의 답을 잠깐 적어 두는 곳이에요. 기록은 원본에 저장해야 해요."] };
+
+  /* ── 접속 기록 ── */
+  const LOG = [["rank"], ["mine", "1042번"], ["rank"], ["rank"], ["mine", "7318번"], ["rank"], ["rank"], ["mine", "2950번"]];
+  const log = `<div class="log" role="img" aria-label="복제본이 1초 동안 받은 조회. 순위표는 같은 줄이 되풀이되고, 내 기록은 줄마다 번호가 다르다."><b>복제본이 방금 1초 동안 받은 조회</b><ol>${LOG.map(([id, no]) => `<li class="r-${id}">${svg(REQ[id].icon)}${id === "rank" ? "순위표 전체" : `내 기록 <i>${no}</i>`}</li>`).join("")}</ol></div>`;
+
+  /* ── 초 단위로 훑기(stale) ── */
+  const OLD = "해솔로 12", NEW = "별빛로 7";
+  function second(s) {
+    const cell = (name, fresh) => `<div class="val ${fresh ? "new" : ""}"><span>${name}</span><b>${fresh ? NEW : OLD}</b><small>${fresh ? "고친 주소" : "고치기 전 주소"}</small></div>`;
+    return `<div class="secs"><div class="phone"><span>참가자 휴대폰</span><b>티셔츠 받을 주소</b><p class="${s.t < ASK ? "" : "bad"}">${s.t < ASK ? "저장했어요. 확인 화면을 여는 중…" : OLD}</p><small>${s.t < ASK ? "" : `${ASK}초에 복제본이 준 답`}</small></div>
+      <div class="vals">${cell("원본", true)}${cell("읽기 전용 복제본", s.t >= LAG)}</div>
+      <label class="slide"><b>${s.t.toFixed(1)}초</b><input type="range" min="0" max="10" step="1" value="${s.t * 2}" data-act="t" aria-label="주소를 고친 뒤 흐른 시간" aria-valuetext="${s.t.toFixed(1)}초"></label><p class="ticks"><span>0초<br>참가자가 저장</span><span style="left:20%">1초<br>앱이 주소를 물음</span><span>5초</span></p></div>`;
+  }
+  const WHERE = { both: "원본과 복제본 둘 다", src: "원본에만", none: "아직 아무 데도 없다" };
+  const FIRST = { share: "대기본이 조회를 나눠 받는다", old: "대기본이 옛 순위표를 준다", no: "대기본에 접속하지 못한다" };
+
+  Lab.start({
+    key: "saa-06-read.v1",
+    title: "DB가 두 대인데 왜 한 대만 바빠요?",
+    label: "앱이 DB에 보내는 요청을 그린 그림 · 카드가 놓인 곳이 앱이 묻는 곳",
+    bye: "<b>여기까지 했어요.</b> 순위표는 잘 열려요. 그런데 오후 3시 40분, 이번에는 원본이 멈췄어요.",
+    after: [["saa-06-failover", "다음 실습: 대회 중에 멈춘 DB", ""]],
+    notes: [
+      { on: "idle", t: "RDS", b: "MySQL, PostgreSQL 같은 관계형 DB를 대신 돌봐 주는 AWS 서비스예요. 백업, 고장 난 DB 바꾸기 같은 일을 AWS가 맡아요." },
+      { on: "idle", t: "다중 AZ와 대기본", b: "다중 AZ(Multi-AZ)를 켜면 다른 가용 영역에 대기본 한 대가 생겨요. 원본이 멈출 때 대신하려고 똑같이 받아 적기만 하고, 조회는 받지 않아요." },
+      { on: "copy", t: "읽기 전용 복제본(Read Replica)", b: "조회만 받는 사본이에요. 자기 주소가 따로 있어서, 앱이 조회를 보낼 주소를 이쪽으로 바꿔야 부하가 나뉘어요. 저장은 거절해요." },
+      { on: "stale", t: "복제 지연(replica lag)", b: "원본은 복제본이 받았는지 기다리지 않고 ‘저장했어요’라고 답해요(비동기 복제). 그래서 복제본은 조금 늦고, 방금 고친 것을 물으면 옛것을 줄 수 있어요. 늦는 시간은 정해져 있지 않아요." },
+      { on: "same", t: "캐시와 ElastiCache", b: "한 번 계산한 답을 메모리에 적어 두고 다시 물으면 그대로 줘요. AWS에서는 ElastiCache가 이 일을 해요. 앱이 DB보다 캐시에 먼저 묻도록 코드를 고쳐야 하고, 적어 둔 동안에는 옛 답이 나올 수 있어요." },
+      { on: "idle", t: "이 모형의 단순화", b: "부하와 시간은 모두 가상 값이에요. 실제로는 복제본이 여러 대면 주소도 여러 개라서 앱이 나눠 보내야 해요. 대기본이 조회를 받는 다른 구성(다중 AZ DB 클러스터)은 정리 페이지에서 봐요." }
+    ],
+    act: { drop, guess },
+    scenes: [
+      {
+        id: "idle", nav: "노는 한 대", title: "한 대는 놀고 있으니 조회를 보내 주세요",
+        ctx: "마라톤 대회 사이트를 맡은 개발자예요. 오늘이 대회 날이에요",
+        drag: s => !!s.guess && !s.last,
+        text: s => s.last ? `<p>한결 님에게는 <b>그 한 대로는 보낼 수 없다</b>고 답했어요.</p><p>그래도 부탁은 그대로 남아 있어요. 원본은 120%라서 기록이 늦게 열리고, 결승선의 기록 저장도 밀리고 있어요.</p>`
+          : says("한결", "대회 운영 담당", "사이트에서 기록이 안 열린대요. 결승선 장비가 기록을 저장하는 것도 밀리고요. 그런데 DB가 두 대잖아요. 한 대는 아무 일도 안 하던데, 조회를 그쪽으로 좀 보내 주세요.") +
+            word("원본", "기록이 저장되는 DB예요. AWS의 관계형 DB 서비스 <b>RDS</b>로 만들었어요.") + word("대기본", "지난달에 장애에 대비하려고 ‘다중 AZ’를 켰더니 생긴 한 대예요. 다른 데이터센터 묶음(가용 영역, AZ)에 있어요.") +
+            "<p>순위표 보기를 대기본으로 보내면 어떻게 될까요?</p>" + opts(FIRST, s),
+        init: () => begin({ guess: null }),
+        act: { drop: (s, a) => { if (!s.guess || a[1] !== "spare" || s.last) return false; return drop(s, a); } },
+        goals: s => [["예상을 고르고, 조회 하나를 대기본으로 보내 본다", !!s.last]],
+        tell: s => s.last ? [s.guess === "no" ? "ok" : "", s.guess === "no" ? "예상대로 접속할 주소가 없어요" : "예상과 달랐어요 — 접속할 주소가 없어요", "콘솔을 봐도 DB 주소는 하나뿐이고, 그 주소는 원본으로 가요. 대기본은 원본이 멈추면 대신하려고 <b>받아 적기만</b> 해요. 평소에는 조회도 저장도 받지 않아요."] : null,
+        board: s => boxes(s, { bounced: !!s.last, lock: !s.guess || !!s.last }) + legend,
+        hint: s => s.guess ? ["원본에 있는 조회 카드 하나를 옮겨 보세요.", "‘순위표 보기’를 누르고 대기본을 누르세요."] : ["맞히지 않아도 괜찮아요. 하나를 고르면 카드를 옮길 수 있어요.", "예상을 고른 다음 ‘순위표 보기’를 대기본으로 옮기세요."],
+        next: "밀린 요청을 풀 방법 찾기"
+      },
+      {
+        id: "copy", nav: "조회를 받을 한 대", title: "기록 저장이 밀리지 않게 해 주세요",
+        ctx: s => s.n ? "읽기 전용 복제본이 생겼어요" : s.big ? "원본을 두 배 큰 DB로 바꿨어요" : "대기본은 조회를 받지 못했어요",
+        drag: s => s.n > 0,
+        text: s => s.n ? `<p>${s.last && s.last.id !== "n" ? "" : `그런데 원본은 여전히 <b>${Math.round(load(s).src)}%</b>예요. 앱이 아직 모든 요청을 원본 주소로 보내고 있거든요. `}요청마다 어느 DB에 물을지는 <b>앱이</b> 정해요. 카드를 옮기면 앱이 쓰는 주소를 바꾼 셈이에요.</p>`
+          : says("한결", "대회 운영 담당", "지금은 10km 주자들이고, 하프와 풀코스 주자는 아직 오지도 않았어요. 보는 사람은 갈수록 늘 거예요. 다른 건 몰라도 <b>결승선 기록 저장</b>은 밀리면 안 돼요.") +
+            "<p>할 수 있는 일이 둘 있어요. 하나씩 해 봐도 돼요.</p>" + word("원본 키우기", "원본을 두 배 큰 DB로 바꿔요. 대기본도 함께 커져요.") + word("읽기 전용 복제본", "원본을 따라 적는 사본을 새로 만들어요. 대기본과 달리 <b>자기 주소</b>가 있어서 앱이 조회하러 접속할 수 있어요."),
+        init: () => begin(),
+        act: {
+          make: s => { if (s.n) return false; s.n = 1; s.last = { id: "n" }; },
+          grow: s => { if (s.big) return false; s.big = true; s.last = { id: "big" }; }
+        },
+        goals: s => [["두 DB 모두 100%를 넘지 않는다", fits(s)], ["조회하는 사람이 더 늘어도 기록 저장이 밀리지 않는다", s.at.save === "src" && readsOut(s)]],
+        tell: s => !s.last ? null : s.last.where === "spare" ? SPARE : refused(s, "save") ? SAVE.rep
+          : readsOut(s) ? ["ok", "원본에는 저장만 남았어요", `원본은 ${Math.round(load(s).src)}%, 복제본은 90%예요. 이제 조회가 몰려서 밀리더라도 조회끼리만 밀려요. 결승선의 기록 저장은 그대로 받아요.${s.big ? " 원본을 키우지 않아도 됐던 셈이에요." : ""}`]
+          : s.last.id === "big" ? ["", "지금은 60%로 줄었어요", "그런데 저장과 조회가 아직 <b>한 대를 나눠 써요</b>. 순위표를 보는 사람이 네 배가 되면 120%라서 기록 저장이 또 밀려요. 바꾸는 동안 1~2분 끊겼고, 원본과 대기본 두 대의 값이 함께 올랐어요."]
+          : s.last.id === "n" ? ["", "만들었는데 원본은 그대로예요", "복제본은 요청을 0건 받았어요. 사본을 만들어도 앱이 그 주소로 묻지 않으면 놀고만 있어요. 어떤 요청을 옮길까요?"]
+          : put(s, "rep").length ? ["", "원본의 부하가 줄었어요", `그런데 ‘${s.at.mine === "src" ? REQ.mine.n : REQ.rank.n}’는 아직 원본에 물어요. 이 조회가 더 몰리면 기록 저장이 또 밀려요.`]
+          : ["no", "모두 원본으로 돌아왔어요", "저장과 조회가 다시 한 대를 나눠 써요."],
+        board: s => boxes(s, { lock: !s.n }) + `<div class="below"><button type="button" class="do" data-act="grow" ${s.big ? "disabled" : ""}>${s.big ? "원본을 키웠어요" : "원본 키우기"}</button><button type="button" class="do" data-act="make" ${s.n ? "disabled" : ""}>${s.n ? "복제본을 만들었어요" : "읽기 전용 복제본 만들기"}</button></div>` + legend,
+        hint: s => s.n ? ["기록을 저장하는 것과 읽기만 하는 것을 나눠 보세요.", "‘내 기록 보기’와 ‘순위표 보기’를 읽기 전용 복제본으로 옮기세요."] : ["저장과 조회가 서로 밀어내지 않으려면 따로 떨어져 있어야 해요.", "‘읽기 전용 복제본 만들기’를 누르세요."],
+        next: "잠시 뒤 들어온 문의 보기"
+      },
+      {
+        id: "stale", nav: "방금 고친 주소", title: "고쳤는데 옛 주소가 나온대요",
+        ctx: "조회는 이제 복제본이 맡아요. 완주한 분들이 티셔츠 받을 주소를 고치기 시작했어요",
+        drag: s => s.seen,
+        text: s => s.seen ? `<p>원본은 복제본이 받아 적기를 기다리지 않고 ‘저장했어요’라고 답해요. 그래서 <b>방금 고친 것</b>을 복제본에 물으면 옛것이 나올 수 있어요.</p>` + word("복제 지연", "원본에 저장된 것이 복제본에 닿기까지 걸리는 시간이에요. 바쁘면 더 길어져요.") + "<p>네 가지 요청 가운데 바로 새것을 봐야 하는 것만 물을 곳을 바꿔 주세요. 기록이나 순위는 몇 초 늦게 떠도 괜찮아요.</p>"
+          : says("소라", "참가자 문의 담당", "티셔츠 받을 주소를 고쳤는데, 바로 뜨는 확인 화면에 옛 주소가 나온대요. 안 고쳐진 줄 알고 두 번 세 번 다시 고치세요. 저장이 안 되는 건가요?") + `<p>한 참가자가 주소를 <b>${OLD}</b>에서 <b>${NEW}</b>으로 고친 기록이 있어요. 앱은 저장하고 <b>1초 뒤</b>에 확인 화면을 그려요.</p><p>그 1초 때, 고친 주소는 어디에 있었을까요?</p>` + opts(WHERE, s) + (s.guess ? "<p>막대를 끌어 1초와 그 뒤를 살펴보세요.</p>" : ""),
+        init: () => begin({ at: { save: "src", mine: "rep", rank: "rep", check: "rep" }, n: 1, t: 0, guess: null, one: false, seen: false }),
+        act: { t: (s, v) => { if (!s.guess) return false; s.t = v / 2; if (s.t >= ASK) s.one = true; if (s.t >= LAG) s.seen = true; } },
+        goals: s => [["고친 주소가 언제 복제본에 닿는지 찾는다", s.seen], ["확인 화면에 고친 주소가 바로 나온다", s.seen && s.at.check === "src"], ["나머지 조회는 복제본이 맡는다", s.seen && s.at.mine === "rep" && s.at.rank === "rep" && s.at.save === "src"]].slice(0, s.seen ? 3 : 1),
+        tell: s => !s.seen ? s.one ? ["", "1초에는 원본에만 고친 주소가 있어요", "저장은 잘 됐어요. 그런데 확인 화면은 복제본에 물었어요. 복제본에는 언제 닿을까요? 막대를 더 끌어 보세요."] : null
+          : !s.last ? [s.guess === "src" ? "ok" : "", s.guess === "src" ? "예상대로 1초에는 원본에만 있었어요" : "예상과 달랐어요 — 1초에는 원본에만 있었어요", `복제본에는 ${LAG}초에 닿았어요. 저장이 안 된 것이 아니라, 아직 못 받은 쪽에 물어본 거예요. 문의하신 분께는 <b>저장은 됐다</b>고 답하면 돼요.`]
+          : s.last.where === "spare" ? SPARE : refused(s, "save") ? SAVE.rep
+          : s.at.check !== "src" ? ["no", "확인 화면에는 아직 옛 주소가 나와요", "이 화면은 고친 바로 뒤에 열려요. 그때 고친 주소가 있는 곳에 물어야 해요."]
+          : !readsOut(s) ? ["no", "고친 주소는 나오는데 원본이 바빠졌어요", "늦어도 괜찮은 조회까지 원본이 맡고 있어요. 조회가 몰리면 기록 저장이 다시 밀려요."]
+          : ["ok", "이제 고친 주소가 바로 나와요", "방금 쓴 것을 곧바로 읽어야 하는 조회만 원본에 물어요. 부하는 5%만 늘었어요."],
+        board: s => s.seen && s.t >= LAG && s.show !== false ? second(s) + boxes(s, { spare: false }) : second(s),
+        hint: s => s.seen ? ["고친 바로 뒤에 열리는 화면은 어느 것인가요?", "‘고친 주소 확인’을 원본으로 옮기세요."] : ["예상을 고르면 막대를 끌 수 있어요.", "막대를 3초까지 끌어 보세요."],
+        next: "오후 1시, 복제본이 넘쳐요"
+      },
+      {
+        id: "same", nav: "되풀이되는 조회", title: "이번에는 복제본이 넘쳐요",
+        drag: true,
+        ctx: "고친 주소는 바로 나와요. 오후 1시가 되자 순위표를 보는 사람이 두 배로 늘었어요",
+        text: s => says("한결", "대회 운영 담당", "가족들까지 순위표를 계속 새로고침해요. 풀코스 주자가 들어오는 오후 3시에는 지금의 세 배가 넘게 볼 거예요. 작년에도 그랬어요.") +
+          "<p>그림 위쪽의 접속 기록을 보세요. 어떤 조회가 되풀이되나요? 복제본을 늘릴 수도 있고, 캐시를 둘 수도 있어요.</p>" + word("캐시", "한 번 계산한 답을 메모리에 적어 두는 곳이에요. AWS에서는 <b>ElastiCache</b>로 만들어요. 앱이 캐시에 먼저 묻고, 없을 때만 DB에 물어요."),
+        init: () => begin({ at: { save: "src", mine: "rep", rank: "rep", check: "src" }, n: 1, late: true }),
+        act: {
+          more: s => { if (s.n > 3) return false; s.n++; s.last = { id: "n" }; },
+          less: s => { if (s.n < 2) return false; s.n--; s.last = { id: "n" }; },
+          cache: s => { if (s.cache) return false; s.cache = true; s.last = { id: "cache" }; }
+        },
+        goals: s => [["오후 3시에도 DB가 넘치지 않는다", fits(s, true) && s.at.save === "src"], ["똑같은 순위표를 보는 사람 수만큼 다시 계산하지 않는다", s.at.rank === "cache"], ["고친 주소는 여전히 바로 나온다", s.at.check === "src"]],
+        tell: s => !s.last ? null : s.last.where === "spare" ? SPARE : refused(s, "save") ? SAVE[s.at.save]
+          : s.at.check !== "src" ? ["no", "확인 화면에 다시 옛 주소가 나와요", s.at.check === "rep" ? "고친 바로 뒤에는 복제본에 새 주소가 없을 수 있어요." : "캐시에 적어 둔 옛 답이 나올 수 있고, 없으면 복제본에 물어요. 방금 고친 것은 원본에 물어야 해요."]
+          : s.at.rank === "src" ? ["no", "순위표가 원본으로 돌아왔어요", "이제 순위표를 보는 사람이 늘수록 결승선의 기록 저장이 밀려요."]
+          : s.at.mine === "src" ? ["no", "‘내 기록’이 원본으로 돌아왔어요", "조회가 몰리면 기록 저장이 밀려요. 몇 초 늦어도 되는 조회는 복제본이 맡으면 돼요."]
+          : s.at.mine === "cache" && s.at.rank !== "cache" ? ["no", "‘내 기록’은 적어 둔 답을 다시 쓸 일이 드물어요", "저마다 다른 것을 묻고, 오늘은 한두 번 보고 말아요. 캐시에 없으니 결국 복제본에 물어서 부하가 거의 그대로예요. 여러 번 다시 쓸 답은 어느 쪽일까요?"]
+          : s.at.rank === "cache" ? ["ok", "순위표를 몇 명이 보든 DB는 10초에 한 번만 계산해요", `복제본은 ${Math.round(load(s).rep)}%로 줄었고, 오후 3시에도 그대로예요. ${s.n > 1 ? "더 만든 복제본은 이제 필요 없어요. 지우면 값도 아껴요." : s.at.mine === "cache" ? "‘내 기록’은 저마다 달라서 캐시에서 찾는 일이 드물고, 거의 복제본이 답해요." : "대신 순위표는 최대 10초 늦게 바뀌어요."}`]
+          : s.last.id === "cache" ? ["", "캐시가 생겼어요. 아직 아무도 안 물어요", "복제본 때와 같아요. 앱이 먼저 물을 곳을 캐시로 바꿔야 해요. 어떤 조회를 옮길까요?"]
+          : s.n > 3 ? ["no", "네 대면 버티지만, 같은 순위표를 네 대가 계속 다시 계산해요", "오후 3시에 88%예요. DB 네 대 값을 내는데, 보는 사람이 더 늘면 또 만들어야 해요."]
+          : s.n > 1 ? ["no", `복제본 ${s.n}대로 지금은 버텨요`, `오후 3시에는 한 대마다 ${Math.round(load(s, true).rep)}%라서 다시 넘쳐요. 보는 사람이 느는 만큼 DB도 계속 늘려야 해요.`]
+          : ["no", "복제본 한 대로는 넘쳐요", "지금 140%이고 오후 3시에는 350%가 돼요."],
+        board: s => log + boxes(s, { spare: false }) + `<div class="below"><button type="button" class="do" data-act="more" ${s.n > 3 ? "disabled" : ""}>복제본 한 대 더</button>${s.n > 1 ? '<button type="button" class="do" data-act="less">복제본 한 대 빼기</button>' : ""}<button type="button" class="do" data-act="cache" ${s.cache ? "disabled" : ""}>${s.cache ? "캐시를 만들었어요" : "캐시 만들기"}</button></div>` + legend,
+        hint: ["접속 기록에서 글자까지 똑같은 줄을 찾아보세요. 그 답은 한 번만 계산해도 돼요.", "‘캐시 만들기’를 누르고 ‘순위표 보기’를 캐시로 옮기세요."],
+        next: "한결 님의 질문에 답하기"
+      },
+      {
+        id: "say", nav: "내 말로", title: "“대기본은 왜 조회를 못 받아요?”",
+        drag: true,
+        ctx: "순위표까지 잘 열려요. 한결 님이 처음 일을 다시 물어요",
+        text: says("한결", "대회 운영 담당", "이제 잘 열려요! 그런데 아직도 궁금해요. 대기본은 왜 조회를 못 받아요? 그리고 복제본이 있는데 캐시는 왜 또 만들었어요?") + "<p>그림에서는 모든 카드와 버튼을 마음대로 써 볼 수 있어요.</p>",
+        say: {
+          ask: "한결 님에게 답해 주세요.",
+          checks: ["대기본은 원본이 멈출 때 대신하려고 받아 적기만 한다", "조회를 받을 사본은 따로 만들고, 앱이 그 주소로 물어야 한다", "그 사본은 조금 늦어서, 방금 고친 것은 원본에 묻는다", "모두가 똑같은 것을 물으면 답을 적어 두고 다시 쓴다"],
+          answer: "그 한 대는 원본이 멈추면 바로 대신하려고 똑같이 받아 적기만 해서, 물어볼 주소가 없어요. 조회는 따로 만든 사본이 받아요. 다만 조금 늦게 따라와서 방금 고친 주소는 원본에 물어요. 순위표는 모두가 같은 것을 보니까 한 번 계산한 답을 적어 두고 나눠 줘요. 사람마다 다른 기록은 적어 둬도 다시 쓸 일이 없어요."
+        },
+        init: () => begin({ at: { save: "src", mine: "rep", rank: "cache", check: "src" }, n: 1, late: true, cache: true }),
+        act: { more: s => { if (s.n > 3) return false; s.n++; }, less: s => { if (s.n < 2) return false; s.n--; } },
+        goals: () => [],
+        tell: () => null,
+        board: s => boxes(s, { bounced: !!s.last && s.last.where === "spare" }) + `<div class="below"><button type="button" class="do" data-act="more" ${s.n > 3 ? "disabled" : ""}>복제본 한 대 더</button><button type="button" class="do" data-act="less" ${s.n < 2 ? "disabled" : ""}>복제본 한 대 빼기</button></div>` + legend
+      }
+    ]
+  });
+})();
