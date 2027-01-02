@@ -12,6 +12,7 @@ aws-reps의 프로젝트 문서 모음. 코드가 아닌 **설명·근거·계�
 | [`EXAM_TASK_MAP.md`](EXAM_TASK_MAP.md) | **시험 과제 맵 (DVA-C03)** — 공식 가이드 Task·Skill ↔ 커리큘럼 챕터 매핑, 역인덱스, 갭 목록. C02판은 `_frozen/` | 시험 가이드 개정 시 |
 | [`VERIFIED_FACTS.md`](VERIFIED_FACTS.md) | AWS 사실 검증 캐시 (구성기 부산물 — 콘텐츠 작성 참고용, 코드 미참조. _frozen 이동 후보) | — |
 | [`SAA_SECTION_GUIDE.md`](SAA_SECTION_GUIDE.md) | **SAA 섹션 제작 설명서** — 새 섹션(실습 → 카드 → 복습)을 만들 때 지킬 것과 고르는 법, 합격 기준표, 등록할 파일, 검사와 검수 | 사람이 직접 |
+| [`design/ja-version.md`](design/ja-version.md) | **일본어판 설계** — 구조와 까닭, 번역 순서, 새 섹션이 지킬 다섯 가지, 단계별 계획. 두 모델의 원문은 [`design/ja-version/`](design/ja-version/) | 일본어판 구조를 바꿀 때 |
 
 ## SAA 학습 설계 참고 자료
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LangSwitch } from "./lang-switch";
 import { ThemeSwitcher } from "./theme-switcher";
 
 /**
@@ -74,6 +75,7 @@ export function AppBar() {
               <House />홈
             </Link>
           )}
+          <LangSwitch pathname={pathname} />
           <ThemeSwitcher />
         </div>
       </div>

@@ -40,3 +40,6 @@ jobs:
 
       # 오프라인 프리캐시 목록 회귀 픽스처 (#234) — /_source 배제 포함.
       - run: npm run sw:test
+
+      # 일본어판 — 글 추출기와 공개 문 회귀 픽스처.
+      - run: npm run ja:test
