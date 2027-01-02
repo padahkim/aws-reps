@@ -12,7 +12,7 @@ const SESSION = { sticky: "고정 세션", cache: "ElastiCache", disk: "서버 �
 const STOPPED = { elb: "ELB 상태 확인", grace: "유예 기간", more: "서버 늘리기" };
 const LB = { alb: "ALB", nlb: "NLB", gwlb: "GWLB" };
 const FIXED = { alb: "ALB", nlb: "NLB", both: "NLB 뒤에 ALB" };
-const ZONES = { six: "3곳 × 2대", nine: "3곳 × 3대", twelve: "2곳 × 6대" };
+const ZONES = { nine: "3곳 × 3대", twelve: "3곳 × 4대", sixteen: "2곳 × 8대" };
 const WATCH = { cpu: "평균 CPU", all: "전체 수", per: "한 대당 밀린 수" };
 const AHEAD = { sched: "예약 조정", pred: "예측 조정", step: "단계 조정" };
 const WAIT = { drain: "등록 취소 지연", warm: "워밍업", grace: "유예 기간" };
@@ -153,25 +153,25 @@ const SCENES: Record<Saa04Fig, Record<Cond, TryScene>> = {
     base: {
       hint: "나누는 방법을 고르고, 가용 영역 하나를 멈춰 보세요.",
       options: ZONES,
-      before: { title: "지켜야 할 것", items: [["멈춘 순간에도", "6대"], ["켜 두는 서버", "가장 적게"]] },
+      before: { title: "지켜야 할 것", items: [["멈춘 순간에도", "8대"], ["켜 두는 서버", "가장 적게"]] },
       run: "한 곳 멈추기",
       ask: "몇 대가 남을까요?",
       after: {
-        six: { title: "한 곳이 멈춤", state: FAIL, items: [["남은 서버", "4대", "bad"], ["켜 둔 서버", "6대"]], find: ["2대가 모자라요", "새로 만드는 동안 손님이 기다려요."] },
-        nine: { title: "한 곳이 멈춤", items: [["남은 서버", "6대", "live"], ["켜 둔 서버", "9대", "live"]], find: ["딱 6대가 남았어요", "세 곳에 나눠서 더 켜 둘 것이 3대면 됐어요."] },
-        twelve: { title: "한 곳이 멈춤", items: [["남은 서버", "6대", "live"], ["켜 둔 서버", "12대", "warn"]], find: ["남기는 하지만 많이 켰어요", "두 곳이면 한쪽이 절반을 차지해요."] },
+        nine: { title: "한 곳이 멈춤", state: FAIL, items: [["남은 서버", "6대", "bad"], ["켜 둔 서버", "9대"]], find: ["2대가 모자라요", "새로 만드는 동안 손님이 기다려요."] },
+        twelve: { title: "한 곳이 멈춤", items: [["남은 서버", "8대", "live"], ["켜 둔 서버", "12대", "live"]], find: ["딱 8대가 남았어요", "세 곳에 나눠서 더 켜 둘 것이 4대면 됐어요."] },
+        sixteen: { title: "한 곳이 멈춤", items: [["남은 서버", "8대", "live"], ["켜 둔 서버", "16대", "warn"]], find: ["남기는 하지만 많이 켰어요", "두 곳이면 한쪽이 절반을 차지해요."] },
       },
     },
     flip: {
       hint: "나누는 방법을 고르고, 가용 영역 하나를 멈춰 보세요.",
       options: ZONES,
-      before: { title: "직원들이 쓰는 웹", items: [["평소", "6대 필요"], ["한 곳이 멈춘 동안", "4대도 괜찮음"]] },
+      before: { title: "직원들이 쓰는 웹", items: [["평소", "8대 필요"], ["한 곳이 멈춘 동안", "6대도 괜찮음"]] },
       run: "한 곳 멈추기",
       ask: "필요한 만큼만 켜 뒀을까요?",
       after: {
-        six: { title: "한 곳이 멈춤", items: [["남은 서버", "4대", "live"], ["켜 둔 서버", "6대", "live"]], find: ["딱 맞아요", "멈춘 동안은 4대면 된다고 했어요."] },
-        nine: { title: "한 곳이 멈춤", items: [["남은 서버", "6대"], ["켜 둔 서버", "9대", "warn"]], find: ["2대가 남아돌아요", "평소에도 3대를 더 켜 둔 셈이에요."] },
-        twelve: { title: "한 곳이 멈춤", items: [["남은 서버", "6대"], ["켜 둔 서버", "12대", "bad"]], find: ["가장 비싸요", "필요한 것의 두 배를 늘 켜 뒀어요."] },
+        nine: { title: "한 곳이 멈춤", items: [["남은 서버", "6대", "live"], ["켜 둔 서버", "9대", "live"]], find: ["딱 맞아요", "멈춘 동안은 6대면 된다고 했어요."] },
+        twelve: { title: "한 곳이 멈춤", items: [["남은 서버", "8대"], ["켜 둔 서버", "12대", "warn"]], find: ["2대가 남아돌아요", "평소에도 3대를 더 켜 둔 셈이에요."] },
+        sixteen: { title: "한 곳이 멈춤", items: [["남은 서버", "8대"], ["켜 둔 서버", "16대", "bad"]], find: ["가장 비싸요", "평소에 필요한 8대의 두 배를 늘 켜 뒀어요."] },
       },
     },
   },
