@@ -329,3 +329,9 @@
 | VPC | ⚠️ IPv6 주소 | 공개·프라이빗 IPv6 둘 다 있음. 프라이빗 IPv6는 IGW·외부 전용 IGW로도 인터넷에 못 나감 | https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html | 2027-01-01 |
 | VPC | 막은 설정 찾기 | Flow Logs는 ACCEPT/REJECT만, 막은 구성 요소는 Reachability Analyzer가 짚어 줌 | https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html | 2027-01-01 |
 | VPC | 인터넷 게이트웨이 | 자체 요금 없음(EC2 데이터 전송 요금은 별도). 수평 확장·이중화되어 가용성 위험을 만들지 않음 | https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html | 2027-01-01 |
+| VPC | 게이트웨이 없이 탄력적 IP 연결 | VPC에 인터넷 게이트웨이가 연결돼 있지 않으면 `Gateway.NotAttached` 오류 | https://docs.aws.amazon.com/ec2/latest/devguide/errors-overview.html | 2027-01-02 |
+| VPC | 퍼블릭 IP 없는 인스턴스의 IGW 통과 | 퍼블릭 IP 연결이 없으면 IGW 경로가 있어도 나가지 못함(`IGW_PUBLIC_IP_ASSOCIATION_FOR_EGRESS`) | https://docs.aws.amazon.com/vpc/latest/reachability/explanation-codes.html | 2027-01-02 |
+| VPC | 응답만 NACL에 막힌 연결의 흐름 로그 | 들어온 요청은 ACCEPT, 나가는 응답은 REJECT로 두 줄이 남음 | https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-records-examples.html | 2027-01-02 |
+| VPC | 직접 만든 NACL의 처음 상태 | 규칙을 넣기 전까지 들어오고 나가는 것을 모두 거부 | https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html | 2027-01-02 |
+| VPC | 이그레스 전용 인터넷 게이트웨이 | IPv6 전용, 나가는 연결만 허용(상태 저장), 표에 `::/0` 경로, 자체 요금 없음 | https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html | 2027-01-02 |
+| VPC | 피어링을 지나는 주소 | 받는 주소가 상대 VPC의 CIDR 안이어야 함(`PCX_REQUIRES_ADDRESS_IN_VPC_CIDR`), 거쳐 가기 불가 | https://docs.aws.amazon.com/vpc/latest/reachability/explanation-codes.html | 2027-01-02 |

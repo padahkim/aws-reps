@@ -5,7 +5,7 @@
    - 인터페이스형: 서브넷 안의 사설 IP와 보안 그룹, 시간과 GB 요금: https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html
    - Secrets Manager 를 인터넷 없이: https://docs.aws.amazon.com/secretsmanager/latest/userguide/vpc-endpoint-overview.html
    - NAT 요금과 줄이는 법: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html
-   사용량 860GB·40GB 는 지어낸 숫자다. 화면에도 그렇게 적는다. */
+   사용량 8,600GB·40GB 는 지어낸 숫자다. 화면에도 그렇게 적는다. */
 (() => {
   "use strict";
   const t = (k, w) => Lab.t(k, w), { who, table, server, subnet, at, mark, stop } = Pic;
@@ -22,8 +22,8 @@
   const LOCAL = ["10.0.0.0/16", "local"], ANY = "0.0.0.0/0";
 
   function meter(photo, pay, note) {
-    const sum = photo + pay, w = x => Math.max(x ? 14 : 0, x / 9 - (x > 800 ? 10 : 0));
-    return `<div class="meter"><p>한 달 동안 NAT 게이트웨이를 지나는 양 <b>${sum}GB</b></p><div class="bar2">${photo ? `<i class="p" style="width:${w(photo)}%">${photo === 860 ? "사진 860GB" : ""}</i>` : ""}${pay ? `<i class="q" style="width:${w(pay)}%">40GB</i>` : ""}</div><small>${note || "주황은 사진, 보라는 결제사 내역. 이야기를 위해 지어낸 숫자예요."}</small></div>`;
+    const sum = photo + pay, w = x => x > 100 ? 84 : 14, num = { 8640: "8,640", 8600: "8,600", 40: "40", 0: "0" };
+    return `<div class="meter"><p>한 달 동안 NAT 게이트웨이를 지나는 양 <b>${num[sum]}GB</b></p><div class="bar2">${photo ? `<i class="p" style="width:${w(photo)}%">${photo ? "사진 8,600GB" : ""}</i>` : ""}${pay ? `<i class="q" style="width:${w(pay)}%">40GB</i>` : ""}</div><small>${note || "주황은 사진, 보라는 결제사 내역. 이야기를 위해 지어낸 숫자예요."}</small></div>`;
   }
   /** o = { s3, pay, sm, out, r1, r2, r3, nat, gwOn, itf, pick, stop, drop } */
   function map(o, v) {
@@ -44,12 +44,12 @@
     ctx: "NAT 게이트웨이를 AZ마다 둔 다음 달 1일",
     title: "NAT 요금이 서버 값을 넘었어요",
     text: () => Lab.says("도윤", "운영", "청구서에 NAT 게이트웨이가 서버보다 위에 있어요. 정산은 하루에 한 번 잠깐 도는데요?") +
-      `<p>지난달부터 배달 완료 사진을 모아 두고 있어요. 앱이 올린 사진을 웹 서버가 받으면, 사진 서버가 집 주소를 가리고 크기를 줄여 ${t("s3", "S3")}에 넣어요. 손님이 부를 일이 없어 프라이빗 서브넷에 두었고요. 지도에는 AZ 한쪽만 그렸어요. 다른 쪽도 똑같아요.</p><p><b>사진은 어느 길로 S3에 갈까요?</b> 지도에서 짚어 보세요.</p>`,
+      `<p>지난달부터 배달 완료 사진을 모아 두고 있어요. 앱이 올린 사진을 웹 서버가 받으면, 사진 서버가 집 주소를 가리고 크기를 줄여 ${t("s3", "S3")}에 넣어요. 손님이 부를 일이 없어 프라이빗 서브넷에 두었고요. 지도에는 AZ 한쪽만 그렸어요. 다른 쪽도 똑같아요. 급여 서브넷 이야기는 뒤에서 나와요.</p><p><b>사진은 어느 길로 S3에 갈까요?</b> 지도에서 짚어 보세요.</p>`,
     init: () => ({ pick: null }),
     act: { guess: (s, k) => { s.pick = k; return { fly: [{ path: ["photo", "rt2", "nat", "igw", "s3"], label: "사진" }] }; } },
     goals: s => [["사진이 가는 길 보기", s.pick !== null]],
     tell: s => !s.pick ? null : [s.pick === "nat" ? "ok" : "", s.pick === "nat" ? "맞아요. 사진도 NAT를 지나요" : "S3는 VPC 밖에 있어요", "같은 AWS라도 S3는 우리 VPC 안에 있지 않아요. 표에 S3로 가는 줄이 따로 없으니, 나머지 모두를 보내는 NAT로 가요. 지난 양의 거의 전부가 사진이었어요."],
-    board: (s, v) => (s.pick && !v.busy ? meter(860, 40) : `<div class="meter"><p>지난달 NAT 게이트웨이를 지난 양 <b>900GB</b></p><small>무엇이 얼마나 지났는지는 길을 본 뒤에 나와요. 이야기를 위해 지어낸 숫자예요.</small></div>`) +
+    board: (s, v) => (s.pick && !v.busy ? meter(8600, 40) : `<div class="meter"><p>지난달 NAT 게이트웨이를 지난 양 <b>8,640GB</b></p><small>무엇이 얼마나 지났는지는 길을 본 뒤에 나와요. 이야기를 위해 지어낸 숫자예요.</small></div>`) +
       map({ pick: s.pick, s3: s.pick && ["good", "사진 도착"] }, v),
     hint: ["S3는 지도의 어디에 있나요?", "사진 서버가 있는 서브넷의 표를 위에서부터 읽어 보세요."],
     next: "사진만 다른 길로 보내기"
@@ -77,7 +77,7 @@
       const pl = ["S3의 주소 목록", "게이트웨이형 엔드포인트", "new"], kill = s.on === "kill", base = { rt1: [LOCAL, [ANY, "인터넷 게이트웨이"]], rt2: [LOCAL, kill ? [ANY, "지워진 NAT", "off"] : [ANY, "NAT 게이트웨이"]], rt3: [LOCAL] };
       if (s.on && !kill) base[s.on].push(pl);
       return `<div class="two"><div class="tray"><button type="button" class="chip" data-drag="gw">S3 게이트웨이형 엔드포인트</button><button type="button" class="do" data-act="kill" aria-pressed="${kill}">NAT 게이트웨이 지우기</button></div>` +
-        (v.busy ? meter(860, 40) : meter(s.on === "rt2" || kill ? 0 : 860, kill ? 0 : 40)) + "</div>" +
+        (v.busy ? meter(8600, 40) : meter(s.on === "rt2" || kill ? 0 : 8600, kill ? 0 : 40)) + "</div>" +
         map({ drop: s.on || true, r1: base.rt1, r2: base.rt2, r3: base.rt3, nat: !kill, gwOn: !!s.on && !kill, s3: s.on && (kill ? ["bad", "사진이 안 와요"] : ["good", "사진 도착"]), pay: s.on && (kill ? ["bad", "요청이 안 와요"] : ["good", "내역을 보냈어요"]), stop: kill ? { at: "rt2", say: "나갈 길이 없어요" } : null }, v);
     },
     hint: ["서버는 자기 서브넷의 표만 봐요.", "사진 서버는 가운데 프라이빗 서브넷에 있어요."],
@@ -92,7 +92,7 @@
       `<p>맞는 말 같기도 해요. S3의 주소는 두 줄에 모두 맞아요.</p><p><b>지울지 둘지 정해 보세요.</b> 정하면 사진을 보내고 오늘 밤 정산을 돌려요.</p>`,
     init: () => ({ k: null }),
     act: { keep: (s, k) => { s.k = k; const p = { path: ["photo", "rt2", "gw", "s3"], label: "사진" }; return { fly: k === "keep" ? [p, ["acct", "rt2", "nat", "igw", "pay"], PAYBACK("acct")] : [p, ["acct", "rt2"]] }; } },
-    goals: s => [["사진은 새 길로 가기", s.k !== null], ["정산도 돌기", s.k === "keep"]],
+    goals: s => [["사진은 새 길로 가기", s.k !== null], ["결제사 내역도 받기", s.k === "keep"]],
     tell: s => ({
       cut: ["no", "사진은 가는데 정산이 멈췄어요", "결제사는 S3의 주소 목록에 없어요. 0.0.0.0/0 줄이 결제사로 가는 하나뿐인 길이었어요."],
       keep: ["ok", "사진은 새 길로, 정산은 NAT로 갔어요", `두 줄이 다 맞으면 <b>더 좁게 적은 줄</b>이 이겨요. 줄의 순서와는 상관없어요. S3의 주소 목록이 ${t("any", "0.0.0.0/0")}보다 좁으니 사진은 다시 NAT로 가지 않아요.`]

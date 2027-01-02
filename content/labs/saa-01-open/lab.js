@@ -66,14 +66,14 @@
     server: ["서버에는 달 수 없어요", "서버는 VPC 안에 있어요. VPC가 밖과 떨어져 있으면 서버에 무엇을 달아도 밖에 닿지 않아요."]
   };
   const S2 = {
-    id: "gate", nav: "VPC의 문",
+    id: "gate", nav: "주소 붙이기",
     ctx: "",
     title: "퍼블릭 IP를 붙이려니 오류가 나요",
-    text: () => `<p>밖에서 부를 수 있는 ${t("pubip", "퍼블릭 IP")}가 필요해요. 바뀌지 않는 ${t("eip", "탄력적 IP")}를 하나 받아 웹 서버에 붙이려 했더니, 오른쪽 오류가 나왔어요. 이 VPC에 ${t("igw", "인터넷 게이트웨이")}가 없대요.</p>
+    text: () => `<p>밖에서 부를 수 있는 ${t("pubip", "퍼블릭 IP")}가 필요해요. 바뀌지 않는 ${t("eip", "탄력적 IP")}를 하나 받아 웹 서버에 붙이려 했더니, 지도 위에 보이는 오류가 나왔어요. 이 VPC에 ${t("igw", "인터넷 게이트웨이")}가 없대요.</p>
       <p>VPC는 처음에 밖과 떨어진 채로 만들어져요. <b>게이트웨이를 끌어서 달 자리에 놓아 보세요.</b> 달리면 주소 붙이기는 이어서 끝나요.</p>`,
     init: () => ({ on: null }),
     act: { drop: (s, [, where]) => { s.on = where; } },
-    goals: s => [["VPC를 인터넷과 잇기", s.on === "wall"], ["웹 서버에 퍼블릭 IP 붙이기", s.on === "wall"]],
+    goals: s => [["오류 없이 웹 서버에 퍼블릭 IP 붙이기", s.on === "wall"]],
     tell: s => !s.on ? null : s.on === "wall" ? ["ok", "문이 달리고, 주소도 붙었어요", `웹 서버는 이제 ${PUB}으로 부를 수 있어요. 안쪽 주소 ${WEB}도 그대로예요. 수빈에게 새 주소를 보냈는데, 수빈은 아직도 돌기만 한대요.`] : ["no", ...WHERE[s.on]],
     board: (s, v) => (s.on === "wall"
       ? `<div class="con fine"><b>성공</b> 탄력적 IP ${PUB} → 웹 서버</div>`
@@ -92,7 +92,7 @@
     id: "route", nav: "길 안내표",
     ctx: "",
     title: "문도 주소도 있는데 여전히 돌아요",
-    text: () => `<p>서브넷마다 ${t("rt", "라우팅 테이블")}이 하나씩 연결돼 있어요. 나가는 것을 어디로 보낼지 적은 표인데, 지금은 ${t("local", "local")} 한 줄뿐이에요. VPC 안으로 가는 길만 있고, 밖에 있는 손님에게 답을 보낼 길이 없어요. 서버 앞의 보안 그룹도 아직 닫혀 있지만, 길부터 이어요.</p>
+    text: () => `<p>서브넷마다 ${t("rt", "라우팅 테이블")}이 하나씩 연결돼 있어요. 나가는 것을 어디로 보낼지 적은 표인데, 지금은 ${t("local", "local")} 한 줄뿐이에요. VPC 안으로 가는 길만 있고, 밖에 있는 손님에게 답을 보낼 길이 없어요. 서버 앞의 방화벽(${t("sg", "보안 그룹")})도 아직 닫혀 있지만, 길부터 이어요.</p>
       <p>게이트웨이로 보내는 줄을 하나 더해요. 목적지는 ${t("cidr", "주소 범위")}로 적어요. <b>어떤 목적지를 게이트웨이로 보낼까요?</b> 고르면 수빈과 첫 손님이 접속해 봐요.</p>`,
     init: () => ({ to: null }),
     act: {
@@ -105,14 +105,14 @@
     },
     goals: s => [["수빈과 오갈 길 만들기", s.to === "any" || s.to === "subin"], ["처음 온 손님과도 오갈 길 만들기", s.to === "any"]],
     tell: s => ({
-      any: ["ok", "이 서브넷이 퍼블릭 서브넷이 됐어요", `0.0.0.0/0은 ‘표의 다른 줄에 없는 모든 주소’예요. 게이트웨이로 가는 이 줄이 있는 서브넷을 ${t("pubsn", "퍼블릭 서브넷")}이라고 불러요. 그런데 이제 남은 것은 서버 앞의 보안 그룹이에요. 둘 다 거기서 멈췄어요.`],
+      any: ["ok", "이 서브넷이 퍼블릭 서브넷이 됐어요", `0.0.0.0/0은 ‘표의 다른 줄에 없는 모든 주소’예요. 게이트웨이로 가는 이 줄이 있는 서브넷을 ${t("pubsn", "퍼블릭 서브넷")}이라고 불러요. 이제 남은 것은 서버 앞의 보안 그룹이에요. 둘 다 거기서 멈췄어요.`],
       subin: ["no", "수빈만 길이 생겼어요", "표에 적은 주소로만 답을 보낼 수 있어요. 손님의 주소는 미리 알 수 없으니 한 명씩 적을 수는 없어요."],
       vpc: ["no", "이 목적지는 이미 local 줄에 있어요", "10.0.0.0/16은 우리 VPC 안의 주소예요. 밖의 손님에게 가는 길은 여전히 없어요."]
     })[s.to] || null,
     board: (s, v) => {
       const rows = [LOCAL], go = s.to && s.to !== "vpc";
       if (go) rows.push([DEST[s.to][0], "인터넷 게이트웨이", "new"]);
-      const say = !s.to || s.to === "vpc" ? { at: "rt", say: "밖으로 답을 보낼 줄이 없어요" } : s.to === "subin" ? { at: "rt", say: `${GUEST}에게 가는 줄이 없어요` } : { at: "web", say: "들여보내는 줄이 없어요" };
+      const say = !s.to || s.to === "vpc" ? { at: "rt", say: "요청이 와도, 밖으로 답을 보낼 줄이 없어요" } : s.to === "subin" ? { at: "rt", say: `${GUEST}에게 답을 보낼 줄이 없어요` } : { at: "web", say: "들여보내는 줄이 없어요" };
       return `<p class="ask-t">인터넷 게이트웨이로 보낼 목적지</p><div class="opts row" style="margin-bottom:14px">${Object.entries(DEST).map(([k, d]) => `<button type="button" data-act="dest" data-arg="${k}" aria-pressed="${s.to === k}"><code>${d[0]}</code><small>${d[1]}</small></button>`).join("")}</div>` +
         map({ who: who("subin", "수빈", SUBIN) + who("guest", "첫 손님", GUEST), gate: true, pub: true, rows, stop: say }, v);
     },
@@ -130,7 +130,7 @@
     ctx: "",
     title: "길은 이어졌는데 서버가 안 받아요",
     text: () => `<p>서버 앞에는 ${t("sg", "보안 그룹")}이 있어요. 적어 둔 것만 들여보내는 방화벽인데, 내가 어제 새로 만들어서 들여보내는 줄이 하나도 없어요.</p>
-      <p>주소가 <code>http://</code>로 시작하니 손님은 웹 서버의 80번 ${t("port", "포트")}로 와요. <b>누구에게나 열어 줄 포트를 고르세요.</b></p>`,
+      <p>줄에는 누구에게, 몇 번 ${t("port", "포트")}를 열지 적어요. <b>누구에게나 열어 줄 포트를 고르세요.</b></p>`,
     init: () => ({ open: null }),
     act: { open: (s, k) => { s.open = k; return { fly: k === "ssh" ? [["subin", "igw", "rt", "web"]] : [["subin", "igw", "rt", "web"], { path: ["web", "rt", "igw", "subin"], back: true }] }; } },
     goals: s => [["손님의 화면이 열리기", s.open === "web" || s.open === "all"], ["쓰지 않는 포트는 닫아 두기", s.open === "web"]],
@@ -144,7 +144,7 @@
       return `<p class="ask-t">웹 서버의 보안 그룹: 누구에게나(0.0.0.0/0) 열 포트</p><div class="opts row" style="margin-bottom:14px">${Object.entries(PORTS).map(([k, d]) => `<button type="button" data-act="open" data-arg="${k}" aria-pressed="${s.open === k}">${d[0]}<small>${d[1]}</small></button>`).join("")}</div>` +
         map({ who: who("subin", "수빈", SUBIN, done ? "good" : "", done ? "오늘의 도시락" : "계속 도는 중"), gate: true, pub: true, rows: [LOCAL, ANY], rule: s.open ? `${PORTS[s.open][0]} 누구나 허용` : "들여보내는 줄 없음", stop: ok ? null : { at: "web", say: "80번을 들여보내는 줄이 없어요" } }, v);
     },
-    hint: ["수빈이 누르는 주소는 http://로 시작해요.", "웹 화면에 쓰는 포트 하나만 열면 돼요."],
+    hint: ["수빈이 누르는 주소는 http://로 시작해요. 낱말 ‘포트’를 누르면 어떤 일에 몇 번을 쓰는지 나와요.", "웹 화면에 쓰는 포트 하나만 열면 돼요."],
     next: "문을 연 첫날의 기록 보기"
   };
 

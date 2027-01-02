@@ -44,7 +44,7 @@
   const PLACE = {
     sg: ["no", "보안 그룹에는 ‘거부’를 적는 칸이 없어요", "들여보낼 것만 적는 방화벽이에요. 누구에게나 연 443번 줄이 있는 한 이 주소도 들어와요. 그 줄을 지우면 손님까지 모두 막혀요."],
     rt: ["no", "라우팅 테이블은 막는 표가 아니에요", "어디로 보낼지만 적어요. 누가 들어와도 되는지는 따지지 않아요."],
-    acl: ["ok", "여기에는 거부 줄을 적을 수 있어요", `${t("acl", "네트워크 ACL")}은 서브넷 경계에서 허용과 거부를 모두 적어요. 도윤이 이 서브넷에 쓸 ACL을 새로 만들어 붙이기로 했어요.`]
+    acl: ["ok", "여기에는 거부 줄을 적을 수 있어요", `${t("acl", "네트워크 ACL")}은 서브넷 경계에서 허용과 거부를 모두 적어요. 지금 ACL은 다른 서브넷도 함께 쓰고 있어서, 도윤이 이 서브넷에만 쓸 것을 새로 만들어 붙이기로 했어요.`]
   };
   const S1 = {
     id: "where", nav: "막을 곳",
@@ -57,20 +57,20 @@
     goals: s => [["거부 줄을 적을 수 있는 곳 찾기", s.at === "acl"]],
     tell: s => PLACE[s.at] || null,
     board: (s, v) => `<p class="ask-t">‘이 주소는 거부’를 적을 곳</p><div class="opts row" style="margin-bottom:14px">${[["sg", "웹 서버의 보안 그룹", "서버 바로 앞"], ["rt", "라우팅 테이블", "보낼 곳을 적는 표"], ["acl", "네트워크 ACL", "서브넷의 경계"]].map(([k, a, b]) => `<button type="button" data-act="place" data-arg="${k}" aria-pressed="${s.at === k}">${a}<small>${b}</small></button>`).join("")}</div>` +
-      map({ who: folk(true, true, v), ins: ALLOWALL, outs: ALLOWALL, aclName: "처음부터 있던 것, 모두 허용" }, v),
+      map({ who: folk(true, true, v), ins: ALLOWALL, outs: ALLOWALL, aclName: "처음부터 있던 것, 모든 서브넷이 함께 씀" }, v),
     hint: ["지도에서 ‘허용’과 ‘거부’가 둘 다 보이는 곳을 찾아보세요.", "서브넷의 경계에 있는 것에는 거부 줄이 있어요."],
     next: "도윤이 붙인 뒤의 일 보기"
   };
 
   const S2 = {
-    id: "back", nav: "사라진 응답",
+    id: "back", nav: "멈춘 곳",
     ctx: "도윤이 새 ACL을 붙인 직후",
     title: "이제 손님까지 전부 안 열려요",
     text: () => Lab.says("도윤", "운영", "들어오는 쪽에는 443번 허용이랑 그 주소 거부를 적었어요. 나가는 쪽은 막을 게 없어서 회사 안끼리 쓰는 줄만 적었고요. 그런데 손님이 다 안 열린대요!") +
       `<p>웹 서버의 접속 기록은 텅 비어 있어요. 그래서 ${t("flow", "VPC 흐름 로그")}를 봤더니 손님 한 명에게 두 줄이 남아 있었어요.</p><p><b>왕복하던 중에 어디서 멈췄을까요?</b> 지도에서 짚어 보세요.</p>`,
     init: () => ({ pick: null }),
     act: { guess: (s, k) => { s.pick = k; return { fly: [["guest", "igw", "in", "web"], { path: ["web", "out"], back: true }] }; } },
-    goals: s => [["응답이 멈춘 곳 보기", s.pick !== null]],
+    goals: s => [["손님의 왕복이 멈춘 곳 보기", s.pick !== null]],
     tell: s => !s.pick ? null : [s.pick === "out" ? "ok" : "", { out: "맞아요. 응답이 나가다 막혔어요", in: "들어오는 것은 됐어요", web: "보안 그룹은 응답을 내보냈어요" }[s.pick],
       { out: "", in: "흐름 로그의 첫 줄이 ACCEPT예요. 들어오는 길은 지났어요. ", web: "보안 그룹은 들여보낸 요청을 기억해서 응답을 저절로 내보내요. " }[s.pick] + `ACL은 기억하지 않아요. 나가는 응답도 처음 보는 것처럼 줄과 맞춰 봐요. 맞는 줄이 없어서 맨 끝의 ${t("star", "* 줄")}에 걸려 거부됐어요. 연결을 맺는 첫 답부터 못 나가서 접속 기록에도 안 남은 거예요.`],
     board: (s, v) => flowLog(false) +
@@ -105,11 +105,11 @@
     ctx: "손님이 돌아온 지 1분 뒤",
     title: "그 주소도 함께 돌아왔어요",
     text: () => Lab.says("도윤", "운영", "거부 줄을 분명히 적었는데요? 200번에 있잖아요.") +
-      `<p>ACL은 <b>번호가 낮은 줄부터</b> 맞춰 보고, 처음 맞는 줄에서 끝내요. 뒤의 줄은 보지 않아요.</p><p><b>거부 줄을 끌어서 옮겨 보세요.</b> 놓은 자리에 맞춰 번호가 바뀌어요.</p>`,
+      `<p>줄은 위에서부터, 번호가 낮은 것부터 맞춰 봐요. 이 주소의 요청을 한 줄씩 맞춰 보세요.</p><p><b>거부 줄을 끌어서 옮겨 보세요.</b> 놓은 자리에 맞춰 번호가 바뀌어요.</p>`,
     init: () => ({ no: 200, moved: false }),
     act: { drop: (s, [, n]) => { s.no = +n; s.moved = true; const r = { path: ["web", "out", "igw", "guest"], back: true }; return { fly: [["guest", "igw", "in", "web"], r, ["bot", "igw", "in", ...(s.no < 100 ? [] : ["web"])]] }; } },
     goals: s => [["손님은 계속 들어오기", true], [`${BOT}은 막기`, s.no < 100]].map((g, i) => i ? g : [g[0], s.moved]),
-    tell: s => !s.moved ? null : s.no < 100 ? ["ok", "그 주소만 막혔어요", `${s.no}번에서 거부로 끝나서 100번 허용까지 가지 않아요. 손님은 ${s.no}번에 맞지 않으니 100번에서 들어와요. 사실 처음에 쓰던 ACL의 100번 앞에 거부 줄 하나만 넣었어도 됐어요. 새로 만들면 나가는 줄까지 모두 직접 적어야 해요.`] : ["no", "100번에서 이미 들여보냈어요", "이 주소도 ‘모든 주소의 443번’에 맞아요. 100번에서 허용으로 끝나고 200번은 보지도 않아요."],
+    tell: s => !s.moved ? null : s.no < 100 ? ["ok", "그 주소만 막혔어요", `${s.no}번에서 거부로 끝나서 100번 허용까지 가지 않아요. 손님은 ${s.no}번에 맞지 않으니 100번에서 들어와요. 100번보다 앞이면 어디든 돼요.`] : ["no", "100번에서 이미 들여보냈어요", "이 주소도 ‘모든 주소의 443번’에 맞아요. ACL은 처음 맞는 줄에서 끝내고, 뒤의 200번은 보지도 않아요."],
     board: (s, v) => {
       const d = line(DENY(s.no), "button", 'type="button" data-drag="deny"'), gap = n => `<div class="gap" data-drop="${n}">여기로 (${n}번)</div>`, hit = s.moved && !v.busy;
       const rows = [s.no === 50 ? d : gap(50), line(LOCAL), s.no === 95 ? d : gap(95), line([...WEBIN, hit && s.no > 100 ? "hit" : ""].slice(0, 4).concat(["", hit && s.no > 100 ? "hit" : ""])), s.no === 200 ? d : gap(200), line(END)].join("");
