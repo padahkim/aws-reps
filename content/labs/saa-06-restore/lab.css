@@ -13,7 +13,9 @@ tr.no td{background:var(--no-soft);color:var(--no);font-weight:700}tr.ok td{colo
 .stat{font-size:14px;color:var(--ink-2)}
 .when,.then,.sheet{display:grid;gap:8px;padding:14px 16px;border-radius:12px;background:#f7f2e7}
 .span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:13.5px;color:var(--ink-2)}.span b{color:var(--ink)}
-.track{position:relative;height:26px;margin:4px 8px 46px;border-radius:6px;background:#eccfcb}.track u{position:absolute;inset:0 auto 0 0;border-radius:6px 0 0 6px;background:#bfe0cb}
+/* 띠의 양 끝을 아래 막대의 손잡이가 움직이는 끝과 맞춘다 */
+.ends{display:flex;justify-content:space-between;gap:10px;margin:0 9px 0 77px;font-size:13px;color:var(--ink-2)}.ends span:last-child{text-align:right}
+.track{position:relative;height:26px;margin:0 9px 46px 77px;border-radius:6px;background:#eccfcb}.track u{position:absolute;inset:0 auto 0 0;border-radius:6px 0 0 6px;background:#bfe0cb}
 .track i{position:absolute;top:9px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--ok)}
 .track em{position:absolute;top:-4px;bottom:-6px;width:3px;background:var(--no);font-style:normal}.track em span{position:absolute;top:36px;right:-40px;width:110px;font-size:13px;line-height:1.4;font-weight:700;color:var(--no);text-align:center}
 .key{font-size:13.5px;color:var(--ink-2)}.key i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--ok)}
@@ -22,7 +24,7 @@ tr.no td{background:var(--no-soft);color:var(--no);font-weight:700}tr.ok td{colo
 .see{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .phone{padding:10px 14px;border:3px solid var(--ok);border-radius:16px;background:#fff;line-height:1.4}.phone span{display:block;font-size:13px;color:var(--ink-3)}.phone b{font-size:14.5px}.phone p{font-size:20px;font-weight:800;color:var(--ok)}.phone.no{border-color:var(--no)}.phone.no p{color:var(--no)}
 .chip{min-height:44px;padding:8px 14px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-align:center}.chip:hover{background:var(--accent-2)}
-.piece{display:block;width:100%;min-height:54px;padding:8px 14px;border-radius:10px;border-left:5px solid var(--ok);background:#fff;box-shadow:0 1px 3px rgba(60,45,20,.16);line-height:1.4;text-align:left}.piece b{display:block}.piece small{font-size:13.5px;color:var(--ink-2)}
+.piece{display:block;width:100%;min-height:54px;padding:8px 14px;border-radius:10px;border-left:5px solid var(--ok);background:#fff;line-height:1.4;text-align:left}.piece b{display:block}.piece small{font-size:13.5px;color:var(--ink-2)}
 .piece.no{border-color:var(--no);background:var(--no-soft)}.piece.old{border-color:#b48a00}button.piece{box-shadow:0 0 0 2px var(--accent),0 2px 6px rgba(60,45,20,.2)}
 .strip{display:grid;grid-template-columns:repeat(35,1fr);gap:2px;height:44px}.strip i{border-radius:3px;background:#ded6c4}.strip .on{background:#6fb58b}.strip .hit{outline:3px solid var(--no);outline-offset:1px}
 .marks3{position:relative;height:42px;font-size:13px;line-height:1.4;font-weight:700}.marks3 span{position:absolute;transform:translateX(-50%);text-align:center;color:var(--no)}.marks3 .end{right:0;transform:none;color:var(--ink-2);text-align:right}

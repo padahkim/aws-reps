@@ -47,7 +47,7 @@
   const boxes = (s, o = {}) => `<div class="dbs">${box(s, "src", o)}${o.spare === false ? "" : box(s, "spare", o)}${s.n ? box(s, "rep", o) : ""}${s.cache ? box(s, "cache", o) : ""}</div>`;
   const LEGEND = "부하는 DB가 하는 일의 양이고, 숫자는 모두 가상이에요. DB 한 대는 100%까지 견디고, 넘치면 요청이 밀려요.";
   const legend = `<p class="legend">${LEGEND}</p>`, legend2 = `<p class="legend">${LEGEND} 대기본은 그대로 있지만 여기서는 뺐어요.</p>`;
-  const opts = (list, s) => `<div class="opts">${Object.entries(list).map(([k, t]) => `<button type="button" data-act="guess" data-arg="${k}" aria-pressed="${s.guess === k}">${t}</button>`).join("")}</div>`;
+  const opts = (list, s) => `<p class="free">맞히지 않아도 괜찮아요. 먼저 예상해 보세요.</p><div class="opts">${Object.entries(list).map(([k, t]) => `<button type="button" data-act="guess" data-arg="${k}" aria-pressed="${s.guess === k}">${t}</button>`).join("")}</div>`;
   const guess = (s, k) => { if (s.guess === k) return false; s.guess = k; };
   const SPARE = ["no", "대기본에는 조회를 보낼 수 없어요", "접속할 주소가 없어요. 대기본은 원본이 멈출 때 대신하려고 켜 둔 한 대예요."];
   const SAVE = { rep: ["no", "결승선 기록이 저장되지 않아요", "읽기 전용 복제본은 이름대로 <b>읽기만</b> 받아요. 저장은 거절돼요. 저장은 원본으로 보내야 해요."], cache: ["no", "결승선 기록이 DB에 남지 않아요", "캐시는 DB의 답을 잠깐 적어 두는 곳이에요. 기록은 원본에 저장해야 해요."] };
@@ -98,7 +98,7 @@
         goals: s => [["예상을 고르고, 요청 하나를 대기본으로 보내 본다", !!s.last]],
         tell: s => s.last ? [s.guess === "no" ? "ok" : "", s.guess === "no" ? "예상대로 접속할 주소가 없어요" : "예상과 달랐어요 — 접속할 주소가 없어요", "AWS를 관리하는 웹 화면(콘솔)을 봐도 DB 주소는 하나뿐이고, 그 주소는 원본으로 가요. 대기본은 원본이 멈추면 대신하려고 <b>받아 적기만</b> 해요. 평소에는 조회도 저장도 받지 않아요."] : null,
         board: s => boxes(s, { bounced: !!s.last, lock: !s.guess || !!s.last }) + legend,
-        hint: s => s.guess ? ["원본에 있는 조회 카드 하나를 옮겨 보세요.", "‘순위표 보기’를 누르고 대기본을 누르세요."] : ["맞히지 않아도 괜찮아요. 하나를 고르면 카드를 옮길 수 있어요.", "예상을 고른 다음 ‘순위표 보기’를 대기본으로 옮기세요."],
+        hint: s => s.guess ? ["원본에 있는 조회 카드 하나를 옮겨 보세요.", "‘순위표 보기’를 누르고 대기본을 누르세요."] : ["보기에서 하나를 고르면 카드를 옮길 수 있어요.", "예상을 고른 다음 ‘순위표 보기’를 대기본으로 옮기세요."],
         next: "밀린 요청을 풀 방법 찾기"
       },
       {

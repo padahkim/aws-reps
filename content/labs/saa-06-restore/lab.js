@@ -9,7 +9,7 @@
   const lost = m => (BAD - m) * 4; // 그 시각 뒤, 사고 전까지 참가자가 고친 주소 수
   const DB = "M2.5 4c0-1.1 2.5-2 5.5-2s5.5.9 5.5 2v8c0 1.1-2.5 2-5.5 2s-5.5-.9-5.5-2zM2.5 4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2";
   const ic = '<svg class="ic" viewBox="0 0 16 16" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + DB + '"/></svg>';
-  const opts = (list, s) => `<div class="opts">${Object.entries(list).map(([k, t]) => `<button type="button" data-act="guess" data-arg="${k}" aria-pressed="${s.guess === k}">${t}</button>`).join("")}</div>`;
+  const opts = (list, s) => `<p class="free">맞히지 않아도 괜찮아요. 먼저 예상해 보세요.</p><div class="opts">${Object.entries(list).map(([k, t]) => `<button type="button" data-act="guess" data-arg="${k}" aria-pressed="${s.guess === k}">${t}</button>`).join("")}</div>`;
   const guess = (s, k) => { if (s.guess === k) return false; s.guess = k; };
 
   /* ── 주소표 ── was: 오늘 고치기 전, now: 사고 직전의 주소, at: 고친 분(없으면 오늘은 안 고침) */
@@ -28,7 +28,7 @@
 
   /* ── 시각 고르기(when) ── */
   const pc = m => (m / LAST * 100).toFixed(1) + "%";
-  const line = s => `<div class="when"><p class="span"><b>자동 백업 7일치</b><span>가장 늦게 복원할 수 있는 시각 ${clock(LAST)}</span></p>
+  const line = s => `<div class="when"><p class="span"><b>자동 백업 7일치 가운데 오늘 오후</b></p><p class="ends"><span>${clock(0)}</span><span>${clock(LAST)} 가장 늦게 복원할 수 있는 시각</span></p>
     <div class="track"><u class="good" style="width:${pc(BAD + .33)}"></u>${Array.from({ length: 9 }, (_, i) => `<i style="left:${pc(i * 3 + 1)}"></i>`).join("")}<em style="left:${pc(BAD + .33)}"><span>14:07:20<br>잘못된 UPDATE</span></em></div>
     <p class="key"><i></i>점은 참가자들이 주소를 고친 때예요. 이 시간에는 1분에 4건쯤 들어왔어요.</p>
     <label><b>${clock(s.m)}</b><input type="range" min="0" max="${LAST}" step="1" value="${s.m}" data-act="m" aria-label="복원할 시각" aria-valuetext="${clock(s.m)}"></label>
@@ -58,7 +58,7 @@
 
   /* ── 가린 표(say) ── */
   const CELL = { a1: "저절로 대신한다", a2: "못 돕는다", a3: "똑같이 바뀐다", b1: "사람이 승격한다", b2: "나눠 받는다", b3: "똑같이 바뀐다", c1: "새 DB를 만들 때까지 기다린다", c2: "못 돕는다", c3: "지난 시각의 새 DB를 만든다" };
-  const cell = (s, k) => `<td><button type="button" class="veil ${s.open[k] ? "seen" : ""}" data-act="lift" data-arg="${k}" aria-label="${s.open[k] ? CELL[k] : "가린 칸 열기"}">${s.open[k] ? CELL[k] : "확인"}</button></td>`;
+  const cell = (s, k) => `<td><button type="button" class="veil ${s.open[k] ? "seen" : ""}" data-act="lift" data-arg="${k}" aria-label="${s.open[k] ? CELL[k] : "가린 칸 열기"}">${s.open[k] ? CELL[k] : "눌러 보기"}</button></td>`;
   const sheet = s => `<div class="sheet"><b>칸을 떠올린 다음 눌러서 확인해 보세요</b><table><thead><tr><th></th><th>대기본</th><th>읽기 전용 복제본</th><th>자동 백업</th></tr></thead><tbody>${[["원본이 멈췄다", 1], ["조회가 몰린다", 2], ["잘못 바꿨다", 3]].map(([t, i]) => `<tr><th>${t}</th>${cell(s, "a" + i)}${cell(s, "b" + i)}${cell(s, "c" + i)}</tr>`).join("")}</tbody></table></div>`;
 
   Lab.start({
@@ -89,7 +89,7 @@
           : s.last === "rep" ? ["", "복제본의 주소도 모두 ‘은하로 3’이에요", "몇 초 늦게 따라 적을 뿐이라, 이미 잘못된 주소를 받았어요."]
           : s.last === "fail" ? ["", "대기본의 주소도 모두 ‘은하로 3’이에요", "여기로 넘겨도 사이트에는 같은 주소가 나와요. 원본이 멈췄을 때는 이 방법이 통했지만, 지금은 원본이 고장 난 것이 아니에요."] : null,
         board: spread,
-        hint: ["맞히지 않아도 괜찮아요. 하나를 고르면 두 대를 확인할 수 있어요.", "예상을 고르고, 복제본과 대기본에 있는 버튼을 차례로 누르세요."],
+        hint: ["보기에서 하나를 고르면 두 대를 확인할 수 있어요.", "예상을 고르고, 복제본과 대기본에 있는 버튼을 차례로 누르세요."],
         next: "지난 모습이 남은 곳 찾기"
       },
       {
@@ -117,7 +117,7 @@
         goals: s => [["예상을 고르고 복원한다", s.p >= 100]],
         tell: s => s.p >= 100 ? [s.guess === "fresh" ? "ok" : "", s.guess === "fresh" ? "예상대로 DB가 하나 더 생겼어요" : "예상과 달랐어요 — DB가 하나 더 생겼어요", s.guess === "back" ? "지금 DB는 되감기지 않아요. 그 덕분에 그사이 들어온 신청이 지워지지 않았어요." : s.guess === "file" ? "파일을 받아서 올릴 일은 없어요. 바로 접속할 수 있는 DB로 만들어 줘요." : "지금 DB는 건드리지 않아요. 그사이 들어온 신청도 그대로 있어요."] : null,
         board: made,
-        hint: ["맞히지 않아도 괜찮아요.", "예상을 고르고 ‘14:07의 모습으로 복원하기’를 누르세요."],
+        hint: ["보기에서 하나를 고르면 복원할 수 있어요.", "예상을 고르고 ‘14:07의 모습으로 복원하기’를 누르세요."],
         next: "되찾은 주소를 사이트에"
       },
       {
@@ -127,7 +127,7 @@
         init: () => ({ site: "old", copied: false, last: null }),
         act: { drop: (s, [what, to]) => { if (what === "site") { if (s.site === to) return false; s.site = to; s.last = "site"; } else { if (to !== "old" || s.copied) return false; s.copied = true; s.last = "addr"; } } },
         goals: s => [["참가자에게 원래 주소가 보인다", s.site === "new" || s.copied], ["가을 대회 신청이 한 건도 빠지지 않는다", !!s.last && s.site === "old"]],
-        tell: s => !s.last ? null : s.site === "new" ? ["no", "주소는 돌아왔는데 신청 214건이 사라졌어요", "새 DB는 14시 7분에 멈춘 모습이라 그 뒤에 들어온 신청이 없어요. 게다가 대기본도 읽기 전용 복제본도 없는 한 대예요."]
+        tell: s => !s.last ? null : s.site === "new" ? ["no", "주소는 돌아왔는데 신청 214건이 사라졌어요", "새 DB는 14시 7분에 멈춘 모습이라 그 뒤에 들어온 신청이 없어요. 신청을 이쪽으로 옮겨 올 수도 있지만, 이 DB는 대기본도 읽기 전용 복제본도 없는 한 대라 그것까지 새로 붙여야 해요."]
           : s.copied ? ["ok", "주소는 제자리로, 신청도 그대로예요", "원래 DB에 쓴 주소는 대기본과 복제본에도 따라 적혀요. 이제 주소 고치기 화면을 다시 열고, 다 쓴 새 DB는 지우면 돼요. 그사이 들어온 것이 하나도 없었다면 새 DB에 원래 이름을 붙여 접속을 통째로 옮기는 방법도 있어요."]
           : ["", "사이트가 다시 원래 DB를 봐요", "신청은 그대로인데 주소는 아직 잘못됐어요."],
         board: back,
@@ -137,7 +137,7 @@
       {
         id: "keep", nav: "늦게 알았다면", title: "20일 뒤에 알았어도 되찾을 수 있나요?",
         ctx: "티셔츠는 모두 맞는 주소로 떠났어요",
-        text: says("한결", "대회 운영 담당", "이번에는 도윤 님이 바로 알아챘잖아요. 작년에는 제가 명단을 잘못 올려서 주소가 바뀌었는데, 티셔츠가 반송되고서야 알았어요. 20일이나 걸렸어요. 그때도 되찾을 수 있을까요?") + "<p>자동 백업을 남겨 두는 기간을 <b>보존 기간</b>이라고 해요. 지금은 7일이에요. 20일 뒤에 알아채도 사고 전 모습으로 복원하려면 <b>미리</b> 며칠로 해 둬야 할까요?</p>",
+        text: says("한결", "대회 운영 담당", "이번에는 도윤 님이 바로 알아챘잖아요. 작년에는 제가 명단을 잘못 올려서 주소가 바뀌었는데, 티셔츠가 반송되고서야 알았어요. 20일이나 걸렸어요. 그런 일이 또 생기면 그때도 되찾을 수 있을까요?") + "<p>자동 백업을 남겨 두는 기간을 <b>보존 기간</b>이라고 해요. 지금은 7일이에요. 20일 뒤에 알아채도 사고 전 모습으로 복원하려면 <b>미리</b> 며칠로 해 둬야 할까요?</p>",
         init: () => ({ d: 7, moved: false }),
         act: { d: (s, v) => { s.d = v; s.moved = true; } },
         goals: s => [["20일 뒤에 알아채도 사고 전으로 복원할 수 있다", s.d > AGO]],

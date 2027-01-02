@@ -8,7 +8,7 @@
   const svg = (d, c = "") => `<svg class="ic ${c}" viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const DB = "M2.5 4c0-1.1 2.5-2 5.5-2s5.5.9 5.5 2v8c0 1.1-2.5 2-5.5 2s-5.5-.9-5.5-2zM2.5 4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2";
   const FLAG = "M3.5 14V2.5M3.5 3h8.5l-2 2.7 2 2.8H3.5";
-  const opts = (list, s, name = "guess") => `<div class="opts">${Object.entries(list).map(([k, t]) => `<button type="button" data-act="${name}" data-arg="${k}" aria-pressed="${s[name] === k}">${t}</button>`).join("")}</div>`;
+  const opts = (list, s, name = "guess") => `<p class="free">맞히지 않아도 괜찮아요. 먼저 예상해 보세요.</p><div class="opts">${Object.entries(list).map(([k, t]) => `<button type="button" data-act="${name}" data-arg="${k}" aria-pressed="${s[name] === k}">${t}</button>`).join("")}</div>`;
   const guess = (s, k) => { if (s.guess === k) return false; s.guess = k; };
   const clock = t => `15:${40 + Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 
@@ -87,7 +87,7 @@
         tell: s => s.end ? [s.guess === "same" ? "ok" : "", s.guess === "same" ? "예상대로 주소는 처음 그대로예요" : "예상과 달랐어요 — 주소는 처음 그대로예요", "바뀐 것은 주소가 <b>가리키는 곳</b>이에요. AWS가 대기본을 새 원본으로 바꾸고, <code>race-db</code>라는 이름이 AZ b를 가리키게 고쳤어요. 장비는 쥐고 있던 기록을 같은 주소로 다시 보내기만 하면 됐어요."]
           : s.t >= DOWN ? ["no", "원본이 있는 AZ가 멈췄어요", "장비는 같은 주소로 계속 다시 보내고 있어요. 막대를 더 끌어 보세요."] : null,
         board: night,
-        hint: ["맞히지 않아도 괜찮아요. 하나를 고르면 막대를 끌 수 있어요.", "예상을 고르고 막대를 15:41:50까지 끌어 보세요."],
+        hint: ["보기에서 하나를 고르면 막대를 끌 수 있어요.", "예상을 고르고 막대를 15:41:50까지 끌어 보세요."],
         next: "한결 님의 다음 걱정"
       },
       {
@@ -104,7 +104,7 @@
         // 기록을 본 뒤에는 순서 맞추기가 한 화면에 들어오게 DB 그림을 접는다
         board: s => `${s.open ? "" : `${tag("race-db", "AZ b의 DB로 연결돼요")}<div class="azs two right">${az("AZ a", db("원본"), { off: true })}${az("AZ b", db("새 원본", { cls: "main", note: "조금 전까지 대기본" }))}</div>`}
           <div class="list"><b>새 원본에서 마지막 기록 조회하기</b>${s.open ? table(ROWS) : `<button type="button" class="do main" data-act="look" ${s.guess ? "" : "disabled"}>${s.guess ? "마지막 기록 세 건 조회하기" : "먼저 예상을 골라 주세요"}</button>`}</div>${s.open ? order(s) : ""}`,
-        hint: s => s.open ? ["원본이 답하고 나서 바로 멈췄다고 해 보세요. 그 기록은 대기본에 있을까요?", "‘저장됨’ 조각을 맨 아래 칸에 놓으세요."] : ["맞히지 않아도 괜찮아요.", "예상을 고르고 ‘마지막 기록 세 건 조회하기’를 누르세요."],
+        hint: s => s.open ? ["원본이 답하고 나서 바로 멈췄다고 해 보세요. 그 기록은 대기본에 있을까요?", "‘저장됨’ 조각을 맨 아래 칸에 놓으세요."] : ["보기에서 하나를 고르면 기록을 조회할 수 있어요.", "예상을 고르고 ‘마지막 기록 세 건 조회하기’를 누르세요."],
         next: "대회가 끝나고, 비용 회의"
       },
       {
