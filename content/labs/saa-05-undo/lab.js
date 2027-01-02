@@ -5,12 +5,13 @@
   "use strict";
   const { esc, OK, NO, says, word, rule } = Lab;
 
-  /* ── 포스터 그림 ── */
+  /* ── 포스터 그림 ── [날짜, 설명, 바탕, 달, 공연 이름]
+     사고: 봄 공연 포스터를 열어 여름 것을 만들다가 그대로 저장했다. 편집 화면이 버킷에 바로 저장해서 다른 사본이 없다. */
   const POSTER = {
-    good: ["4월 12일", "맞는 날짜", "#1f3d73", "#ffd76a"],
-    typo: ["4월 21일", "날짜가 틀림", "#8d2f4f", "#ffc9b0"],
-    hot: ["4월 12일", "‘매진 임박’을 붙임", "#0f5f59", "#ffe08a"],
-    more: ["4월 19일", "내일 알릴 연장 공연", "#5a3a8c", "#f7c6e0"]
+    good: ["4월 12일", "다시 만든 봄 공연", "#1f3d73", "#ffd76a", "봄밤 콘서트"],
+    summer: ["7월 4일", "잘못 저장한 여름 공연", "#8d2f4f", "#ffc9b0", "여름밤 콘서트"],
+    hot: ["4월 12일", "‘매진 임박’을 붙임", "#0f5f59", "#ffe08a", "봄밤 콘서트"],
+    more: ["4월 19일", "내일 알릴 연장 공연", "#5a3a8c", "#f7c6e0", "봄밤 콘서트"]
   };
   const art = k => { const [, , bg, moon] = POSTER[k]; return `<svg class="art" viewBox="0 0 60 80" aria-hidden="true"><rect width="60" height="80" fill="${bg}"/><circle cx="42" cy="20" r="10" fill="${moon}"/><path d="M0 62 Q14 44 30 58 T60 50 V80 H0Z" fill="${moon}" opacity=".32"/><path d="M0 70 Q20 56 38 68 T60 64 V80 H0Z" fill="${moon}" opacity=".5"/><path d="M14 38v14m0-14 9-2v13" stroke="${moon}" stroke-width="2" fill="none"/><circle cx="11.5" cy="53" r="3" fill="${moon}"/><circle cx="20.5" cy="50" r="3" fill="${moon}"/></svg>`; };
 
@@ -31,7 +32,7 @@
   }
 
   /* ── 그리기 ── */
-  const phone = s => { const p = seen(s); return `<figure class="phone ${p ? "" : "gone"}"><figcaption>손님이 보는 사이트</figcaption><div>${p ? art(p) + `<b>봄밤 콘서트</b><span>${POSTER[p][0]}</span>` : `<i>404</i><span>${s.pile.length || s.emptied ? "파일을 찾을 수 없어요" : "아직 비어 있어요"}</span>`}</div></figure>`; };
+  const phone = s => { const p = seen(s); return `<figure class="phone ${p ? "" : "gone"}"><figcaption>손님이 보는 사이트</figcaption><div>${p ? art(p) + `<b>${POSTER[p][4]}</b><span>${POSTER[p][0]}</span>` : `<i>404</i><span>${s.pile.length || s.emptied ? "파일을 찾을 수 없어요" : "아직 비어 있어요"}</span>`}</div></figure>`; };
   function sheets(s, { drag } = {}) {
     return s.pile.map((x, i) => {
       const [date, sub] = x.mark ? ["삭제 마커", "‘지웠다’는 표시예요. 포스터가 아니에요"] : POSTER[x.p];
@@ -94,14 +95,14 @@
       {
         id: "lost", nav: "사라진 어제 것", title: "어제 포스터를 돌려주세요",
         ctx: "예매 회사의 파일 담당이 된 첫날이에요",
-        text: says("민서", "공연 기획팀", "방금 올린 포스터에 날짜가 틀렸어요. 어제 것으로 돌려주세요!") +
-          `<p>포스터는 <b>S3 버킷</b>에 있어요. 어제도 오늘도 <code>poster.png</code>라는 같은 이름으로 올렸대요.</p>` +
+        text: says("민서", "공연 기획팀", "여름 공연 포스터를 만들려고 봄 공연 것을 열어 고쳤는데, 그대로 [저장]을 눌렀어요. 봄 공연은 아직 표를 파는 중이에요. 어제 것으로 돌려주세요!") +
+          `<p>포스터는 사이트의 편집 화면에서 만들어요. 저장하면 <b>S3 버킷</b>의 <code>poster.png</code>로 바로 들어가서, 따로 받아 둔 사본이 없대요.</p>` +
           word("S3", "파일을 맡기는 AWS 서비스예요.") + word("버킷", "파일을 담는 통이에요. 이름으로 파일을 찾아요."),
-        init: () => ({ ...pile("typo"), ver: false, open: false }),
+        init: () => ({ ...pile("summer"), ver: false, open: false }),
         act: { find: s => { s.open = true; }, ver: s => { if (s.ver) return false; s.ver = true; } },
         goals: s => [["버킷에서 어제 것을 찾아본다", s.open], ["버전 관리를 켜고 버킷을 다시 본다", s.open && s.ver]],
         tell: s => s.open && s.ver ? ["no", "켰지만 어제 것은 돌아오지 않아요", "버전 관리는 <b>켠 뒤에</b> 바뀌는 것부터 남겨요. 지금 있는 한 장부터 쌓이기 시작해요."]
-          : s.open ? ["no", "한 장뿐이에요", "같은 이름으로 올리면 덮어써요. 어제 것은 오늘 아침에 사라졌어요. 옛것을 남기는 설정인 <b>버전 관리</b>가 꺼져 있었거든요."]
+          : s.open ? ["no", "한 장뿐이에요", "같은 이름으로 저장하면 덮어써요. 봄 공연 포스터는 그때 사라졌어요. 옛것을 남기는 설정인 <b>버전 관리</b>가 꺼져 있었거든요."]
           : s.ver ? ["", "버전 관리를 켰어요", "켜 두면 덮어써도 옛것이 남는 설정이에요. 이제 버킷을 열어 어제 것이 있는지 보세요."] : null,
         board: s => MAP + scene(s, { closed: !s.open, noCost: true, sw: `<button type="button" class="sw" role="switch" aria-checked="${s.ver}" data-act="ver"><i></i>버전 관리</button>` }),
         hint: ["먼저 버킷 안을 열어 보세요.", "‘poster.png 열어서 어제 것 찾기’를 누르고, 그다음 ‘버전 관리’ 스위치를 켜세요."],
@@ -109,11 +110,11 @@
       },
       {
         id: "stack", drag: s => s.pile.length < 3, nav: "쌓이는 종이", title: "켜 둔 버킷에서 지우면 무엇이 남을까요?",
-        ctx: "버전 관리를 켰어요. 어제 것은 민서 님이 다시 만들어 줬어요",
+        ctx: "버전 관리를 켰어요. 봄 공연 포스터는 민서 님이 처음부터 다시 만들었어요",
         text: s => s.done ? "<p>왼쪽 손님 화면과 오른쪽 버킷을 견줘 보세요. 포스터는 <b>석 장 다</b> 그대로 있어요.</p>" : s.pile.length < 3
-          ? "<p>새 포스터 두 장을 <b>한 장씩 차례로</b> 버킷에 올려 보세요. 이름은 모두 <code>poster.png</code>예요.</p><p>손님이 사이트를 열면 버킷은 <b>맨 위 한 장만</b> 보여 줘요.</p>"
-          : says("민서", "공연 기획팀", "이 포스터는 이제 안 써요. poster.png를 지워 주세요.") + `<p>파일 이름 <code>poster.png</code>로 지우면, 버킷에 있던 석 장은 어떻게 될까요?</p><div class="opts">${Object.entries(AFTER).map(([k, t]) => `<button type="button" data-act="guess" data-arg="${k}" aria-pressed="${s.guess === k}">${t}</button>`).join("")}</div>`,
-        init: () => ({ ...pile("typo"), guess: null, done: false }),
+          ? "<p>봄 공연 포스터 두 장을 <b>한 장씩 차례로</b> 버킷에 저장해 보세요. 이름은 모두 <code>poster.png</code>예요.</p><p>손님이 사이트를 열면 버킷은 <b>맨 위 한 장만</b> 보여 줘요.</p>"
+          : says("민서", "공연 기획팀", "안 쓰는 파일을 정리하고 있어요. poster.png도 지워 주세요.") + `<p>파일 이름 <code>poster.png</code>로 지우면, 버킷에 있던 석 장은 어떻게 될까요?</p><div class="opts">${Object.entries(AFTER).map(([k, t]) => `<button type="button" data-act="guess" data-arg="${k}" aria-pressed="${s.guess === k}">${t}</button>`).join("")}</div>`,
+        init: () => ({ ...pile("summer"), guess: null, done: false }),
         act: {
           guess: (s, k) => { if (s.guess === k) return false; s.guess = k; },
           cut: s => { if (!s.guess) return false; erase(s); s.done = true; }
@@ -132,10 +133,10 @@
       {
         id: "back", drag: true, nav: "되살리기", title: "지운 포스터를 다시 보여 주세요",
         ctx: "방금 지워서 손님 화면이 비었어요",
-        text: says("민서", "공연 기획팀", "앗, 지우면 안 되는 거였어요. 지우기 직전 포스터가 다시 나오게 해 주세요.") + "<p>지우는 방법은 둘이에요. 조금 전에는 첫째 방법으로 지웠어요.</p>" +
+        text: says("민서", "공연 기획팀", "앗, 지금 쓰는 포스터였어요! 표를 파는 중이라 급해요. 지우기 직전 것이 다시 나오게 해 주세요.") + "<p>지우는 방법은 둘이에요. 조금 전에는 첫째 방법으로 지웠어요.</p>" +
           word("파일 이름으로 지우기", "포스터는 다 남고, 맨 위에 삭제 마커가 얹혀요.") + word("한 장을 골라 지우기", "고른 한 장만 영영 사라져요. 삭제 마커도 한 장으로 쳐요.") +
           "<p>손님은 <b>맨 위 한 장만</b> 봐요. 어떻게 하면 ‘매진 임박’이 맨 위에 올까요?</p>",
-        init: () => pile("mark", "hot", "good", "typo"),
+        init: () => pile("mark", "hot", "good", "summer"),
         goals: s => [["손님에게 ‘매진 임박’ 포스터가 보인다", seen(s) === "hot"]],
         tell: s => !s.last ? null : seen(s) === "hot" ? ["ok", s.last.did === "peel" ? "마커를 떼니 바로 아래 것이 보여요" : "복사한 종이가 마커 위로 올라갔어요", s.last.did === "peel" ? "‘지웠다’는 표시를 없앴으니 지우기가 <b>취소된</b> 셈이에요. ‘매진 임박’을 맨 위에 복사해도 돼요. 둘 다 맞는 방법이에요." : "손님은 맨 위 것을 봐요. 삭제 마커만 떼어 내도 돼요. 둘 다 맞는 방법이에요."]
           : !has(s, "hot") ? ["no", "‘매진 임박’ 포스터가 영영 사라졌어요", "버전을 콕 집어 지우면 마커도 남지 않아요. 실제로는 되돌릴 수 없어요. 여기서는 ‘한 번 전으로’를 누르세요."]
@@ -148,7 +149,7 @@
       {
         id: "swap", drag: true, nav: "둘 다 필요할 때", title: "옛것을 보여 주고, 새것도 지켜 주세요",
         ctx: "이번에는 지운 것이 아니라 덮어썼어요",
-        text: says("민서", "공연 기획팀", "내일 알릴 연장 공연 포스터를 하루 일찍 올려 버렸어요. 오늘은 전 포스터를 보여 주세요. 새것은 내일 다시 쓸 거예요.") + "<p>조금 전에는 맨 위의 것을 떼어 냈죠. 이번에도 그러면 될까요?</p>",
+        text: says("민서", "공연 기획팀", "내일 알릴 연장 공연 포스터를 하루 일찍 저장해 버렸어요. 오늘은 전 포스터를 보여 주세요. 연장 공연 것도 여기에만 있고, 내일 쓸 거예요.") + "<p>조금 전에는 맨 위의 것을 떼어 냈죠. 이번에도 그러면 될까요?</p>",
         init: () => pile("more", "hot", "good"),
         goals: s => [["오늘은 ‘매진 임박’ 포스터가 보인다", seen(s) === "hot"], ["연장 공연 포스터도 버킷에 남아 있다", !!s.last && has(s, "more")]],
         tell: s => !s.last ? null : !has(s, "more") ? ["no", "내일 쓸 포스터가 사라졌어요", "전 포스터는 보이지만 새것을 <b>영영</b> 지웠어요. 내일 올릴 것이 없어요. ‘한 번 전으로’를 누르고 다른 방법을 써 보세요."]
@@ -163,7 +164,7 @@
         ctx: "덮어쓸 때마다 종이가 늘었어요",
         text: s => (s.two
           ? says("도윤", "계약 담당", "계약서는 2년 안에 쓰던 것이면 어느 버전이든 내놓아야 해요.") + "<p>계약서 버킷에도 포스터처럼 30일을 걸어 뒀어요. 그대로 두어도 될까요?</p>"
-          : says("민서", "공연 기획팀", "잘못 고친 건 2주 안에만 되돌릴 수 있으면 돼요. 옛것까지 해서 한 달 3,500원은 넘기지 말고요.") + "<p>첫째 막대로 <b>며칠이 지나면 지울지</b> 정하고, 둘째 막대로 <b>옛 종이를 꺼내</b> 보세요.</p>") +
+          : says("민서", "공연 기획팀", "잘못 저장한 건 2주 안에만 되돌릴 수 있으면 돼요. 옛것까지 해서 한 달 3,500원은 넘기지 말고요.") + "<p>첫째 막대로 <b>며칠이 지나면 지울지</b> 정하고, 둘째 막대로 <b>옛 종이를 꺼내</b> 보세요.</p>") +
           word("수명 주기 규칙", "날짜가 되면 S3가 알아서 옮기거나 지우는 규칙이에요. 여기서는 이전 버전이 된 날부터 세요."),
         init: () => ({ poster: { cut: 101, back: 3 }, deal: { cut: 1, back: 1 }, two: false }),
         act: Object.fromEntries(["poster", "deal"].flatMap(id => ["cut", "back"].map(k => [id + (k === "cut" ? "Cut" : "Back"), (s, v) => { s[id][k] = v; s.on = id; if (billOk("poster", s)) s.two = true; }]))),
@@ -199,7 +200,7 @@
         act: { ver: s => { if (s.ver) return false; s.ver = true; }, wipe: s => { if (!s.pile.length) return false; erase(s); s.emptied = true; } },
         board: s => `<p class="free">마음대로 올리고, 지우고, 되살려 보세요.</p>` + scene(s, {
           slot: true, drag: true, sw: `<button type="button" class="sw" role="switch" aria-checked="${s.ver}" data-act="ver"><i></i>버전 관리</button>`,
-          below: tray(["good", "typo", "hot", "more"], "올릴 포스터") + `<div class="below"><button type="button" class="do" data-act="wipe" ${s.pile.length ? "" : "disabled"}>poster.png 지우기</button></div>`
+          below: tray(["good", "summer", "hot", "more"], "올릴 포스터") + `<div class="below"><button type="button" class="do" data-act="wipe" ${s.pile.length ? "" : "disabled"}>poster.png 지우기</button></div>`
         })
       }
     ]
