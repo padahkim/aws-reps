@@ -9,18 +9,18 @@
   const BOOK = 3, STEP = 6, N = 60; // 한 권 3분, 6분씩 60칸 = 저녁 6시부터 밤 12시까지
 
   /* ── 어제 저녁 ── 밤 11시까지 한 시간에 80권씩 들어온다. 새 서버는 한 칸(6분) 뒤부터 일한다. */
-  function evening(rule) {
+  function evening(goal) { // goal = 한 대당 밀린 주문의 목표. 없으면 CPU 를 보는 어제 규칙
     const out = [{ q: 0, n: 2 }];
     let q = 0, n = 2, soon = 2;
     for (let i = 1; i <= N; i++) {
       n = soon;
       q = Math.max(0, q + (i <= 50 ? 8 : 0) - n * STEP / BOOK);
-      if (rule === "per") soon = Math.max(2, Math.min(20, Math.ceil(q / 20)));
+      if (goal) soon = Math.max(2, Math.min(20, Math.ceil(q / goal)));
       out.push({ q, n });
     }
     return out;
   }
-  const RUN = { cpu: evening("cpu"), per: evening("per") };
+  const RUN = { cpu: evening(0), 20: evening(20), 15: evening(15) };
   const at = (rule, t) => RUN[rule][Math.round(t / 100 * N)];
   const wait = (q, n) => Math.round(q / n * BOOK);
   const long = m => m < 60 ? `${m}분` : m % 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m / 60}시간`;
@@ -35,7 +35,7 @@
   }
   const gauges = v => `<div class="ga"><div>서버의 평균 CPU<b>${v.q ? 30 : 0}%</b></div><div>서버의 메모리<b>${v.q ? 90 : 10}%</b></div><div class="${v.q >= 60 ? "hot" : ""}">밀린 주문<b>${Math.round(v.q)}권</b></div><div class="${wait(v.q, v.n) > 60 ? "hot" : ""}">지금 주문하면 기다릴 시간<b>${long(wait(v.q, v.n))}</b></div></div>`;
   const law = t => `<p class="law">Auto Scaling 규칙: ${t}</p>`;
-  const CPU = "책 만드는 서버의 <b>평균 CPU</b>가 60% 근처에 머물게 늘리고 줄인다 (최소 2대)", PER = "<b>한 대당 밀린 주문</b>이 20권이 되게 서버 수를 맞춘다 (최소 2대)";
+  const CPU = "책 만드는 서버의 <b>평균 CPU</b>가 60% 근처에 머물게 늘리고 줄인다 (최소 2대)", PER = g => `<b>한 대당 밀린 주문</b>이 ${g}권이 되게 서버 수를 맞춘다 (최소 2대)`;
   const FLOW = '<div class="flow"><div>웹 서버<small>주문을 받아요</small></div><i aria-hidden="true">→</i><div>큐<small>주문이 줄을 서요</small></div><i aria-hidden="true">→</i><div>책 만드는 서버<small>하나씩 꺼내 만들어요</small></div></div>';
   const MAP = '<div class="mapz"><b>서울 리전</b> 책 만드는 서버는 내 네트워크(VPC) 안에 있고 Auto Scaling 그룹이 맡아요. 큐는 AWS가 맡아 주는 서비스라 서버와 따로 있어요.</div>';
 
@@ -88,7 +88,7 @@
         init: () => ({ pick: null }),
         goals: s => [["기다림과 함께 움직이는 숫자를 찾는다", s.pick === "per"]],
         tell: s => ({
-          cpu: ["no", "세 번 다 30%예요", "기다림이 1시간이든 12분이든 똑같아요. 기준 60%를 낮춰도 이 숫자는 그대로예요. CPU는 <b>몇 권이 밀렸는지</b>를 몰라요."],
+          cpu: ["no", "세 번 다 30%예요", "기다림이 1시간이든 12분이든 똑같아요. CPU는 <b>몇 권이 밀렸는지</b>를 몰라요. 기준을 60%에서 30% 아래로 낮추면, 이번에는 한 권이 밀리든 200권이 밀리든 똑같이 늘려요."],
           mem: ["no", "세 번 다 90%예요", "한 권만 만들어도 메모리를 거의 다 써요. 뒤에 한 권이 밀렸든 200권이 밀렸든 똑같아서, 이것도 기다림을 알려 주지 못해요. 게다가 메모리는 서버에 CloudWatch 에이전트라는 프로그램을 설치해야 볼 수 있는 숫자예요."],
           all: ["no", "40권인데 1시간도, 12분도 기다려요", "화요일과 금요일은 똑같이 40권이 밀렸어요. 두 대가 나눠 하면 1시간, 열 대가 나눠 하면 12분이에요. 전체 수만으로는 손님이 얼마나 기다리는지 알 수 없어요."],
           per: ["ok", "기다림과 똑같이 움직여요", "<b>밀린 주문 ÷ 일하는 서버 수</b>로, 우리가 나눠서 만든 숫자예요. 한 대 앞에 20권이 있으면 20권 × 3분, 언제나 1시간이에요. 서버를 늘리면 그만큼 내려가니 Auto Scaling이 맞추기에도 좋아요."]
@@ -116,26 +116,29 @@
       {
         id: "run", nav: "다시 그 저녁", title: "처음부터 이 규칙이었다면요?",
         ctx: "한 대당 밀린 주문을 20권으로 맞추는 규칙을 넣었어요",
-        text: "<p>200권이 이미 밀린 뒤라면 서버가 열 대나 필요했어요. 그런데 저녁 6시부터 이 규칙이었다면 어땠을까요?</p><p>어제와 똑같이 주문이 들어오는 저녁을 돌려 보세요.</p>",
-        init: () => ({ t: 0 }),
-        goals: s => [["같은 저녁을 새 규칙으로 돌려 본다", s.t >= 100]],
-        tell: s => s.t >= 100 ? ["ok", "네 대면 됐어요. 다만 6분이 모자랐어요", "밀리기 시작할 때 바로 늘려서 200권까지 쌓이지 않았고, 주문이 끊기자 서버도 다시 줄었어요. 가장 오래 기다린 손님은 66분이었어요. 새 서버가 준비되는 동안 조금 더 밀려서예요. 그래서 실제로는 목표를 <b>20권보다 조금 낮게</b> 잡아 여유를 둬요."] : null,
-        board: s => `<button type="button" class="do main go" data-act="play">${s.t ? "다시 돌리기" : "같은 저녁 돌려 보기"}</button>` + graph("per", s.t, true) + gauges(at("per", s.t)) + law(PER),
-        hint: ["그래프 바로 위에 단추가 있어요.", "‘같은 저녁 돌려 보기’를 누르세요."],
+        text: "<p>200권이 이미 밀린 뒤라면 서버가 열 대나 필요했어요. 그런데 저녁 6시부터 이 규칙이었다면 어땠을까요?</p><p>어제와 똑같이 주문이 들어오는 저녁을 돌려 보세요. 1시간 약속을 못 지키면 목표를 바꿔 다시 돌려요.</p>",
+        init: () => ({ t: 0, g: 20 }),
+        act: { goal: (s, g) => { if (s.g === +g) return false; s.g = +g; s.t = 0; } },
+        goals: s => [["가장 오래 기다린 손님도 1시간 안에 시작한다", s.t >= 100 && s.g === 15]],
+        tell: s => s.t < 100 ? null
+          : s.g === 20 ? ["no", "네 대면 되는데, 6분이 모자랐어요", "밀리기 시작할 때 바로 늘려서 200권까지 쌓이지는 않았어요. 그런데 새 서버가 준비되는 동안 조금 더 밀려서, 가장 오래 기다린 손님은 <b>66분</b>이었어요. 목표를 20권보다 낮춰 여유를 둬 보세요."]
+          : ["ok", "서버는 그대로 네 대, 가장 긴 기다림은 48분", "조금 더 일찍 늘려서 약속을 지켰고, 주문이 끊기자 서버도 다시 줄었어요. 60분 ÷ 3분으로 나온 20권은 <b>딱 맞는 값</b>이에요. 새 서버가 준비되는 시간이 있으니 실제로는 그보다 조금 낮게 잡아요."],
+        board: s => `<div class="opts">${[20, 15].map(g => `<button type="button" data-act="goal" data-arg="${g}" aria-pressed="${s.g === g}">목표 ${g}권</button>`).join("")}</div><button type="button" class="do main go" data-act="play">${s.t ? "다시 돌리기" : "같은 저녁 돌려 보기"}</button>` + graph(s.g, s.t, true) + gauges(at(s.g, s.t)) + law(PER(s.g)),
+        hint: ["그래프 바로 위에 단추가 있어요.", "‘목표 15권’을 고르고 저녁을 다시 돌려 보세요."],
         next: "잘됐으니 웹 서버에도?"
       },
       {
         id: "web", nav: "줄이 없는 서버", title: "웹 서버도 같은 숫자로 늘릴까요?",
         ctx: "책 만드는 서버는 이제 저절로 늘고 줄어요",
-        text: says("현수", "대표", "잘됐네요! 점심마다 사이트가 느린데, 웹 서버가 보는 숫자도 이걸로 바꿔 주세요.") +
-          "<p>웹 서버는 일이 달라요. 손님이 화면을 열면 <b>줄을 세우지 않고 바로</b> 화면을 만들어 줘요.</p>" +
+        text: says("현수", "대표", "잘됐네요! 점심마다 사이트가 느린데, 웹 서버도 이 숫자를 보고 늘게 해 주세요.") +
+          "<p>웹 서버는 새해부터 내가 손으로 대수를 바꿔 왔어요. 이제 저절로 늘게 할 차례예요. 그런데 웹 서버는 일이 달라요. 손님이 화면을 열면 <b>줄을 세우지 않고 바로</b> 화면을 만들어 줘요.</p>" +
           "<p>이번에도 세 순간이에요. 월요일과 수요일은 똑같이 느렸고, 목요일은 빨랐어요. <b>월요일과 수요일은 같고 목요일은 낮게</b> 나오는 숫자를 찾으세요.</p>",
         init: () => ({ pick: null }),
         goals: s => [["웹 서버의 느림과 함께 움직이는 숫자를 찾는다", s.pick === "cpu"]],
         tell: s => ({
           per: ["no", "언제나 0이에요", "웹 서버 앞에는 큐가 없어요. 밀린 주문을 세어도 화면이 느린지는 알 수 없어요."],
           all: ["no", "4천 건인데 느리기도, 빠르기도 해요", "월요일과 목요일은 요청이 똑같이 들어왔어요. 네 대가 나눠 받으면 느리고, 여덟 대가 나눠 받으면 빨라요. 아까 ‘밀린 주문 전체’와 같은 까닭이에요."],
-          cpu: ["ok", "이번에는 CPU가 맞아요", "화면을 만드는 일은 대부분 계산이에요. 그래서 바쁜 만큼 CPU가 올라가고, 서버를 늘리면 그만큼 내려가요. 로드 밸런서가 세어 주는 <b>서버 한 대당 요청 수</b>를 써도 돼요."]
+          cpu: ["ok", "이번에는 CPU가 맞아요", "화면을 만드는 일은 대부분 계산이에요. 그래서 바쁜 만큼 CPU가 올라가고, 서버를 늘리면 그만큼 내려가요. 로드 밸런서가 세어 주는 <b>서버 한 대당 요청 수</b>를 써도 돼요. 이렇게 맞추니 점심에도 화면이 바로 떠요."]
         })[s.pick] || null,
         board: s => trio(WEB, "화면이 뜨는 시간", s.pick && R2[s.pick], G2[s.pick]) + `<div class="pk"><p>어느 계기판을 볼까요?</p>${opts(G2, s.pick)}</div>`,
         hint: ["웹 서버는 무엇을 하느라 바쁠까요?", "‘평균 CPU’를 눌러 보세요."],
@@ -152,7 +155,7 @@
         },
         init: () => ({ t: 0, rule: "cpu" }),
         act: { rule: (s, r) => { if (s.rule === r) return false; s.rule = r; s.t = 0; } },
-        board: s => `<div class="opts"><button type="button" data-act="rule" data-arg="cpu" aria-pressed="${s.rule === "cpu"}">평균 CPU 60%에 맞추기</button><button type="button" data-act="rule" data-arg="per" aria-pressed="${s.rule === "per"}">한 대당 밀린 주문 20권에 맞추기</button></div><button type="button" class="do main go" data-act="play">저녁 돌려 보기</button>` + graph(s.rule, s.t) + gauges(at(s.rule, s.t))
+        board: s => `<div class="opts"><button type="button" data-act="rule" data-arg="cpu" aria-pressed="${s.rule === "cpu"}">평균 CPU 60%에 맞추기</button><button type="button" data-act="rule" data-arg="15" aria-pressed="${s.rule === "15"}">한 대당 밀린 주문 15권에 맞추기</button></div><button type="button" class="do main go" data-act="play">저녁 돌려 보기</button>` + graph(s.rule, s.t) + gauges(at(s.rule, s.t))
       }
     ]
   });

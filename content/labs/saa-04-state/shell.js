@@ -176,7 +176,7 @@
       const k = u.dataset.ui;
       if (k === "skip") busy && busy.stop();
       if (k === "hint") { hint++; render(); }
-      if (k === "reveal") { essay.open = true; settle(); render(); }
+      if (k === "reveal") { essay.open = true; settle(); render(); const go = [...document.querySelectorAll(".end a.cta")].find(a => a.getClientRects().length); if (go) go.scrollIntoView({ block: "nearest" }); }
       if (k === "rewrite") { essay.open = false; essay.marks = {}; render(); $("#essay").focus(); }
       if (k === "notes") { noteOpen = !noteOpen; render(); if (noteOpen) $("#notes button").focus(); else $("#noteBtn").focus(); }
       if (k === "undo" && H().length > 1) { H().pop(); lastSoft = null; held = null; render(); }
