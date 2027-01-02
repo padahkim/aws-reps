@@ -83,6 +83,7 @@ textarea{width:100%;padding:12px 14px;border:1.5px solid var(--rule-2);border-ra
 .do{min-height:44px;padding:8px 16px;border:2px solid var(--accent);border-radius:10px;background:var(--card);color:var(--accent-2);font-weight:700;text-align:center;line-height:1.35}
 .do:hover:not(:disabled){background:var(--tint)}
 .do[aria-pressed=true],.do.main{background:var(--accent);color:#fff}
+.do.main:hover:not(:disabled){background:var(--accent-2)}
 .do:disabled{border-color:var(--rule);color:var(--ink-3);background:none}
 .sw{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:700}
 .sw i{flex:none;width:46px;height:26px;border-radius:13px;background:#a9a69c;position:relative;transition:background .2s}

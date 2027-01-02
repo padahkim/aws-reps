@@ -104,6 +104,14 @@ export const labs: LabDef[] = [
     summary: "원본이 멈춘 90초를 훑고, 대기본과 읽기 전용 복제본이 멈췄을 때 하는 일을 견줘요.",
   },
   {
+    id: "saa-06-restore",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "visual",
+    title: "3만 명의 주소가 똑같아졌어요",
+    summary: "WHERE를 빠뜨린 UPDATE를 자동 백업으로 되돌리며, 사본과 백업이 어떻게 다른지 봐요.",
+  },
+  {
     id: "saa-13-stack",
     trackId: "saa-c03",
     sectionId: "saa-13",
