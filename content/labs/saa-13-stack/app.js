@@ -214,7 +214,7 @@
     }).join('') + '</div>';
     const s = t ? t.state : base;
     return { title: '부산 공연은 환불까지 끝났어요',
-      text: coach('이제 구매 내역을 조회하는 앱은 없어요. 5년 보관 의무가 있어 <b>필요하면 되살릴 수만 있으면</b> 돼요. DB 요금은 멈춰야 해요.') + (good ? coach('시험 문장에서 “계속 사용”은 Retain, “나중에 복원”은 Snapshot을 가리키는 단서예요.', 'sunk') : ''),
+      text: coach('이번에는 다른 스택이에요. 부산 공연의 구매 내역을 조회하는 앱은 이제 없어요. 5년 보관 의무가 있어 <b>필요하면 되살릴 수만 있으면</b> 돼요. DB 요금은 멈춰야 해요.') + (good ? coach('시험 문장에서 “계속 사용”은 Retain, “나중에 복원”은 Snapshot을 가리키는 단서예요.', 'sunk') : ''),
       after: '<div class="q">TicketDB의 DeletionPolicy로 알맞은 것은?</div>' + optsH,
       s: s, o: { desk: false, goal: t ? 'judge' : 'wait' }, logState: s, nowFrom: t ? nEv(t.before) : 99, clock: t ? clk('환불 마감', s) : '환불 마감 18:00',
       state: t ? (good ? ['r', '두 조건 모두 충족'] : ['w', '조건 1개 미충족']) : ['s', '스택 정상 · 삭제 전'], chip: '시험 연습',
@@ -259,7 +259,7 @@
         else if (st === 'open') { btn = '<div class="rbtns"><button type="button" class="rbtn good" data-recall-grade="' + r.key + ':ok" data-fk="rg:' + r.key + ':ok">알았어요</button><button type="button" class="rbtn again" data-recall-grade="' + r.key + ':again" data-fk="rg:' + r.key + ':again">다시 볼래요</button></div>'; }
         else btn = st === 'ok' ? '<span class="okmark">✓ 알았어요</span>' : '<button type="button" class="rbtn again" data-review="' + r.rev + '" data-fk="rv:' + r.key + '">' + r.lab + ' 복습</button>';
       } else if (mode === 'plain') btn = '<button type="button" class="rbtn go" data-review="' + r.rev + '" data-fk="rv:' + r.rev + '">' + r.lab + ' 복습</button>';
-      const left = rc && r.q ? '<span class="qq">' + r.q + '</span>' : r.sit + (r.key && mode !== 'recall' ? ' <span class="star" title="8장 회상에 쓰는 칸">★</span>' : '');
+      const left = rc && r.q ? '<span class="qq">' + r.q + '</span>' : r.sit + (r.key && mode !== 'recall' ? ' <span class="star" title="장면 8 회상에 쓰는 칸">★</span>' : '');
       h += '<tr class="' + (hide ? 'hide' : '') + '"><td>' + left + '</td><td>' + cell + '</td><td>' + btn + '</td></tr>';
     });
     return h + '</table>';
@@ -287,7 +287,7 @@
   // 심화 ----------------------------------------------------------
   V['d1'] = function () {
     const s = C.d2;
-    return { ctx: '선택 심화 · 6장에서 지우기 직전 상태로 되돌렸어요', title: '“DB 저장을 암호화해 주세요”',
+    return { ctx: '선택 심화 · 장면 6에서 스택을 지우기 직전 상태로 되돌렸어요', title: '“DB 저장을 암호화해 주세요”',
       text: coach('보안 담당자의 요청이에요. 템플릿의 TicketDB에 <code>StorageEncrypted: true</code> 한 줄을 적었어요. 종이는 v3, 스택은 아직 v2예요. 본 진도(' + retName() + ')는 바뀌지 않아요.', 'tpl'),
       after: conds([cond('선택 심화 · 본 진도와 별개')]), s: s, o: { desk: 'idle' }, logState: s, nowFrom: 99, clock: clk('', s), state: ['w', '스택에 아직 반영 전'], chip: '심화',
       hint: '선택 심화예요. 왼쪽 종이에 새 줄이 생겼지만 스택은 그대로예요.',
@@ -321,11 +321,11 @@
     const s = C.d3;
     const col = (cls, t, lines) => '<div class="cc ' + cls + '"><h4>' + t + '</h4>' + lines.map(l => '<p>' + l + '</p>').join('') + '</div>';
     const sheet = '<div class="cmp two">' +
-      col('l1', 'DeletionPolicy', ['<b>언제</b>: 스택이나 리소스 정의를 <b>지울 때</b>', '<b>안 적으면</b>: 대부분 함께 삭제(클러스터로 묶지 않은 RDS DB는 스냅샷 뒤 삭제)', '<b>이 수업</b>: 6장 — 스택을 지웠는데 DB가 남았어요']) +
+      col('l1', 'DeletionPolicy', ['<b>언제</b>: 스택을 <b>지울 때</b>, 템플릿에서 리소스를 <b>뺄 때</b>', '<b>안 적으면</b>: 대부분 함께 삭제(클러스터로 묶지 않은 RDS DB는 스냅샷 뒤 삭제)', '<b>이 수업</b>: 장면 6 — 스택을 지웠는데 DB가 남았어요']) +
       '<div class="vs">VS</div>' +
       col('l2', 'UpdateReplacePolicy', ['<b>언제</b>: 업데이트로 리소스가 <b>새것으로 교체될 때</b>', '<b>안 적으면</b>: 옛 리소스는 삭제돼요. 교체에는 <code>DeletionPolicy</code>가 적용되지 않아요', '<b>이 수업</b>: 심화 — 암호화를 켜자 DB가 교체됐어요']) + '</div>';
     return { title: '지울 때와 교체될 때는 정책이 달라요',
-      text: coach('스택이나 정의를 <b>지울 때</b>는 <code>DeletionPolicy</code>, 업데이트로 <b>교체될 때</b>는 <code>UpdateReplacePolicy</code>예요. 둘 다 따로 적어야 해요.', 'tpl'),
+      text: coach('스택을 <b>지우거나</b> 템플릿에서 리소스를 <b>뺄 때</b>는 <code>DeletionPolicy</code>, 업데이트로 <b>교체될 때</b>는 <code>UpdateReplacePolicy</code>예요. 둘 다 따로 적어야 해요.', 'tpl'),
       after: conds([cond('선택 심화 · 안 읽어도 본 진도는 그대로')]), sheet: sheet, s: s, logState: s, nowFrom: 99, clock: null, state: null, chip: '심화', hint: '선택 심화예요. 안 읽어도 본 진도에는 영향이 없어요.',
       cta: { label: retLabel(), fn: exitDeepFn } };
   };
@@ -389,7 +389,7 @@
     dg.innerHTML = D.diagram(s, o);
     // 기록
     const hide = !pl && v.o && v.o.hide, ls = pl ? pl.cur : (v.logState || v.s), from = pl ? pl.n0 : (v.nowFrom || 0);
-    if (hide) { $('#logN').textContent = ''; $('#api').textContent = ''; $('#rows').innerHTML = '<div class="empty">어젯밤 삭제 기록은 3장에서 한 줄씩 따라가 봐요.</div>'; return; }
+    if (hide) { $('#logN').textContent = ''; $('#api').textContent = ''; $('#rows').innerHTML = '<div class="empty">어젯밤 삭제 기록은 장면 3에서 한 줄씩 따라가 봐요.</div>'; return; }
     $('#logN').textContent = ls.events.length ? ls.events.length + '건' : '';
     $('#api').textContent = !pl && v.api ? v.api : '';
     $('#rows').innerHTML = ls.events.length ? D.logRows(ls, from) : '<div class="empty">아직 스택이 없어요. 스택을 만들면 여기에 쌓여요.</div>';

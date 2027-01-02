@@ -260,8 +260,8 @@ const RUN = () => act('run');
 const N = [
   { id: 'par', ch: 1, name: '동시에 만들기', can: {}, start: () => base({}),
     goals: s => [['스택 만들어 보기', !!s.run]],
-    view: (s, T, ok) => ok ? { title: 'DB보다 서버가 먼저 떴어요', text: coach('CloudFormation은 적은 순서와 상관없이 <b>서로 관계없어 보이면 동시에</b> 만들어요. 앱은 아직 없는 DB를 찾다가 설치에 실패했어요.', 'warn') + coach('<b>사이트 주소</b>는 서버를 기다렸죠? 템플릿에서 <code>!GetAtt</code>(다른 리소스의 값을 가져오는 함수)로 서버의 IP를 쓰니, 관계가 보였기 때문이에요.', 'tpl'), next: '서버도 기다리게 하기', hint: '아래 파란 막대를 움직이면 지난 시각을 다시 볼 수 있어요.' }
-      : { ctx: '토요일 10:00 · 예매 사이트 새로 열기', title: '셋 중 무엇부터 만들어질까요?', text: coach('템플릿에 <b>DB → 서버 → 사이트 주소</b> 순서로 적었어요. 서버는 켜지면서 앱을 설치하고, 앱은 DB가 있어야 해요.'), cta: '스택 만들기', act: RUN, hint: '어떤 막대가 먼저 자라는지 보세요.' } },
+    view: (s, T, ok) => ok ? { title: 'DB보다 서버가 먼저 떴어요', text: coach('템플릿대로 만들어 주는 CloudFormation은 적은 순서와 상관없이 <b>서로 관계없어 보이면 동시에</b> 만들어요. 앱은 아직 없는 DB를 찾다가 설치에 실패했어요.', 'warn') + coach('<b>사이트 주소</b>는 서버를 기다렸죠? 템플릿에서 <code>!GetAtt</code>(다른 리소스의 값을 가져오는 함수)로 서버의 IP를 쓰니, 관계가 보였기 때문이에요.', 'tpl'), next: '서버도 기다리게 하기', hint: '아래 파란 막대를 움직이면 지난 시각을 다시 볼 수 있어요.' }
+      : { ctx: '토요일 10:00 · 예매 사이트 새로 열기', title: '셋 중 무엇부터 만들어질까요?', text: coach('템플릿에 <b>DB → 서버 → 사이트 주소</b> 순서로 적었어요. 서버는 켜지면서 앱을 설치하고, 앱은 DB가 있어야 해요. 이대로 함께 만들어지는 AWS 자원 묶음을 <b>스택</b>이라고 해요.'), cta: '스택 만들기', act: RUN, hint: '어떤 막대가 먼저 자라는지 보세요.' } },
   { id: 'dep', ch: 1, name: '순서 정하기', can: { dep: 1 }, start: () => base({}),
     goals: s => [['DB가 다 된 뒤 서버 켜기', !!(s.run && s.run.sv.s >= 6)], ['앱 설치 성공하기', !!(s.run && s.run.app.ok)]],
     view: (s, T, ok) => {
@@ -417,6 +417,8 @@ const ui = { busy: false, skip: false, flush: null, hintN: 0, label: '' };
 const step = () => N[cur], node = () => step().id;
 const H = () => hist[node()] || (hist[node()] = [{ s: step().start(), op: '' }]);
 const top_ = () => H()[H().length - 1], st = () => top_().s;
+let came = null;
+const idle = () => H().length < 2 || top_() === came; // 들어온 뒤로 아직 바꾸지 않았다. 해 본 장면은 이때만 그냥 지나간다
 const goalsOf = s => step().goals ? step().goals(s) : null;
 const reached = s => node() === 'say' ? said.open : goalsOf(s).every(g => g[1]);
 const goalBox = s => `<div class="goals"><b>이번에 할 일</b>${goalsOf(s).map(g => `<div class="${g[1] ? 'ok' : ''}">${g[1] ? OK : NA}<span>${g[0]}</span></div>`).join('')}</div>`;
@@ -439,7 +441,7 @@ function render(o) {
   $('#ctx').textContent = v.ctx || ''; $('#ttl').textContent = v.title; $('#txt').innerHTML = v.text || ''; $('#more').innerHTML = v.more || '';
   if ($('#say')) $('#say').value = said.text;
   let label = v.cta, dis = ui.busy, fn = v.act;
-  if (id !== 'say') { const pass = ok || done[id]; if (pass) { label = v.next || '다음 단계로'; fn = () => go(cur + 1); } else if (!v.act) { label = '그림에서 직접 해 보세요'; dis = true; } }
+  if (id !== 'say') { const pass = ok || (done[id] && idle()); if (pass) { label = v.next || '다음 단계로'; fn = () => go(cur + 1); } else if (!v.act) { label = '그림에서 직접 해 보세요'; dis = true; } }
   const tips = !ok && !ui.busy && v.tip || null;
   const sub = ui.busy ? ['재생 건너뛰기', () => { ui.skip = true; }] : tips && ui.hintN < tips.length ? [ui.hintN ? '하나 더 알려 주세요' : '막히면 힌트 보기', () => { ui.hintN++; render(); }] : v.sub;
   $('#foot').innerHTML = (tips && ui.hintN ? `<p class="coach sunk" style="margin-bottom:6px">${tips[ui.hintN - 1]}</p>` : '') +
@@ -483,7 +485,7 @@ function targets() {
   const ch = N[cur].ch, head = c => N.findIndex(n => n.ch === c);
   return { pc: ch > 1 ? head(ch - 1) : null, ps: cur > 0 ? cur - 1 : null, ns: cur < N.length - 1 ? cur + 1 : null, nc: ch < 3 ? head(ch + 1) : null };
 }
-function go(i, pager) { if (i === null || i === undefined || !N[i]) return; cur = i; settle(); render({ pager }); }
+function go(i, pager) { if (i === null || i === undefined || !N[i]) return; cur = i; came = top_(); settle(); render({ pager }); }
 function undo() { if (ui.busy || H().length < 2) return; H().pop(); settle(); render(); }
 function redo() { if (ui.busy) return; hist[node()] = null; settle(); render(); }
 function restart() { cur = 0; done = {}; hist = {}; said = { text: '', open: false, marks: {} }; settle(); lastNode = null; render(); }

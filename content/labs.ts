@@ -108,7 +108,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-13",
     kind: "practice",
     title: "초록불인데 왜 안 열릴까",
-    summary: "만드는 순서(DependsOn)와 설치가 끝났다는 신호(CreationPolicy·cfn-signal)를 시간 막대로 맞춰요.",
+    summary: "스택은 완료(초록불)인데 사이트가 안 열려요. 만드는 순서(DependsOn)와 설치 완료 신호(CreationPolicy·cfn-signal)를 맞춰요.",
   },
   {
     id: "saa-13-07",

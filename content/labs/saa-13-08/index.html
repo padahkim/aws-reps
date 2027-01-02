@@ -299,9 +299,9 @@ const CH = ['두 가지 도구', '골라 쓰기', '정리'];
 const START = { parts: () => Sim.start('ticket', 2, 0, { db: true }), places: () => Sim.start('log', 1, 1), flip0: () => Sim.start('ticket', 3, 2), flip1: () => Sim.start('page', 1, 2, { now: 2 * 1440 + 660 }), flip2: () => Sim.start('ticket', 3, 2, { now: 2 * 1440 + 720 }), say: () => Sim.start('ticket', 3, 3),
   'free:ticket': () => Sim.start('ticket', 3, 3), 'free:log': () => Sim.start('log', 1, 3), 'free:page': () => Sim.start('page', 1, 3) };
 const REQ = [
-  { t: '공연이 셋으로 늘었어요', b: '<b>서울 운영 계정 한 곳</b>이면 돼요. 다만 창구 모양이 곧 또 바뀔 것 같아서, 고칠 때 <b>한 번만</b> 고치고 싶대요.', cells: ['ps'], split: true, g: ['창구 모양은 한 번만 적기', '운영 계정·서울 한 곳에만 만들기'] },
+  { t: '공연이 셋으로 늘었어요', b: '<b>서울 운영 계정 한 곳</b>이면 돼요. 다만 판매 서버 구성이 곧 또 바뀔 것 같아서, 고칠 때 <b>한 번만</b> 고치고 싶대요.', cells: ['ps'], split: true, g: ['판매 서버 구성은 한 번만 적기', '운영 계정·서울 한 곳에만 만들기'] },
   { t: '안내 페이지를 도쿄에도 열어요', b: '서버 한 대짜리 작은 페이지예요. <b>서울과 도쿄의 운영 계정</b>에 똑같이 있어야 하고, 개발 계정에는 필요 없어요.', cells: ['ps', 'pt'], split: false, g: ['', '운영 계정의 서울·도쿄에 똑같이 만들기'] },
-  { t: '티켓 서비스 전체가 도쿄로 가요', b: '창구 셋은 <b>한 번만</b> 적고 싶고, <b>서울과 도쿄의 운영 계정</b>에 똑같이 만들어야 해요. 두 조건이 한꺼번에 왔어요.', cells: ['ps', 'pt'], split: true, g: ['창구 모양은 한 번만 적기', '운영 계정의 서울·도쿄에 똑같이 만들기'] }];
+  { t: '티켓 서비스 전체가 도쿄로 가요', b: '판매 서버 셋은 <b>한 번만</b> 적고 싶고, <b>서울과 도쿄의 운영 계정</b>에 똑같이 만들어야 해요. 두 조건이 한꺼번에 왔어요.', cells: ['ps', 'pt'], split: true, g: ['판매 서버 구성은 한 번만 적기', '운영 계정의 서울·도쿄에 똑같이 만들기'] }];
 const NOTES = [
   { t: '템플릿과 스택', on: null, b: '템플릿은 만들 것을 적은 설계도 파일이고, 스택은 그 설계도로 실제로 만든 묶음이에요.' },
   { t: '중첩 스택 (Nested Stacks)', on: 'parts', b: '반복되는 구성을 별도 템플릿으로 떼어 내고, 다른 템플릿에서 AWS::CloudFormation::Stack으로 불러 써요. 맨 바깥 스택을 루트 스택이라고 해요. 업데이트는 루트 스택에서 시작해요.' },
@@ -320,6 +320,8 @@ const node = () => N[cur].id;
 const key = () => free ? 'free:' + free : node() === 'flip' ? 'flip' + req : node();
 const H = () => hist[key()] || (hist[key()] = [{ s: START[key()](), op: null }]);
 const top_ = () => H()[H().length - 1], st = () => top_().s;
+let came = null;
+const idle = () => H().length < 2 || top_() === came; // 들어온 뒤로 아직 바꾸지 않았다. 해 본 장면은 이때만 그냥 지나간다
 const cells = s => s.depl ? s.depl.cells : [], eq = (a, b) => a.length === b.length && b.every(x => a.includes(x));
 const big = () => !free && node() === 'parts';
 function can(s) {
@@ -328,7 +330,7 @@ function can(s) {
   return { edit: cells(s).length === 4 || s.vals[0] || (s.depl && s.depl.vals[0]), split: 0, one: 1, set: 1 };
 }
 function goals(s) {
-  if (node() === 'parts') return [['반복되는 창구를 부품으로 떼어 내기', s.split], ['두 창구 서버를 모두 t3.large로', s.vals.every(v => v)], ['운영 계정·서울에 스택 만들기', Sim.same(s)]];
+  if (node() === 'parts') return [['반복되는 판매 서버를 부품으로 떼어 내기', s.split], ['두 판매 서버를 모두 t3.large로', s.vals.every(v => v)], ['운영 계정·서울에 스택 만들기', Sim.same(s)]];
   if (node() === 'places') { const four = cells(s).length === 4, g = [['네 곳 모두에 기록 보관함 만들기', four]]; if (four || can(s).edit) g.push(['네 곳 모두 90일 보관으로 바꾸기', four && !!s.depl.vals[0]]); return g; }
   if (node() === 'flip') { const r = REQ[req], g = []; if (r.split) g.push([r.g[0], s.split]); g.push([r.g[1], eq(cells(s), r.cells) && Sim.same(s)]); return g; }
   return [];
@@ -424,8 +426,8 @@ function left(s, C) {
   let h = `<div class="n paper" style="${at(0, 0, 268, 350)}"><svg viewBox="0 0 268 350" preserveAspectRatio="none" aria-hidden="true"><path d="M10 .5H236L267.500 32V340q0 9.500-9.500 9.500H10Q.5 349.500 .5 340V10Q.5 .5 10 .5z" fill="#fff" stroke="#d8cbf5"/><path d="M236 .5V24q0 8 8 8h23.500z" fill="#ece4fc" stroke="#d8cbf5"/></svg>
   <div class="hd" style="left:${px(14)};top:${px(9)}"><b class="f15">템플릿 · 설계도</b><small class="f12" style="margin-top:0"><span class="mono">${K.file}</span><span class="ver${v > 1 ? ' v2' : ''}">v${v}</span></small></div><div class="yaml">${y}</div><div class="ft f12${dirty ? ' warn' : ''}" style="left:${px(14)};bottom:${px(7)};padding-top:${px(5)}">${ft}</div></div>`;
   if (s.n > 1) h += s.split
-    ? `<div class="n part" style="${at(0, 362, 268, 138)}"><div class="ph f12"><b class="f13">부품 · 판매 창구</b><span class="mono">booth.yaml</span>${C.split ? `<button type="button" class="act tp f12" data-do="join" data-fk="join" ${ui.busy ? 'disabled' : ''}>합치기</button>` : ''}</div><div class="yaml">${l(0, '<b>Server</b>:')}${l(1, 'Type: <i>AWS::EC2::Instance</i>')}${l(1, 'Properties:', 'dim')}${l(2, 'InstanceType: ' + valBtn(s, 0, C), 'hot')}</div></div>`
-    : `<div class="n" style="${at(0, 362, 268, 138)}"><button type="button" id="slot" class="slot f12" style="height:100%" data-do="split" data-fk="split" ${ui.busy ? 'disabled' : ''}><svg viewBox="0 0 24 26" fill="none" stroke="#6b46c1" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v11M7.500 9 12 13.500 16.500 9M3 14v7q0 2.500 2.500 2.500h13q2.500 0 2.500-2.500v-7"/></svg>반복되는 창구를 여기로<br>끌어 오세요</button></div>`;
+    ? `<div class="n part" style="${at(0, 362, 268, 138)}"><div class="ph f12"><b class="f13">부품 · 판매 서버</b><span class="mono">booth.yaml</span>${C.split ? `<button type="button" class="act tp f12" data-do="join" data-fk="join" ${ui.busy ? 'disabled' : ''}>합치기</button>` : ''}</div><div class="yaml">${l(0, '<b>Server</b>:')}${l(1, 'Type: <i>AWS::EC2::Instance</i>')}${l(1, 'Properties:', 'dim')}${l(2, 'InstanceType: ' + valBtn(s, 0, C), 'hot')}</div></div>`
+    : `<div class="n" style="${at(0, 362, 268, 138)}"><button type="button" id="slot" class="slot f12" style="height:100%" data-do="split" data-fk="split" ${ui.busy ? 'disabled' : ''}><svg viewBox="0 0 24 26" fill="none" stroke="#6b46c1" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v11M7.500 9 12 13.500 16.500 9M3 14v7q0 2.500 2.500 2.500h13q2.500 0 2.500-2.500v-7"/></svg>반복되는 판매 서버를<br>여기로 끌어 오세요</button></div>`;
   else h += `<div class="n box where-c f12" style="${at(0, 362, 268, 138)}"><div><b class="f13">계정</b>권한과 요금이 나뉘는 AWS 공간</div><div><b class="f13">리전</b>AWS 서버 시설이 모여 있는 지역</div></div>`;
   return h;
 }
@@ -451,7 +453,7 @@ function board() {
     q.it.slice(0, s.n).forEach((o, i) => {
       const nm = K.items[i], val = K.v[Math.round(vals[i])] + (s.kind === 'log' ? '일' : '');
       if (sp && big()) h += `<span class="nest f12" style="left:${px(o.x)};top:${px(q.ny + 8)}">부품 스택</span>`;
-      h += `<div class="il f12${gh ? ' gh' : ''}" style="left:${px(o.x)};top:${px(q.ly)}">${big() ? `<b class="f13">${nm} 창구</b><small>EC2 · <span class="mono">${val}</span></small>` : s.n === 1 ? `<b>${nm}</b> <span class="mono">${val}</span>` : `<b>${nm}</b>`}</div>`;
+      h += `<div class="il f12${gh ? ' gh' : ''}" style="left:${px(o.x)};top:${px(q.ly)}">${big() ? `<b class="f13">${nm} 판매 서버</b><small>EC2 · <span class="mono">${val}</span></small>` : s.n === 1 ? `<b>${nm}</b> <span class="mono">${val}</span>` : `<b>${nm}</b>`}</div>`;
     });
     if (s.db && big()) h += `<div class="il f12${gh ? ' gh' : ''}" style="left:${px(q.it[2].x)};top:${px(q.ly)}"><b class="f13">구매 내역 DB</b><small>Amazon RDS</small></div>`;
   }
@@ -462,7 +464,7 @@ function board() {
   if (C.set) h += `<button type="button" class="n act st upd f12${(upS ? setNew : s.pick.length) ? ' solid call' : ''}" style="${at(276, 213, 98, 74)}" data-do="spread" data-fk="spread" ${b || setOff ? 'disabled' : ''}><span>${setOff ? '펼칠 곳을<br>먼저 골라요' : upS ? 'StackSet<br>업데이트' : 'StackSet<br>' + s.pick.length + '곳에 펼치기'}</span>${FAN}</button>`;
   if (C.set && un.length) h += `<button type="button" class="n act st upd f12${nx === 'drop' ? ' solid call' : ''}" style="${at(276, 342, 98, 74)}" data-do="drop" data-fk="drop" ${b ? 'disabled' : ''}><span>안 고른 ${un.length}곳<br>스택 삭제</span></button>`;
   if (same) h += `<div class="n f12" style="${at(276, big() ? 226 : 294, 98, 40)};display:grid;place-items:center;text-align:center;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-weight:700;line-height:1.35">바뀐 내용<br>없음</div>`;
-  if (ui.drag) h += `<div class="ghost f13" id="ghost">판매 창구 부품</div>`;
+  if (ui.drag) h += `<div class="ghost f13" id="ghost">판매 서버 부품</div>`;
   return h + '<svg class="lay" id="fly" viewBox="0 0 960 500" aria-hidden="true"></svg>';
 }
 
@@ -475,13 +477,13 @@ const NA = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="
 function next(s) {
   if (free || node() === 'say' || met(s)) return null;
   const four = s.pick.length === 4, set = s.depl && s.depl.by === 'set', dirty = s.depl && !Sim.same(s);
-  if (node() === 'parts') return !s.split ? ['grip', '템플릿에서 창구 하나를 아래 보라색 칸으로 끌어 오세요.'] : !s.vals.every(v => v) ? ['edit', '부품에 적힌 <b>t3.small</b>을 눌러 t3.large로 바꾸세요.'] : ['stack', `가운데 <b>${s.depl ? '스택 업데이트' : '스택 하나 만들기'}</b>를 누르세요.`];
+  if (node() === 'parts') return !s.split ? ['grip', '템플릿에서 판매 서버 하나를 아래 보라색 칸으로 끌어 오세요.'] : !s.vals.every(v => v) ? ['edit', '부품에 적힌 <b>t3.small</b>을 눌러 t3.large로 바꾸세요.'] : ['stack', `가운데 <b>${s.depl ? '스택 업데이트' : '스택 하나 만들기'}</b>를 누르세요.`];
   if (node() === 'places') return !s.depl && !s.pick.length ? ['stack', '가운데 <b>스택 하나 만들기</b>를 누르고, 몇 칸에 생기는지 보세요.'] : !four && cells(s).length < 4 ? ['pick', `오른쪽 칸을 눌러 네 곳을 모두 고르세요. (${s.pick.length}/4)`] : cells(s).length < 4 ? ['spread', `가운데 <b>${set ? 'StackSet 업데이트' : 'StackSet 4곳에 펼치기'}</b>를 누르세요.`] : !s.vals[0] ? ['edit', '템플릿의 <b>30</b>을 눌러 90으로 바꾸세요.'] : ['spread', '가운데 <b>StackSet 업데이트</b>를 누르세요.'];
   const q = REQ[req], count = ['', '만들 곳을 세어 보세요. 한 곳이면 <b>스택 하나</b>, 여러 곳이면 칸을 고르고 <b>StackSet</b>이에요.'], extra = s.pick.filter(c => !q.cells.includes(c));
   if (extra.length) return ['', `요청에 없는 칸(${extra.map(c => CELL[c].join('·')).join(', ')})을 다시 눌러 빼세요.`];
   if (set && eq(s.pick, q.cells) && Sim.unpicked(s).length) return ['drop', '칸을 빼도 만든 스택은 남아 있어요. 가운데 <b>스택 삭제</b>를 누르세요.'];
   if (s.depl && !dirty && !eq(s.pick, q.cells) && q.cells.some(c => !cells(s).includes(c))) return count; // 방금 빈 곳이 생겼으면 장소부터
-  if (q.split && !s.split) return ['', '템플릿을 보세요. 똑같은 창구가 반복되면 하나를 떼어 내세요.'];
+  if (q.split && !s.split) return ['', '템플릿을 보세요. 똑같은 판매 서버가 반복되면 하나를 떼어 내세요.'];
   if (dirty && eq(cells(s), q.cells)) return ['', '설계도가 바뀌었어요. 가운데 <b>업데이트</b>를 눌러 반영하세요.'];
   if ((q.cells.length > 1 || set) && eq(s.pick, q.cells)) return ['', `고른 곳이 맞아요. 가운데 <b>${set ? 'StackSet 업데이트' : 'StackSet ' + s.pick.length + '곳에 펼치기'}</b>를 누르세요.`];
   return count;
@@ -493,17 +495,17 @@ const KEPT = 'StackSet 업데이트는 고르지 않은 곳의 스택을 <b>지�
 const V = {
   parts(s, T) {
     const ok = met(s), all = s.vals.every(v => v), any = s.vals.some(v => v), dep = Sim.same(s);
-    const v = { more: goalBox(s), chip: ok ? '성공' : '직접 해 보기', wait: '오른쪽 그림에서 해 보세요', next: '다른 곳에도 만들려면?', hint: s.split ? '보라색 테두리 버튼을 누르면 설계도가 바뀌어요.' : '템플릿의 창구 하나를 아래 점선 칸으로 끌어 보세요. “떼어 내기”를 눌러도 돼요.',
-      tip: ['똑같은 창구가 두 번 적혀 있죠? 하나를 아래 빈칸으로 끌어 내면 부품이 돼요.', '떼어 내기 → 부품의 t3.small 누르기 → 스택 하나 만들기 순서로 해 보세요.'] };
-    let t = '같은 내용이 두 번 적혀 있어요', x = coach('보라 점선은 <b>템플릿</b>(설계도)대로 만들면 나올 모습이에요. 콘서트와 뮤지컬 창구가 똑같죠? 그런데 <b>둘 다 더 큰 서버</b>로 바꿔 달래요.');
+    const v = { more: goalBox(s), chip: ok ? '성공' : '직접 해 보기', wait: '오른쪽 그림에서 해 보세요', next: '다른 곳에도 만들려면?', hint: s.split ? '보라색 테두리 버튼을 누르면 설계도가 바뀌어요.' : '템플릿의 판매 서버 하나를 아래 점선 칸으로 끌어 보세요. “떼어 내기”를 눌러도 돼요.',
+      tip: ['똑같은 판매 서버가 두 번 적혀 있죠? 하나를 아래 빈칸으로 끌어 내면 부품이 돼요.', '떼어 내기 → 부품의 t3.small 누르기 → 스택 하나 만들기 순서로 해 보세요.'] };
+    let t = '같은 내용이 두 번 적혀 있어요', x = coach('보라 점선은 <b>템플릿</b>(설계도)대로 만들면 나올 묶음, <b>스택</b>이에요. 콘서트와 뮤지컬 판매 서버가 똑같죠? 그런데 <b>둘 다 더 큰 서버</b>(t3.large)로 바꿔 달래요.');
     if (ok) { t = '1단계 완료!'; x = win('스택 안에 작은 스택이 들어갔어요.') + coach('바깥이 <b>루트 스택</b>, 안쪽 둘이 부품으로 만든 스택이에요. 이렇게 스택 안에 스택을 넣는 방식이 <b>중첩 스택</b>(Nested Stacks)이에요.', 'res') + coach('모두 <b>운영 계정·서울 한 곳</b> 안에 있다는 점을 봐 두세요.', 'sunk'); v.hint = '설계도 파일은 둘로 나뉘었지만, 만든 곳은 하나예요.'; }
     else if (T.op === 'same') { t = '아무 일도 일어나지 않았어요'; x = coach(SAME, 'warn'); }
-    else if (T.op === 'split') { t = '창구 설계도가 하나로 모였어요'; x = coach('원래 자리에는 <b>booth.yaml을 가져다 쓰라</b>는 표시만 남았어요. ' + (all ? '이제 스택을 만들어 보세요.' : '이제 부품의 <code>t3.small</code>을 <b>한 번만</b> 눌러 보세요.'), 'tpl'); }
-    else if (T.op === 'join') { t = '다시 두 번 적힌 모습이에요'; x = coach('창구를 고칠 때마다 두 곳을 모두 바꿔야 해요.'); }
-    else if (T.op === 'edit' && s.split) { t = all ? '한 번 고쳤는데 둘 다 커졌어요' : '둘 다 다시 작아졌어요'; x = coach('두 창구가 <b>같은 부품</b>을 가져다 쓰니까요. ' + (s.depl ? '<b>스택 업데이트</b>로 실제 서버에도 반영해 보세요.' : '이제 <b>스택 하나 만들기</b>로 진짜 서버를 만들어 보세요.'), 'tpl'); }
-    else if (T.op === 'edit' && all) { t = '두 번 고쳐서 맞췄어요'; x = coach('이번엔 됐지만 고칠 때마다 두 번이에요. 창구가 20개라면 20번이죠. 반복되는 창구를 <b>떼어 내</b> 보세요.', 'warn'); }
+    else if (T.op === 'split') { t = '판매 서버 설계도가 하나로 모였어요'; x = coach('원래 자리에는 <b>booth.yaml을 가져다 쓰라</b>는 표시만 남았어요. ' + (all ? '이제 스택을 만들어 보세요.' : '이제 부품의 <code>t3.small</code>을 <b>한 번만</b> 눌러 보세요.'), 'tpl'); }
+    else if (T.op === 'join') { t = '다시 두 번 적힌 모습이에요'; x = coach('판매 서버를 고칠 때마다 두 곳을 모두 바꿔야 해요.'); }
+    else if (T.op === 'edit' && s.split) { t = all ? '한 번 고쳤는데 둘 다 커졌어요' : '둘 다 다시 작아졌어요'; x = coach('두 판매 서버가 <b>같은 부품</b>을 가져다 쓰니까요. ' + (s.depl ? '<b>스택 업데이트</b>로 실제 서버에도 반영해 보세요.' : '이제 <b>스택 하나 만들기</b>로 진짜 서버를 만들어 보세요.'), 'tpl'); }
+    else if (T.op === 'edit' && all) { t = '두 번 고쳐서 맞췄어요'; x = coach('이번엔 됐지만 고칠 때마다 두 번이에요. 판매 서버가 20대라면 20번이죠. 반복되는 판매 서버를 <b>떼어 내</b> 보세요.', 'warn'); }
     else if (T.op === 'edit' && any) { t = KIND.ticket.items[s.vals.indexOf(1)] + '만 커졌어요'; x = coach('두 번 적혀 있으니 두 번 고쳐야 해요. 한 곳만 빠뜨려도 이렇게 달라져요.', 'warn'); }
-    else if (s.depl) { t = dep ? '만들어졌어요. 그런데…' : '설계도가 바뀌었어요'; x = coach(!s.split ? '창구가 여전히 두 번 적혀 있어요. 반복되는 부분을 떼어 내 보세요.' : all ? '스택을 업데이트해서 실제로 반영해 보세요.' : '서버가 아직 작아요. 부품의 크기를 바꾸고 업데이트해 보세요.', 'warn'); }
+    else if (s.depl) { t = dep ? '만들어졌어요. 그런데…' : '설계도가 바뀌었어요'; x = coach(!s.split ? '판매 서버가 여전히 두 번 적혀 있어요. 반복되는 부분을 떼어 내 보세요.' : all ? '스택을 업데이트해서 실제로 반영해 보세요.' : '서버가 아직 작아요. 부품의 크기를 바꾸고 업데이트해 보세요.', 'warn'); }
     return Object.assign(v, { ctx: T.op ? '' : '토요일 10:00 · 저녁에 두 공연 티켓이 열려요', title: t, text: x });
   },
   places(s, T) {
@@ -528,19 +530,19 @@ const V = {
     let t = r.t, x = coach(r.b), c = cells(s), miss = r.cells.filter(k => !c.includes(k)), extra = c.filter(k => !r.cells.includes(k)), nm = a => a.map(k => CELL[k].join('·')).join(', ');
     if (ok) {
       t = `요청 ${req + 1} 해결!`;
-      x = win(['맞게 만들었어요. 부품만 나누면 되는 요청이었어요.', '맞게 만들었어요. 만들 곳만 늘리면 되는 요청이었어요.', '맞게 만들었어요. 두 도구를 함께 쓰는 요청이었어요.'][req]) + coach(['창구를 부품으로 떼어 냈으니, 다음에는 <b>한 번만</b> 고치면 돼요. 이 방법이 <b>중첩 스택</b>이에요.', '설계도 하나를 서울과 도쿄에 똑같이 펼쳤어요. 이 방법이 <b>StackSet</b>이에요.', '각 칸 <b>안</b>은 중첩 스택으로 조립했고, 칸 <b>사이</b>는 StackSet으로 펼쳤어요. 두 조건이 모두 필요하면 이렇게 함께 쓸 수 있어요.'][req], 'res')
+      x = win(['맞게 만들었어요. 부품만 나누면 되는 요청이었어요.', '맞게 만들었어요. 만들 곳만 늘리면 되는 요청이었어요.', '맞게 만들었어요. 두 도구를 함께 쓰는 요청이었어요.'][req]) + coach(['판매 서버를 부품으로 떼어 냈으니, 다음에는 <b>한 번만</b> 고치면 돼요. 이 방법이 <b>중첩 스택</b>이에요.', '설계도 하나를 서울과 도쿄에 똑같이 펼쳤어요. 이 방법이 <b>StackSet</b>이에요.', '각 칸 <b>안</b>은 중첩 스택으로 조립했고, 칸 <b>사이</b>는 StackSet으로 펼쳤어요. 두 조건이 모두 필요하면 이렇게 함께 쓸 수 있어요.'][req], 'res')
         + (req === 0 && d.by === 'set' ? coach('<b>참고:</b> 이번에는 StackSet 버튼으로 만들었어요. 결과는 맞으니 다시 하지 않아도 돼요. 만들 곳이 한 곳뿐이면 <b>스택 하나 만들기</b>가 더 간단해요.', 'sunk') : '');
     }
     else if (T.op === 'same') { t = '아무 일도 일어나지 않았어요'; x = coach(Sim.unpicked(s).length ? KEPT : SAME, 'warn') + coach(r.b, 'sunk'); }
     else if (['stack', 'spread', 'drop'].includes(T.op) && dep) {
       if (miss.length) { t = nm(miss) + '가 비어 있어요'; x = coach(d.by === 'one' && s.split ? '부품으로 나눠도 <b>여전히 한 곳 안</b>이에요. 중첩 스택은 장소를 늘려 주지 않아요.' : d.by === 'one' ? '스택 하나는 만든 곳에만 있어요. 만들 곳을 골라서 펼쳐 보세요.' : '펼칠 곳을 더 고르고 업데이트해 보세요.', 'warn'); }
       else if (extra.length) { t = '필요 없는 곳에도 생겼어요'; x = coach(`${nm(extra)}에도 서버가 생겼어요. 안 쓰는 서버도 켜져 있으면 요금이 나와요. 고른 칸을 다시 눌러 뺀 다음 <b>스택 삭제</b>를 눌러 보세요.`, 'warn'); }
-      else { t = '생기긴 했는데 세 번 적혀 있어요'; x = coach('다음에 창구를 고치려면 설계도를 <b>세 번</b> 고쳐야 해요. 장소를 늘려도 이 문제는 그대로예요. 반복되는 창구를 떼어 내 보세요.', 'warn'); }
-    } else if (T.op === 'split') { t = '창구 설계도가 하나로 모였어요'; x = coach('이제 어디에 만들지 생각해 보세요. 요청에 나온 곳은 ' + (r.cells.length > 1 ? '<b>두 곳</b>이에요.' : '<b>한 곳</b>이에요.'), 'tpl'); }
+      else { t = '생기긴 했는데 세 번 적혀 있어요'; x = coach('다음에 판매 서버를 고치려면 설계도를 <b>세 번</b> 고쳐야 해요. 장소를 늘려도 이 문제는 그대로예요. 반복되는 판매 서버를 떼어 내 보세요.', 'warn'); }
+    } else if (T.op === 'split') { t = '판매 서버 설계도가 하나로 모였어요'; x = coach('이제 어디에 만들지 생각해 보세요. 요청에 나온 곳은 ' + (r.cells.length > 1 ? '<b>두 곳</b>이에요.' : '<b>한 곳</b>이에요.'), 'tpl'); }
     else if (d && !dep) { t = '설계도가 바뀌었어요'; x = coach('실제 스택은 아직 그대로예요. 업데이트로 반영해 보세요.', 'tpl'); }
     return { ctx: `화요일 · 요청 3개를 하나씩 해결해요 (${3 - left.length}/3 완료)`, pre: tabs, title: t, text: x, more: (ok && !left.length ? map : goalBox(s)) + (req === 2 ? PREMISE : ''), chip: ok ? '성공' : '골라 써 보기', ok, wait: '오른쪽 그림에서 해 보세요', next: n === undefined ? '내 말로 정리하기' : `다음: 요청 ${n + 1} 풀기`, act: n === undefined ? null : () => setReq(n),
       hint: ok ? '“이 단계 다시”로 다른 방법을 시험해 봐도 완료 표시는 남아요.' : '부품이 반복되나요? 여러 곳에 만들어야 하나요? 두 가지만 확인해 보세요.',
-      tip: [['장소는 한 곳이면 돼요. 그럼 남은 문제는 무엇일까요?', '창구를 떼어 내고 “스택 하나 만들기”를 누르세요.'], ['설계도에 반복되는 부분이 없어요. 장소만 생각하면 돼요.', '운영 계정의 서울·도쿄 칸을 고르고 “StackSet 2곳에 펼치기”를 누르세요.'], ['두 문제가 다 있어요. 요청 1과 2에서 한 일을 이어 붙여 보세요.', '창구를 떼어 내고, 운영 계정의 서울·도쿄를 고른 뒤 StackSet으로 펼치세요.']][req] };
+      tip: [['장소는 한 곳이면 돼요. 그럼 남은 문제는 무엇일까요?', '판매 서버를 떼어 내고 “스택 하나 만들기”를 누르세요.'], ['설계도에 반복되는 부분이 없어요. 장소만 생각하면 돼요.', '운영 계정의 서울·도쿄 칸을 고르고 “StackSet 2곳에 펼치기”를 누르세요.'], ['두 문제가 다 있어요. 요청 1과 2에서 한 일을 이어 붙여 보세요.', '판매 서버를 떼어 내고, 운영 계정의 서울·도쿄를 고른 뒤 StackSet으로 펼치세요.']][req] };
   },
   say() {
     const M = [['in', '중첩 스택은 <b>한 스택 안을 부품으로 나눠</b> 조립한다'], ['out', 'StackSets는 같은 템플릿을 <b>여러 계정·리전에</b> 펼친다'], ['both', '서로 다른 문제를 풀어서 <b>함께 쓸 수도 있다</b>']];
@@ -571,7 +573,7 @@ function render(o) {
   const v = free ? V.free(s, T) : V[id](s, T);
   $('#ctx').textContent = v.ctx || ''; $('#pre').innerHTML = v.pre || ''; $('#ttl').textContent = v.title; $('#txt').innerHTML = v.text || ''; $('#more').innerHTML = v.more || '';
   if ($('#say')) $('#say').value = said.text;
-  const was = id === 'flip' ? doneR[req] : done[id];
+  const was = (id === 'flip' ? doneR[req] : done[id]) && idle();
   let label = v.cta, dis = ui.busy, fn = v.act || (() => go(cur + 1));
   if (v.wait) { label = ok || was ? v.next : v.wait; dis = dis || !(ok || was); }
   const tip = v.tip && !ok && !ui.busy, sub = ui.busy ? ['재생 건너뛰기', () => ui.flush && ui.flush()] : tip ? ui.hintN < 2 ? [ui.hintN ? '하나 더 알려 주세요' : '막히면 힌트 보기', () => { ui.hintN++; render(); }] : null : v.sub;
@@ -653,8 +655,8 @@ function settle() { run_++; const s = st(); Object.assign(ui, { busy: false, ski
 
 /* ── 8. 이동과 조작 ──────────────────────────────────────── */
 function targets() { const ch = N[cur].ch, head = c => N.findIndex(n => n.ch === c); return { pc: ch > 1 ? head(ch - 1) : null, ps: cur > 0 ? cur - 1 : null, ns: cur < N.length - 1 ? cur + 1 : null, nc: ch < 3 ? head(ch + 1) : null }; }
-function go(i, pager) { if (i === null || i === undefined || !N[i]) return; free = null; cur = i; settle(); render({ pager }); }
-function setReq(i) { req = i; settle(); render(); }
+function go(i, pager) { if (i === null || i === undefined || !N[i]) return; free = null; cur = i; came = top_(); settle(); render({ pager }); }
+function setReq(i) { req = i; came = top_(); settle(); render(); }
 function setFree(k) { free = k; settle(); render({ pager: true }); }
 function undo() { if (ui.busy || H().length < 2) return; run_++; H().pop(); settle(); render(); }
 function redo() { if (ui.busy) return; hist[key()] = null; settle(); render(); }

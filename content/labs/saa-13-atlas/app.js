@@ -24,9 +24,9 @@ const stage = h => `<div class="stage">${h}</div>`;
 
 const PART = {
   Parameters: ['입력칸', '만들 때마다 다르게 넣는 값', '<rect x="6" y="22" width="100" height="32" rx="7" fill="#fff" stroke="#6b46c1" stroke-width="2.600"/><path d="M18 32v13" stroke="#6b46c1" stroke-width="3"/><path d="M27 38h42" stroke="#d8cbf5" stroke-width="6"/>'],
-  Mappings: ['찾아보는 표', '리전이나 환경 이름으로 값 찾기', '<rect x="10" y="10" width="92" height="58" rx="6" fill="#fff" stroke="#6b46c1" stroke-width="2.600"/><path d="M10 29h92M10 48h92M44 10v58" stroke="#6b46c1" stroke-width="2.200"/><rect x="46" y="31" width="54" height="15" fill="#d8cbf5"/>'],
+  Mappings: ['찾아보는 표', '리전(AWS 지역)이나 환경 이름으로 값 찾기', '<rect x="10" y="10" width="92" height="58" rx="6" fill="#fff" stroke="#6b46c1" stroke-width="2.600"/><path d="M10 29h92M10 48h92M44 10v58" stroke="#6b46c1" stroke-width="2.200"/><rect x="46" y="31" width="54" height="15" fill="#d8cbf5"/>'],
   Conditions: ['네 / 아니요', '맞을 때만 만들기', '<path d="M56 6 88 39 56 72 24 39z" fill="#ece4fc" stroke="#6b46c1" stroke-width="2.600"/><path d="M50 32c1-9 14-7 12 1-1 4-6 4-6 9M56 50v.500" stroke="#6b46c1" stroke-width="3.600"/><path d="M88 39h18M6 39h18" stroke="#6b46c1" stroke-width="2.600"/>'],
-  Transform: ['짧은 문법 펼치기', 'SAM으로 짧게 쓴 것을 원래 문법으로 바꾸기', '<rect x="4" y="29" width="26" height="20" rx="4" fill="#ece4fc" stroke="#6b46c1" stroke-width="2.600"/><path d="M36 39h14m-6-6 6 6-6 6" stroke="#6b46c1" stroke-width="2.600"/><rect x="58" y="6" width="48" height="66" rx="5" fill="#fff" stroke="#6b46c1" stroke-width="2.600"/><path d="M67 19h30M67 30h22M67 41h30M67 52h18M67 62h26" stroke="#b9a3ea" stroke-width="3"/>'],
+  Transform: ['짧은 문법 펼치기', 'SAM(짧게 적는 문법)으로 쓴 것을 원래 템플릿 문법으로 바꾸기', '<rect x="4" y="29" width="26" height="20" rx="4" fill="#ece4fc" stroke="#6b46c1" stroke-width="2.600"/><path d="M36 39h14m-6-6 6 6-6 6" stroke="#6b46c1" stroke-width="2.600"/><rect x="58" y="6" width="48" height="66" rx="5" fill="#fff" stroke="#6b46c1" stroke-width="2.600"/><path d="M67 19h30M67 30h22M67 41h30M67 52h18M67 62h26" stroke="#b9a3ea" stroke-width="3"/>'],
   Resources: ['진짜로 만들 것', '서버, DB, 버킷… 이 칸만 꼭 있어야 해요', '<path d="m31 14 19 9v26l-19 9-19-9V23z" fill="#d8f0e4" stroke="#1f7a58" stroke-width="2.600"/><path d="m12 23 19 9 19-9M31 32v26" stroke="#1f7a58" stroke-width="2.600"/><path d="M64 22v32c0 9 36 9 36 0V22" fill="#d8f0e4" stroke="#1f7a58" stroke-width="2.600"/><ellipse cx="82" cy="22" rx="18" ry="7" fill="#f3fbf7" stroke="#1f7a58" stroke-width="2.600"/>'],
   Outputs: ['보여 줄 값', '다 만든 뒤 주소나 ID를 꺼내 보여 주기', '<rect x="6" y="14" width="46" height="50" rx="7" fill="#eef9fb" stroke="#0e7f96" stroke-width="2.600" stroke-dasharray="5 4"/><path d="M42 39h34m-9-9 9 9-9 9" stroke="#6b46c1" stroke-width="3"/><rect x="82" y="29" width="24" height="20" rx="5" fill="#6b46c1"/>']
 };
@@ -48,7 +48,7 @@ const PW = {
 const TOOL = { cfn: ['CloudFormation', '모든 자원을 파일로', I.doc, 'YAML이나 JSON에 만들 것을 하나하나 적어요. 가장 세밀하게 정할 수 있어요.'], sam: ['SAM', '서버리스를 짧게', I.fn, 'Lambda와 API를 몇 줄로 적으면 CloudFormation 문법으로 펼쳐 줘요.'], cdk: ['CDK', '프로그래밍 언어로', I.code, 'TypeScript, Python 등으로 쓰면 CloudFormation 템플릿을 만들어 줘요.'], eb: ['Elastic Beanstalk', '코드만 올리기', I.up, '앱을 올리면 서버, 로드 밸런서, 오토 스케일링까지 알아서 준비해요.'] };
 
 const CARDS = [
-  { nav: '템플릿 구조', t: '템플릿은 칸마다 적는 것이 달라요', d: '자주 쓰는 여섯 칸이에요. 눌러서 무엇을 적는 곳인지 보세요. <b>꼭 있어야 하는 칸은 Resources뿐</b>이에요.', s: { p: 'Resources' },
+  { nav: '템플릿 구조', t: '템플릿은 칸마다 적는 것이 달라요', d: '템플릿은 만들 것을 적은 설계도 파일이에요. 자주 쓰는 여섯 칸을 눌러서 무엇을 적는 곳인지 보세요. <b>꼭 있어야 하는 칸은 Resources뿐</b>이에요.', s: { p: 'Resources' },
     f: s => `<div class="tplmap"><div class="bands" role="group" aria-label="템플릿의 칸">${Object.keys(PART).map(k => `<button type="button" class="${k === 'Resources' ? 'must' : ''}" data-s="p=${k}" aria-pressed="${s.p === k}">${k}${k === 'Resources' ? '<em>필수</em>' : ''}</button>`).join('')}</div><div class="stage"><div class="peek" role="status">${svg(PART[s.p][2], '0 0 112 78')}<b>${PART[s.p][0]}</b><p>${PART[s.p][1]}</p></div></div></div>`,
     e: '“실행할 때 값을 받는다” → <b>Parameters</b>, “리전마다 정해진 값” → <b>Mappings</b>' },
   { nav: '내장 함수', t: '함수를 쓰면 값이 바뀌어 들어가요', d: '템플릿에 적은 함수는 스택을 만들 때 <b>진짜 값</b>으로 바뀌어요.', s: { f: 'Ref' },
