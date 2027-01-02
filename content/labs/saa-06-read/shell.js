@@ -190,6 +190,8 @@
       if (e.target.id === "essay") essay.text = e.target.value;
       else if (e.target.dataset.act) act(e.target.dataset.act, +e.target.value, true);
     });
+    // 막대는 손을 뗀 뒤에만 화면을 민다
+    document.addEventListener("change", e => { if (e.target.dataset.act && goals().length && goals().every(g => g[1])) show(); });
     document.addEventListener("keydown", e => {
       const t = e.target, typing = /^(TEXTAREA|INPUT)$/.test(t.nodeName);
       if ((e.key === "Enter" || e.key === " ") && held !== null && t.dataset && t.dataset.drop !== undefined && !t.dataset.drag) { e.preventDefault(); return drop(held, t); }

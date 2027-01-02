@@ -27,7 +27,7 @@
 .log li{display:flex;align-items:center;gap:6px;min-height:26px;font-size:13.5px;white-space:nowrap}.log .ic{width:16px;height:16px;color:#f4b86a}.log .r-mine .ic{color:#8fc7f5}
 .secs{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 18px;padding:14px;border-radius:14px;background:#f1f5f4}
 .phone{grid-row:span 1;padding:12px 14px;border:3px solid var(--ink);border-radius:18px;background:#fff;line-height:1.45}
-.phone span,.phone small{display:block;font-size:13px;color:var(--ink-3);min-height:1.45em}.phone p{font-size:18px;font-weight:800;min-height:2.9em}.phone p.bad{color:var(--no);font-size:22px}
+.phone span,.phone small{display:block;font-size:13px;color:var(--ink-3);min-height:1.45em}.phone p{font-size:18px;font-weight:800;min-height:2.9em}.phone p.bad,.phone p.good{color:var(--no);font-size:22px}.phone p.good{color:var(--ok)}
 .vals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .val{padding:12px 14px;border-radius:12px;background:#fff;border:2px solid var(--rule-2)}.val span,.val small{display:block;font-size:13.5px;color:var(--ink-2)}.val b{font-size:20px;color:var(--ink-3)}
 .val.new{border-color:var(--ok);background:var(--ok-soft)}.val.new b{color:var(--ok)}
@@ -35,4 +35,4 @@
 .ticks{grid-column:1/-1;position:relative;height:42px;margin-left:78px;margin-right:10px;font-size:13px;line-height:1.4;color:var(--ink-2)}
 .ticks span{position:absolute;left:0;transform:translateX(-10px);white-space:nowrap}.ticks span:nth-child(2){transform:translateX(-4px)}.ticks span:last-child{left:auto;right:0;transform:none}
 @media(max-width:900px){.dbs{grid-template-columns:minmax(0,1fr);gap:10px}.db{min-height:0}.log ol{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.secs{grid-template-columns:minmax(0,1fr)}.phone p{min-height:0}.phone p.bad{font-size:20px}.vals{gap:8px}.val{padding:10px}.val b{font-size:18px}.ticks{margin-left:68px}.ticks span:nth-child(2){transform:translateX(4px)}}
+@media(max-width:600px){.secs{grid-template-columns:minmax(0,1fr)}.phone p{min-height:0}.phone p.bad,.phone p.good{font-size:20px}.vals{gap:8px}.val{padding:10px}.val b{font-size:18px}.ticks{margin-left:68px}.ticks span:nth-child(2){transform:translateX(4px)}}

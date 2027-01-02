@@ -96,6 +96,14 @@ export const labs: LabDef[] = [
     summary: "몰린 조회를 대기본·읽기 전용 복제본·캐시로 옮겨 보며 저마다 무엇을 맡는지 가려요.",
   },
   {
+    id: "saa-06-failover",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "visual",
+    title: "대회 중에 멈춘 DB",
+    summary: "원본이 멈춘 90초를 훑고, 대기본과 읽기 전용 복제본이 멈췄을 때 하는 일을 견줘요.",
+  },
+  {
     id: "saa-13-stack",
     trackId: "saa-c03",
     sectionId: "saa-13",
