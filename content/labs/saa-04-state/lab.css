@@ -1,0 +1,74 @@
+/* 새로 고치면 로그인하래요 — 휴대폰, 로드 밸런서, 서버, 서버 밖 저장소를 한 그림에 */
+.net{display:grid;grid-template-columns:minmax(112px,210px) minmax(14px,1fr) minmax(54px,104px) minmax(18px,1fr) minmax(0,360px);align-items:stretch}
+.wire{position:relative;min-height:100%}
+.wire svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wire path{fill:none;stroke:#c3ccd6;stroke-width:2;vector-effect:non-scaling-stroke}
+.wire .hot{stroke:var(--accent);stroke-width:4;stroke-linecap:round;animation:ride .5s ease-out}
+@keyframes ride{from{stroke-dasharray:0 400;opacity:.3}to{stroke-dasharray:400 0}}
+
+/* 손님 휴대폰 */
+.phone{align-self:center;border:3px solid #22304a;border-radius:20px;background:#fff;padding:8px 8px 10px;display:grid;gap:8px}
+.phone figcaption{font-size:12.5px;font-weight:600;color:var(--ink-3);text-align:center;line-height:1.35}
+.scr{border-radius:10px;min-height:136px;padding:10px 8px;display:grid;align-content:center;justify-items:center;gap:7px;text-align:center;line-height:1.35;background:#f4f7fa}
+.scr b{font-size:14.5px}.scr small{font-size:12.5px;color:var(--ink-2)}
+.scr.out{background:var(--no-soft)}.scr.out b{color:var(--no)}
+.shots{display:flex;gap:4px;justify-content:center}.shots svg{width:30px;height:38px;border-radius:3px}
+.phone .do{width:100%;padding:6px 4px;font-size:14px}
+.phone .mini{min-height:44px;padding:4px 10px;border-radius:8px;border:1.5px solid var(--no);color:var(--no);font-weight:700;font-size:13.5px;background:#fff}
+
+/* 로드 밸런서와 대상 그룹 */
+.lb{align-self:center;display:grid;gap:8px;justify-items:center;text-align:center;padding:14px 4px;border-radius:12px;background:#22304a;color:#fff;font-weight:700;font-size:13px;line-height:1.35}
+.lb svg{width:30px;height:30px}
+.lb small{font-weight:500;font-size:12px;color:#c9d6e8}
+.lb em{font-style:normal;font-size:12px;font-weight:700;padding:2px 6px;border-radius:6px;background:#ffd98a;color:#4b3300}
+
+/* 서버 */
+.srvs{display:grid;gap:10px;align-content:center}
+.srv{position:relative;border:2px solid #7c8b9c;border-radius:12px;background:#fff;padding:9px 11px;display:grid;gap:6px;transition:opacity .35s,transform .35s}
+.srv.hit{border-color:var(--accent);box-shadow:0 0 0 3px #cddcf6}
+.srv h3{font-size:14.5px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:6px;line-height:1.35}
+.srv h3 small{font-size:12px;font-weight:600;color:var(--ink-3)}
+.slot{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px;align-items:center;font-size:12.5px;color:var(--ink-3);min-height:28px}
+.slot.wide{grid-template-columns:1fr}
+.srv.gone{border-style:dashed;background:#eef1f4;color:var(--ink-3)}
+.srv.gone h3{color:var(--ink-3)}
+.srv .do{width:100%;font-size:13.5px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:7px;font-size:12.5px;font-weight:700;line-height:1.35}
+.chip.log{background:#fde7c4;color:#6a4300}.chip.pic{background:#d5ebdf;color:#0f5133}.chip.none{background:none;padding-left:0;font-weight:500;color:var(--ink-3)}
+.load{height:10px;border-radius:5px;background:#e4e9ee;overflow:hidden}.load i{display:block;height:100%;background:#4f86d9;border-radius:5px;transition:width .5s}.load.hot i{background:var(--no)}
+.loadn{font-size:12.5px;font-weight:700;color:var(--ink-2)}.loadn.hot{color:var(--no)}
+
+/* 서버 밖 */
+.out{margin-top:12px;padding:10px 12px;border:2px dashed #93a5b8;border-radius:12px;display:grid;gap:8px}
+.out>b{font-size:13px;color:var(--ink-2)}
+.out>div{display:flex;flex-wrap:wrap;gap:8px}
+.ext{flex:1 1 130px;border-radius:10px;padding:8px 10px;background:#eef3f8;font-size:13px;line-height:1.4;display:grid;gap:5px;justify-items:start;align-content:start}
+.ext b{font-size:13.5px}.ext small{color:var(--ink-2);font-size:12.5px}
+
+/* 고르기, 시계 */
+.pick{margin-top:12px;display:grid;gap:8px}
+.pick>p{font-weight:700;font-size:14.5px}
+.spots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.spots .spot{border:2px dashed #93a5b8;border-radius:10px;padding:8px;min-height:86px;font-size:13px;line-height:1.4;display:grid;gap:4px;align-content:start;justify-items:start}
+.spots .spot b{font-size:13.5px}.spots .spot small{color:var(--ink-2);font-size:12.5px}
+.spots .spot.has{border-style:solid;border-color:var(--accent);background:var(--tint)}
+.hand{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:44px;font-size:13.5px;color:var(--ink-2)}
+.hand [data-drag]{padding:9px 13px;min-height:44px;font-size:14px;box-shadow:0 2px 6px rgba(20,30,50,.18)}
+.spot [data-drag]{min-height:44px}
+.clock{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13.5px;font-weight:700;color:var(--ink-2)}
+.clock i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#f3c877,#31436b 22%,#1b2747 78%,#f3c877);position:relative}
+.clock u{position:absolute;top:-5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
+.mapz{display:flex;align-items:stretch;gap:6px;margin-bottom:12px;padding:8px 10px;border-radius:10px;background:#eef3f8;font-size:12.5px;line-height:1.4;color:var(--ink-2);flex-wrap:wrap}
+.mapz b{width:100%;color:var(--ink);font-size:13px}.mapz span{flex:1 1 90px;padding:5px 8px;border:1.5px solid #b7c4d2;border-radius:7px;background:#fff}
+.mapz span small{display:block;color:var(--ink-3);font-size:12px}
+@media(max-width:560px){
+  .net{grid-template-columns:116px 12px 56px 16px minmax(0,1fr)}
+  .phone{border-width:2px;padding:6px 6px 8px;border-radius:16px}.scr{padding:8px 4px;min-height:128px}.shots svg{width:25px;height:32px}
+  .srv{padding:8px}.slot{grid-template-columns:42px minmax(0,1fr)}.lb{font-size:12px}
+  .spots{grid-template-columns:minmax(0,1fr)}.spots .spot{min-height:56px;grid-template-columns:1fr;}
+}
+
+.spot em{font-style:normal;font-size:12px;font-weight:700;padding:1px 7px;border-radius:5px;background:#e9edf1;color:var(--ink-2)}.spot em.far{background:#dbe7fb;color:var(--accent-2)}
+.slot>div{display:flex;flex-wrap:wrap;gap:4px}
+.clock span{min-width:58px}.clock i{margin:0 9px}
+@media(min-width:600px){.opts.two{display:grid;grid-template-columns:1fr 1fr}}

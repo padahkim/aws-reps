@@ -1,0 +1,29 @@
+/* 주문은 밀리는데 서버는 한가해요 — 저녁 그래프, 계기판, 세 순간 */
+.mapz{margin-bottom:12px;padding:9px 12px;border-radius:10px;background:#eef3f8;font-size:13px;line-height:1.5;color:var(--ink-2)}.mapz b{color:var(--ink)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1.3fr) 22px minmax(0,1.3fr);align-items:center;margin-bottom:12px;text-align:center;font-size:13.5px;line-height:1.4}
+.flow div{border:2px solid #7c8b9c;border-radius:10px;padding:8px 6px;background:#fff;font-weight:700}.flow div small{display:block;font-weight:500;font-size:12.5px;color:var(--ink-2)}
+.flow i{font-style:normal;color:#8794a3;font-weight:800}
+.ch{margin-top:12px}.ch p{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:700;margin-bottom:4px}.ch p b{font-size:18px}
+.ch svg{display:block;width:100%;height:104px;background:#f4f7fa;border-radius:8px}.ch.low svg{height:64px}
+.ch path{vector-effect:non-scaling-stroke}
+.hrs{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-3);margin-top:3px}
+.ga{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.ga div{border-radius:10px;background:#eef1f5;padding:9px 11px;font-size:13px;line-height:1.4;color:var(--ink-2)}.ga b{display:block;font-size:19px;color:var(--ink)}.ga .hot{background:var(--no-soft)}.ga .hot b{color:var(--no)}
+.law{margin-top:12px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--rule-2);font-size:14px;line-height:1.5}.law b{color:var(--accent-2)}
+.go{margin-top:12px;width:100%}
+
+/* 세 순간 */
+.mo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mo>div{border:1.5px solid var(--rule-2);border-radius:12px;padding:10px 12px;display:grid;gap:7px;align-content:start;font-size:13.5px;line-height:1.4}
+.mo h3{font-size:14px;font-weight:800}.mo .w{font-weight:700}.mo .w b{display:block;font-size:19px}.mo .w.hi b{color:var(--no)}.mo .w.lo b{color:var(--ok)}
+.mo .r{border-radius:8px;padding:7px 9px;background:#eef1f5;min-height:56px;color:var(--ink-2)}.mo .r b{display:block;font-size:19px;color:var(--ink)}.mo .r.on{background:var(--tint)}
+.pk{margin-top:14px;display:grid;gap:8px}.pk>p{font-weight:700;font-size:14.5px}
+
+/* 목표값 */
+.calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.calc>div{border-radius:12px;background:#eef1f5;padding:10px 12px;font-size:13.5px;line-height:1.4;color:var(--ink-2)}.calc b{display:block;font-size:21px;color:var(--ink)}.calc .ok{background:var(--ok-soft)}.calc .ok b{color:var(--ok)}.calc .no{background:var(--no-soft)}.calc .no b{color:var(--no)}
+.fleet{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;min-height:74px;align-content:flex-start}.fleet i{width:28px;height:34px;border-radius:5px;background:#5b83c4;position:relative}.fleet i::after{content:"";position:absolute;left:6px;right:6px;top:8px;height:3px;background:#fff;box-shadow:0 7px #fff}
+.knob{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}.knob label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:700;font-size:14.5px}.knob output{font-size:20px;font-weight:800;color:var(--accent-2);white-space:nowrap}
+@media(max-width:560px){
+  .ga{grid-template-columns:repeat(2,minmax(0,1fr))}.mo,.calc{gap:6px}.mo>div,.calc>div{padding:8px}.mo .w b,.mo .r b{font-size:17px}.calc b{font-size:18px}
+  .flow{grid-template-columns:minmax(0,1fr) 16px minmax(0,1.2fr) 16px minmax(0,1.3fr)}
+}

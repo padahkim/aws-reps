@@ -15,6 +15,7 @@ import type { TrackId } from "./tracks.ts";
 export const LAB_SECTIONS = [
   { id: "saa-01", title: "섹션 1 · VPC" },
   { id: "saa-02", title: "섹션 2 · IAM과 다중 계정" },
+  { id: "saa-04", title: "섹션 4 · 로드 밸런서와 Auto Scaling" },
   { id: "saa-13", title: "섹션 13 · CloudFormation" },
 ] as const;
 
@@ -85,6 +86,30 @@ export const labs: LabDef[] = [
     kind: "review",
     title: `출퇴근 복습 ${saa02.questions.length}문제`,
     summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
+  },
+  {
+    id: "saa-04-state",
+    trackId: "saa-c03",
+    sectionId: "saa-04",
+    kind: "visual",
+    title: "새로 고치면 로그인하래요",
+    summary: "서버를 두 대로 늘리자 로그인이 풀려요. 서버 안에 둘 것과 밖에 둘 것을 가려요.",
+  },
+  {
+    id: "saa-04-health",
+    trackId: "saa-c03",
+    sectionId: "saa-04",
+    kind: "visual",
+    title: "멈춘 서버가 왜 그대로죠?",
+    summary: "프로그램만 멈춘 서버를 자는 동안 바꾸게 하고, 새 서버를 얼마나 기다려 줄지 맞춰요.",
+  },
+  {
+    id: "saa-04-scale",
+    trackId: "saa-c03",
+    sectionId: "saa-04",
+    kind: "visual",
+    title: "주문은 밀리는데 서버는 한가해요",
+    summary: "손님의 기다림을 말해 주는 숫자를 찾아, 서버가 저절로 늘고 줄게 해요.",
   },
   {
     id: "saa-13-stack",
