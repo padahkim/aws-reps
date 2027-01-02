@@ -20,7 +20,8 @@
 .ends{display:grid;gap:6px;margin-top:12px}.ends li{display:grid;grid-template-columns:20px 1fr;gap:9px;align-items:center;padding:7px 12px;border-radius:8px;font-size:14.5px;line-height:1.45}.ends .ok{background:var(--ok-soft);color:var(--ok)}.ends .no{background:var(--no-soft);color:var(--no)}
 .wait{padding:34px 12px;border:2px dashed var(--rule-2);border-radius:10px;text-align:center;color:var(--ink-2);font-weight:600}
 
-.works{display:grid;gap:10px;margin-top:8px}.works>li{display:grid;grid-template-columns:170px minmax(0,1fr) 190px 150px;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#f7f4f0}
+.works{display:grid;gap:10px;margin-top:8px}.cap2{display:block;font-size:12.5px;color:var(--ink-2);margin-bottom:3px}
+.works>li{display:grid;grid-template-columns:170px minmax(0,1fr) 200px 150px;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#f7f4f0}
 .w b,.w small{display:block;line-height:1.35}.w b{font-size:15.5px}.w small{font-size:13px;color:var(--ink-2)}
 .works ol{display:flex;flex-wrap:wrap;gap:6px}.works ol li{padding:5px 10px;border-radius:6px;background:#fff6e2;border:1.5px solid #dcb25b;font-size:13.5px;font-weight:600}
 .works p{font-size:14.5px;line-height:1.4}.works p small{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--ok)}.works .no,.works .no small{color:var(--no)}
@@ -28,5 +29,5 @@
 @media(max-width:560px){
   .p3{grid-template-columns:1fr}.lane{grid-template-columns:60px minmax(0,1fr);gap:8px}.lane>b{font-size:13px}.lane i{font-size:12px}.lane i span{padding:0 3px}.lane em{font-size:12.5px}
   .slips{display:grid;grid-template-columns:repeat(4,1fr)}.slips li{padding:5px 6px;text-align:center}
-  .works>li{grid-template-columns:1fr;gap:8px}
+  .works>li{grid-template-columns:1fr;gap:8px}.lane .tiny span{display:none}.lane .mini span{font-size:11px;padding:0 2px;letter-spacing:-.03em;width:28px;overflow:hidden}
 }

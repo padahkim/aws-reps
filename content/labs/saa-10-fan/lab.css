@@ -14,7 +14,8 @@
 .piece b{display:block;font-size:15.5px}.piece small{font-size:13px;color:var(--ink-2)}
 .piece.topic{border-color:var(--topic);background:#fae9f2;border-radius:24px}
 .fork{height:30px;position:relative}.fork::before{content:"";position:absolute;left:50%;top:2px;height:11px;border-left:3px solid var(--line)}.fork::after{content:"";position:absolute;left:25%;right:25%;top:13px;height:15px;border:3px solid var(--line);border-bottom:0}
-.arms{display:grid;grid-template-columns:1fr 1fr;gap:16px}.arms>div{display:grid;gap:22px;align-content:start}
+.arms{display:grid;grid-template-columns:1fr 1fr;gap:16px}.n3 .arms{grid-template-columns:repeat(3,1fr);gap:10px}.n3 .fork::after{left:16.6%;right:16.6%}.n3 .arms .piece small{display:none}.n3 .arms .piece{min-height:48px;display:grid;place-content:center}.n3 .arms .slot{min-height:52px}
+.arms>div{display:grid;gap:22px;align-content:start}
 .tray{padding:10px 12px 12px;border-radius:12px;background:#f1f4f5}.tray>span{display:block;margin-bottom:7px;font-size:14px;font-weight:700;color:var(--ink-2)}.tray>span small{font-size:13px;font-weight:500}
 .tray>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tray .piece:hover{box-shadow:0 0 0 2px var(--accent)}

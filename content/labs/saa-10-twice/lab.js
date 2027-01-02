@@ -10,10 +10,10 @@
   const LONG = 50, VAN = 1200;
   const DIAL = [[10, "10초"], [30, "30초"], [60, "1분"], [120, "2분"], [300, "5분"], [600, "10분"], [1200, "20분"], [3600, "1시간"], [43200, "12시간"]];
   function run({ vis, early, work = LONG, kill = null }) {
-    const takes = [], free = { A: 0, B: 0, C: 0 };
+    const takes = [], free = { A: 0, B: 0 };
     let gone = Infinity;
     for (let at = 0; at < gone && takes.length < 6;) {
-      const who = ["A", "B", "C"].find(k => free[k] <= at && !(k === "A" && kill !== null && at >= kill));
+      const who = ["A", "B"].find(k => free[k] <= at && !(k === "A" && kill !== null && at >= kill));
       if (!who) { at = Math.min(...Object.values(free).filter(x => x > at)); continue; }
       const dead = who === "A" && kill !== null && kill < at + work, to = dead ? kill : at + work;
       takes.push({ who, from: at, to, done: !dead });
@@ -21,7 +21,7 @@
       if (early) gone = at; else if (!dead) gone = Math.min(gone, to);
       at += vis;
     }
-    return { takes, gone, vis, early, kill, sets: takes.filter(x => x.done).length, last: Math.max(0, ...takes.filter(x => x.done).map(x => x.to)) };
+    return { takes, gone, vis, early, kill, sets: takes.filter(x => x.done).length, first: Math.min(...takes.filter(x => x.done).map(x => x.to)) };
   }
 
   /* ── 그리기 ── */
@@ -47,7 +47,7 @@
   const night = (title, body) => `<section class="night"><h3>${title}</h3>${body}</section>`;
 
   /* ── 4·5장면: 늘 실패하는 주문 ── */
-  const TRY = { 1311: ["1311번", "글에 그림 문자가 있어요", 99], 1320: ["1320번", "첫 서버가 밤에 꺼졌어요", 1], 1325: ["1325번", "보통 글이에요", 0] };
+  const TRY = { 1311: ["1311번", "글에 이모지가 있어요", 99], 1320: ["1320번", "첫 서버가 밤에 꺼졌어요", 1], 1325: ["1325번", "보통 글이에요", 0] };
   const path = (id, max) => { const [, , bad] = TRY[id], n = max || Infinity; return { fails: Math.min(bad, n, 12), to: bad >= n ? "dlq" : bad > 12 ? "loop" : "card" }; };
   const tries = max => `<ul class="tries">${Object.entries(TRY).map(([id, [name, why]]) => { const { fails, to } = path(id, max); return `<li class="${to}" data-k="t${id}"><p><b>${name}</b><small>${why}</small></p><div>${`<i class="bad">${NO}</i>`.repeat(fails)}${to === "card" ? `<i class="good">${OK}</i>` : ""}</div><em>${to === "card" ? "카드가 나왔어요" : to === "dlq" ? "DLQ로 옮겨졌어요" : "끝없이 다시 꺼내요"}</em></li>`; }).join("")}</ul>`;
 
@@ -68,9 +68,9 @@
     scenes: [
       {
         id: "log", nav: "두 번 나온 카드", title: "왜 긴 편지만 두 개씩 갔을까요?",
-        ctx: "카드 서버가 큐에서 주문을 꺼내 쓴 지 일주일이 됐어요",
+        ctx: "큐를 쓴 지 일주일이 됐어요. 한 대가 고장 나도 괜찮게, 평소에도 카드 서버를 두 대 켜 둬요",
         text: s => says("수아", "주문 담당", "꽃다발을 두 개 받았다는 전화가 이번 주에 세 통 왔어요. 다들 하나만 주문했고 결제도 한 번이에요. 두 번째 꽃값은 우리가 물었어요. 이상하게 세 분 모두 긴 편지를 쓰셨더라고요.") +
-          "<p>그중 <b>1207번 주문</b>이 큐와 카드 서버에서 지낸 시간을 모았어요. 긴 편지는 카드 다섯 장이 한 벌이라 50초가 걸려요. 카드 한 벌이 나올 때마다 꽃다발을 하나 묶고요.</p>" +
+          "<p>큐에 넣은 주문 하나를 <b>메시지</b>라고 해요. 그중 <b>1207번</b>이 큐와 카드 서버에서 지낸 시간을 모았어요. 긴 편지는 카드 다섯 장이 한 벌이라 50초가 걸려요. 카드 한 벌이 나올 때마다 꽃다발을 하나 묶고요.</p>" +
           (s.t ? "" : "<p>서버 A가 1207번을 큐에서 꺼냈어요. 그다음 큐의 1207번은 어떻게 될까요?</p>") + (s.t ? "" : ask([["gone", "꺼냈으니 큐에서 사라진다"], ["hide", "잠깐 안 보이다가 다시 보인다"], ["stay", "그대로 보인다"]], s.guess)),
         init: () => ({ t: 0, guess: null, max: 0 }),
         act: { guess: (s, k) => { if (s.guess === k) return false; s.guess = k; }, t: (s, v) => { if (!s.guess || s.t === v) return false; s.t = v; s.max = Math.max(s.max, v); } },
@@ -86,15 +86,15 @@
         id: "early", nav: "꺼내자마자 지우기", title: "꺼내자마자 지우면 되지 않을까요?",
         ctx: "카드를 만드는 도중에 주문이 큐에 다시 보인 것이 까닭이었어요",
         text: says("도윤", "함께 일하는 개발자", "지금은 카드를 다 만든 뒤에 큐에서 지우죠? 꺼내자마자 지우게 바꾸면 다시 보일 일이 없잖아요. 코드 한 줄만 옮기면 돼요.") +
-          "<p>바꾸기 전에 두 저녁으로 시험해 보세요. 밀린 주문이 줄면 Auto Scaling 그룹이 서버를 끄는데, 그 서버가 <b>카드를 만들던 중</b>일 수도 있어요.</p>",
+          "<p>바꾸기 전에 두 저녁으로 시험해 보세요. 밀린 주문이 줄면 Auto Scaling 그룹이 서버를 끄는데, 그 서버가 <b>카드를 만들던 중</b>일 수도 있어요. 고장으로 갑자기 꺼지기도 하고요.</p>",
         init: () => ({ early: "no", eve: "calm", seen: {} }),
         act: {
           early: (s, k) => { if (s.early === k) return false; s.early = k; if (k === "yes") s.seen[s.eve] = true; },
           eve: (s, k) => { if (s.eve === k) return false; s.eve = k; if (s.early === "yes") s.seen[k] = true; }
         },
         goals: s => [["꺼내자마자 지우기를 평소 저녁에 해 본다", !!s.seen.calm], ["꺼내자마자 지우기를 서버가 꺼진 저녁에 해 본다", !!s.seen.off]],
-        tell: s => s.early === "no" ? s.eve === "off" ? ["", "서버 A가 꺼졌지만 B가 이어받았어요", "지우지 않은 주문이라 30초 뒤에 큐에 다시 보였어요. 다시 보이는 것이 <b>이럴 때는 도움</b>이 돼요."] : null
-          : s.eve === "calm" ? ["", "평소에는 꽃다발이 하나만 가요", "그럴듯해 보여요. 서버가 도중에 꺼진 저녁도 확인해 보세요."]
+        tell: s => s.early === "no" ? s.eve === "off" ? ["", "서버 A가 꺼졌지만 꽃은 갔어요", "지우지 않은 주문이라 30초 뒤에 다시 보였고, B가 이어받아 만들었어요. 다시 보이는 것이 <b>이럴 때는 도움</b>이 돼요."] : null
+          : s.eve === "calm" ? s.seen.off ? ["", "평소에는 하나, 꺼진 저녁에는 0개예요", "평소 저녁만 보면 좋아 보이지만, 서버가 도중에 꺼지면 주문이 사라져요. <b>다 만든 뒤에 지우는</b> 지금 방식은 그대로 두는 편이 나아요."] : ["", "평소에는 꽃다발이 하나만 가요", "그럴듯해 보여요. 서버가 도중에 꺼진 저녁도 확인해 보세요."]
           : ["no", "1207번이 어디에도 없어요", "큐에서는 이미 지웠고, 만들던 서버 A는 꺼졌어요. 이어받을 서버가 알 길이 없어요. 그래서 <b>다 만든 뒤에 지우는</b> 지금 방식은 그대로 두는 편이 나아요."],
         board: s => { const r = run({ vis: 30, early: s.early === "yes", kill: s.eve === "off" ? 20 : null }); return `<div class="set"><p>큐에서 지우는 때</p>${pick("early", [["no", "다 만든 뒤에"], ["yes", "꺼내자마자"]], s.early)}<p>시험할 저녁</p>${pick("eve", [["calm", "평소 저녁"], ["off", "서버 A가 꺼진 저녁"]], s.eve)}</div>` + lanes(r, { span: 105, marks: [0, 30, 60] }) + gift(r.sets); },
         hint: ["지우는 때를 바꾼 채로 두 저녁을 모두 눌러 보세요.", "‘꺼내자마자’를 고르고 ‘서버 A가 꺼진 저녁’을 누르세요."],
@@ -104,28 +104,28 @@
         id: "vis", nav: "숨기는 시간", title: "얼마 동안 숨겨 두면 될까요?",
         ctx: "다 만든 뒤에 지우기로 했어요. 바꿀 것은 숨기는 시간이에요",
         text: says("수아", "주문 담당", "꽃다발이 두 개 가지 않게만 해 주세요. 그리고 서버가 꺼지는 날에도 8시 30분 배송 차는 놓치면 안 돼요. 하루 늦게 가니까요.") +
-          "<p>주문은 8시 10분에 들어왔어요. 숨기는 시간을 바꾸면 두 저녁이 함께 바뀌어요. <b>두 저녁 모두</b> 괜찮은 시간을 찾아보세요.</p>" +
+          "<p>주문은 8시 10분에 들어왔어요. 숨기는 시간을 바꾸면 두 저녁이 함께 바뀌어요. <b>두 저녁 모두</b> 괜찮은 시간을 찾아보세요. 나중에 주문 번호로 걸러 낼 수도 있지만, 그때는 카드를 벌써 두 벌 찍은 뒤예요.</p>" +
           word("가시성 타임아웃", "꺼낸 메시지를 다른 서버에게 숨겨 두는 시간이에요. 큐에 정해 둬요."),
         init: () => ({ v: 1, did: false }),
         act: { v: (s, v) => { if (s.v === v) return false; s.v = v; s.did = true; } },
-        goals: s => { const vis = DIAL[s.v][0]; return [["긴 편지를 써도 꽃다발이 하나만 간다", run({ vis }).sets === 1], ["서버 A가 꺼져도 배송 차에 싣는다", s.did && run({ vis, kill: 20 }).last <= VAN]]; },
+        goals: s => { const vis = DIAL[s.v][0]; return [["긴 편지를 써도 꽃다발이 하나만 간다", run({ vis }).sets === 1], ["서버 A가 꺼져도 배송 차에 싣는다", s.did && run({ vis, kill: 20 }).first <= VAN]]; },
         tell: s => {
           if (!s.did) return null;
           const vis = DIAL[s.v][0], a = run({ vis }), b = run({ vis, kill: 20 });
           return a.sets > 1 ? ["no", `긴 편지의 꽃다발이 ${a.sets}개예요`, "만드는 데 50초가 걸리는데 그보다 먼저 다시 보여요. 숨기는 시간은 <b>가장 오래 걸리는 일보다</b> 길어야 해요."]
-            : b.last > VAN ? ["no", "꺼진 서버의 주문이 배송 차를 놓쳤어요", `서버 A는 꺼졌는데 큐는 그 사실을 몰라요. ${DIAL[s.v][1]}이 다 지나야 다른 서버가 꺼낼 수 있어요.`]
+            : b.first > VAN ? ["no", "꺼진 서버의 주문이 배송 차를 놓쳤어요", `서버 A는 꺼졌는데 큐는 그 사실을 몰라요. ${DIAL[s.v][1]}이 다 지나야 다른 서버가 꺼낼 수 있어요.`]
             : ["ok", "두 저녁 모두 꽃다발이 하나예요", `50초짜리 일이 끝난 뒤에 다시 보이고, 서버가 꺼져도 ${DIAL[s.v][1]} 뒤에는 다른 서버가 이어받아요. 일하는 시간보다 <b>넉넉하되 너무 길지 않게</b> 잡으면 돼요.`];
         },
-        board: s => { const vis = DIAL[s.v][0], a = run({ vis }), b = run({ vis, kill: 20 }); return dial(s) + night("평소 저녁", lanes(a, { span: 105, marks: [0, 30, 60], names: a.takes.length > 2 ? ["A", "B", "C"] : ["A", "B"] }) + gift(a.sets)) + night("서버 A가 20초 만에 꺼진 저녁", lanes(b, { span: 1290, marks: [0, 300, 600, 900], van: true }) + `<p class="gift ${b.last <= VAN ? "ok" : "no"}"><b>${b.last <= VAN ? `${clock(b.last)}에 카드가 나와 차에 실었어요` : "8시 30분까지 카드가 안 나왔어요"}</b></p>`); },
+        board: s => { const vis = DIAL[s.v][0], a = run({ vis }), b = run({ vis, kill: 20 }); return dial(s) + night("평소 저녁", lanes(a, { span: 105, marks: [0, 30, 60] }) + gift(a.sets)) + night("서버 A가 20초 만에 꺼진 저녁", lanes(b, { span: 1290, marks: [0, 300, 600, 900], van: true }) + `<p class="gift ${b.first <= VAN ? "ok" : "no"}"><b>${b.first <= VAN ? `${clock(b.first)}에 카드가 나와 차에 실었어요` : "8시 30분까지 카드가 안 나왔어요"}</b></p>`); },
         hint: ["긴 편지는 50초가 걸려요. 꺼진 서버의 주문은 숨기는 시간이 다 지나야 다시 보여요.", "숨기는 시간을 2분에 맞춰 보세요."],
         next: "며칠 뒤, 카드 서버가 자꾸 멈춰요"
       },
       {
         id: "dlq", nav: "늘 실패하는 주문", title: "이 주문만 꺼내면 서버가 멈춰요",
-        ctx: "숨기는 시간을 2분으로 바꾼 뒤로 두 개씩 가는 일은 없어졌어요",
-        text: says("도윤", "함께 일하는 개발자", "1311번 글에 우리 프로그램이 못 그리는 그림 문자가 있어요. 그걸 꺼낸 서버는 멈췄다가 다시 켜지고, 2분 뒤에는 다른 서버가 또 꺼내서 멈춰요. 그사이 다른 주문이 밀려요.") +
-          "<p>숨기는 시간을 늘려도 언젠가 다시 나와요. SQS에는 <b>몇 번 꺼내도 안 지워지면</b> 다른 큐로 옮기는 설정이 있어요. 몇 번으로 할지 정해 보세요.</p>" +
-          word("DLQ(배달 못한 편지 대기열)", "처리하지 못한 메시지를 따로 옮겨 두는 큐예요."),
+        ctx: "팀에서 숨기는 시간을 2분으로 정했어요. 그 뒤로 두 개씩 가는 일은 없어졌어요",
+        text: says("도윤", "함께 일하는 개발자", "1311번 글에 우리 프로그램이 못 그리는 이모지가 있어요. 그걸 꺼낸 서버는 멈췄다가 다시 켜지고, 2분 뒤에는 다른 서버가 또 꺼내서 멈춰요. 그사이 다른 주문이 밀려요.") +
+          "<p>숨기는 시간을 늘려도 언젠가 다시 나와요. 이모지는 고치면 되지만, 다음에는 무엇 때문에 멈출지 미리 다 알 수 없어요. SQS에는 <b>몇 번 꺼내도 안 지워지면</b> 다른 큐로 옮기는 설정이 있어요. 몇 번으로 할지 정해 보세요.</p>" +
+          word("DLQ(Dead-Letter Queue)", "처리하지 못한 메시지를 따로 옮겨 두는 큐예요. 우리말로는 ‘배달 못한 편지 대기열’이라고 하고, 대기열은 큐와 같은 말이에요."),
         init: () => ({ on: false, n: 1 }),
         act: { on: s => { s.on = !s.on; }, n: (s, v) => { if (s.n === v) return false; s.n = v; } },
         goals: s => [["1311번이 카드 큐에서 빠진다", s.on], ["다시 하면 되는 주문은 카드 큐에 남는다", s.on && s.n > 1]],
@@ -137,9 +137,9 @@
       },
       {
         id: "redrive", nav: "되돌리기", title: "빼 둔 주문도 꽃을 받아야 해요",
-        ctx: "세 번 꺼내도 안 되면 DLQ로 옮기기로 했어요",
-        text: says("수아", "주문 담당", "1311번 손님에게 아직 꽃을 못 보냈어요. 그림 문자를 지워도 되는지 여쭤보니 꼭 넣어 달라고 하세요. 언제 보낼 수 있을까요?") +
-          "<p>도윤 님이 그림 문자를 그리도록 고친 프로그램을 가져왔어요. 아직 카드 서버에 올리지는 않았어요. DLQ의 메시지는 원래 큐로 되돌릴 수 있어요. 카드가 나오게 해 보세요.</p>",
+        ctx: "팀에서 세 번 꺼내도 안 되면 DLQ로 옮기기로 정했어요",
+        text: says("수아", "주문 담당", "1311번 손님에게 아직 꽃을 못 보냈어요. 이모지를 지워도 되는지 여쭤보니 꼭 넣어 달라고 하세요. 언제 보낼 수 있을까요?") +
+          "<p>도윤 님이 이모지를 그리도록 고친 프로그램을 가져왔어요. 아직 카드 서버에 올리지는 않았어요. DLQ의 메시지는 원래 큐로 되돌릴 수 있어요. 카드가 나오게 해 보세요.</p>",
         init: () => ({ fixed: false, at: "dlq", fails: 3, back: false }),
         act: {
           fix: s => { if (s.fixed) return false; s.fixed = true; s.back = false; },
@@ -148,8 +148,8 @@
         goals: s => [["1311번의 카드가 나온다", s.at === "card"]],
         tell: s => s.at === "card" ? ["ok", "1311번 카드가 나왔어요", "DLQ에 남아 있었으니 손님에게 글을 다시 받지 않아도 됐어요. <b>까닭을 고친 다음</b> 되돌리면 돼요."]
           : s.back ? ["no", "세 번 더 멈추고 DLQ로 돌아왔어요", "되돌리기는 메시지를 옮기기만 해요. 카드 서버의 프로그램이 그대로라 똑같이 멈춰요."]
-          : s.fixed ? ["", "이제 그림 문자도 그릴 수 있어요", "1311번은 아직 DLQ에 있어요. DLQ의 메시지는 카드 서버가 꺼내지 않아요."] : null,
-        board: s => `<div class="flow"><div class="bx"><b>카드 큐</b><small>${s.at === "card" ? "1311번을 꺼내 갔어요" : "비어 있어요"}</small></div><div class="bx srv ${s.fixed ? "new" : ""}"><b>카드 서버</b><small>${s.fixed ? "고친 프로그램" : "그림 문자에서 멈추는 프로그램"}</small></div><div class="bx ${s.at === "card" ? "good" : ""}"><b>1311번 카드</b><small>${s.at === "card" ? "나왔어요" : "아직 없어요"}</small></div></div>
+          : s.fixed ? ["", "이제 이모지도 그릴 수 있어요", "1311번은 아직 DLQ에 있어요. DLQ의 메시지는 카드 서버가 꺼내지 않아요."] : null,
+        board: s => `<div class="flow"><div class="bx"><b>카드 큐</b><small>${s.at === "card" ? "1311번을 꺼내 갔어요" : "비어 있어요"}</small></div><div class="bx srv ${s.fixed ? "new" : ""}"><b>카드 서버</b><small>${s.fixed ? "고친 프로그램" : "이모지에서 멈추는 프로그램"}</small></div><div class="bx ${s.at === "card" ? "good" : ""}"><b>1311번 카드</b><small>${s.at === "card" ? "나왔어요" : "아직 없어요"}</small></div></div>
           <div class="bx dlq"><b>DLQ</b>${s.at === "dlq" ? `<span class="slip">1311번 · ${s.fails}번 멈춤</span>` : "<small>비어 있어요</small>"}</div>
           <div class="below"><button type="button" class="do" data-act="back" ${s.at === "dlq" ? "" : "disabled"}>카드 큐로 되돌리기</button><button type="button" class="do" data-act="fix" ${s.fixed ? "disabled" : ""}>고친 프로그램 올리기</button></div>`,
         hint: ["1311번이 DLQ로 간 까닭이 아직 남아 있나요?", "‘고친 프로그램 올리기’를 누른 다음 ‘카드 큐로 되돌리기’를 누르세요."],
@@ -159,15 +159,15 @@
         id: "say", nav: "내 말로", title: "이제 절대 두 번 안 가나요?",
         ctx: "한 달 동안 꽃다발이 두 개 간 일이 없었어요",
         text: says("수아", "주문 담당", "이제 꽃다발이 두 개 가는 일은 <b>절대</b> 없다고 손님들께 말씀드려도 되죠?") +
-          "<p>우리가 쓰는 큐는 <b>표준 큐</b>예요. 표준 큐는 메시지를 한 번 이상 꼭 전해 주는 대신, 아주 드물게 같은 메시지를 두 번 줄 수 있어요.</p>",
+          "<p>큐에는 두 종류가 있고, 우리가 쓰는 것은 <b>표준 큐</b>예요. 다른 하나는 뒤의 실습에서 만나요. 표준 큐는 메시지를 한 번 이상 꼭 전해 주는 대신, 아주 드물게 같은 메시지를 두 번 줄 수 있어요.</p>",
         say: {
           ask: "언제 다시 두 번 갈 수 있는지, 그때 무엇으로 막을지 답해 보세요.",
-          checks: ["만드는 시간이 숨기는 시간보다 길어지면 또 겹쳐요", "표준 큐는 드물게 같은 주문을 두 번 줘요", "만들기 전에 그 <b>주문 번호</b>를 이미 만들었는지 확인하면 막을 수 있어요"],
-          answer: "“거의 없지만 절대는 아니에요. 편지가 아주 길어서 2분을 넘기면 또 겹치고, 표준 큐는 드물게 같은 주문을 두 번 주기도 해요. 그래서 주문 번호로 이미 만든 카드인지 확인하게 해 둘게요. 그러면 두 번 꺼내도 꽃다발은 하나예요.”"
+          checks: ["만드는 시간이 숨기는 시간보다 길어지면 또 겹쳐요", "표준 큐는 드물게 같은 주문을 두 번 줘요", "꽃다발을 묶기 전에 그 <b>주문 번호</b>로 이미 묶었는지 확인하면 막을 수 있어요"],
+          answer: "“거의 없지만 절대는 아니에요. 편지가 아주 길어서 2분을 넘기면 또 겹치고, 표준 큐는 드물게 같은 주문을 두 번 주기도 해요. 그래서 꽃다발을 묶기 직전에 그 주문 번호로 이미 묶었는지 확인하게 해 둘게요. 그러면 카드가 두 벌 나와도 꽃다발은 하나예요.”"
         },
-        init: () => ({ v: 3, work: 5, eve: "calm" }),
-        act: { v: (s, v) => { if (s.v === v) return false; s.v = v; }, work: (s, v) => { if (s.work === v) return false; s.work = v; }, eve: (s, k) => { if (s.eve === k) return false; s.eve = k; } },
-        board: s => { const r = run({ vis: DIAL[s.v][0], work: s.work * 10, kill: s.eve === "off" ? 20 : null }); return `<p class="free">편지 길이까지 바꿔 보며 내 답을 확인해 보세요.</p>` + dial(s) + `<label class="dial"><span>편지 <b>${s.work}장</b> · 만드는 데 ${sec(s.work * 10)}</span><input type="range" min="1" max="18" value="${s.work}" data-act="work" aria-label="편지 장수" aria-valuetext="${s.work}장"></label>` + pick("eve", [["calm", "평소 저녁"], ["off", "서버 A가 꺼진 저녁"]], s.eve) + lanes(r, { span: 420, marks: [0, 60, 120, 180, 240, 300], names: ["A", "B", "C"] }) + gift(r.sets); }
+        init: () => ({ v: 3, work: 5, eve: "calm", once: false }),
+        act: { once: s => { s.once = !s.once; }, v: (s, v) => { if (s.v === v) return false; s.v = v; }, work: (s, v) => { if (s.work === v) return false; s.work = v; }, eve: (s, k) => { if (s.eve === k) return false; s.eve = k; } },
+        board: s => { const r = run({ vis: DIAL[s.v][0], work: s.work * 10, kill: s.eve === "off" ? 20 : null }); return `<p class="free">편지 길이까지 바꿔 보며 내 답을 확인해 보세요.</p>` + dial(s) + `<label class="dial"><span>편지 <b>${s.work}장</b> · 만드는 데 ${sec(s.work * 10)}</span><input type="range" min="1" max="18" value="${s.work}" data-act="work" aria-label="편지 장수" aria-valuetext="${s.work}장"></label>` + pick("eve", [["calm", "평소 저녁"], ["off", "서버 A가 꺼진 저녁"]], s.eve) + lanes(r, { span: 420, marks: [0, 60, 120, 180, 240, 300]}) + `<button type="button" class="sw" role="switch" aria-checked="${s.once}" data-act="once"><i></i>꽃다발을 묶기 전에 주문 번호 확인하기</button>` + gift(s.once ? Math.min(1, r.sets) : r.sets); }
       }
     ]
   });
