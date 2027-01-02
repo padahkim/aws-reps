@@ -967,6 +967,7 @@ main:has(> .lab-shell) {
   .play-strip:hover,
   .game-card:hover {
     border-color: var(--accent);
+    text-decoration: none;
   }
 }
 
