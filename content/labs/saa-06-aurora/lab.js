@@ -30,7 +30,7 @@
     return `<div class="db ${off ? "off" : main ? "main" : "sub2"}" data-k="db${n}">${ic}<b>race-${n}</b><small>${off ? "멈춤" : main ? "원본" : "읽기용 DB"}</small>${o.load ? `<div class="meter ${v > 100 ? "hot" : ""}"><i><u style="width:${Math.min(100, v / 2.4)}%"></u></i><b>${Math.round(v)}%</b></div>` : ""}${o.trim && !main && !s.down ? `<button type="button" class="do" data-act="cut" data-arg="${n}" aria-label="race-${n} 빼기">빼기</button>` : ""}</div>`;
   };
   const cluster = (s, o = {}) => `<div class="clu"><div class="azs">${["a", "b", "c"].map(z => { const down = o.down === z, ns = s.dbs.filter(n => AZ[n] === z); return `<section class="az ${down ? "off" : ""}" data-k="az${z}"><header><b>AZ ${z}</b>${down ? "<span>멈춤</span>" : ""}</header><div class="in">${ns.map(n => inst(s, n, o)).join("") || '<p class="empty">DB 없음</p>'}</div></section>`; }).join("")}</div>
-    <div class="store"><p><b>함께 쓰는 저장소</b> 데이터는 모두 여기에 있어요</p><div>${["a", "b", "c"].map(z => `<span class="${o.down === z ? "off" : ""}"><i></i><i></i>${o.down === z ? "AZ " + z + " 멈춤" : "AZ " + z + "에 두 벌"}</span>`).join("")}</div></div></div>`;
+    <div class="store"><p><b>함께 쓰는 저장소</b> 데이터는 모두 여기에 있어요. 한 AZ가 멈춰도 남아요</p><div>${["a", "b", "c"].map(z => `<span class="${o.down === z ? "off" : ""}"><i></i><i></i>${o.down === z ? "AZ " + z + " 멈춤" : "AZ " + z + "에 두 벌"}</span>`).join("")}</div></div></div>`;
 
   /* ── 훈련 기록 훑기(split) ── */
   const STEP = ["훈련 시작 전", "5초 뒤", "28초 뒤", "1분 뒤", "20분 뒤"];
@@ -47,8 +47,8 @@
   /* ── 주소 고르기(addr, read) ── */
   const where = (s, a) => to(s, a).map(n => `race-${n}`).join(", ");
   const chips = (s, kind) => `<div class="tray"><p>콘솔에 나온 주소와 지금 이어지는 DB</p>${["c", "r", ...s.dbs.map(String)].map(a => `<button type="button" class="chip" data-k="ad${a}" data-drag="${a}" ${s[kind] === a ? "disabled" : ""}><b>${name(a)}</b><small>지금은 ${where(s, a)}</small></button>`).join("")}</div>`;
-  const addr = s => app(s, [saves(s) ? "저장됨" : `저장 거절. ${to(s, s.save).length > 1 ? "읽기용 DB로 이어졌어요" : `race-${to(s, s.save)[0]}은 읽기용이에요`}`, saves(s)], ["잘 열려요", true], { drop: "save" }) + chips(s, "save") + cluster(s) +
-    `<div class="below"><button type="button" class="do" data-act="over">훈련 한 번 더 하기 (race-${s.w} 멈추기)</button></div>`;
+  const addr = s => app(s, [saves(s) ? "저장됨" : `저장 거절. ${to(s, s.save).length > 1 ? "읽기용 DB로 이어졌어요" : `race-${to(s, s.save)[0]} DB는 읽기용이에요`}`, saves(s)], ["잘 열려요", true], { drop: "save" }) + chips(s, "save") + cluster(s) +
+    `<div class="below"><button type="button" class="do" data-act="over">그림에서 훈련 한 번 더 하기 (race-${s.w} 멈춤)</button></div>`;
   const over = s => s.dbs.every(n => load(s, n) <= 100);
   const read = s => app(s, [load(s, s.w) > 100 ? "밀리고 있어요" : "저장됨", load(s, s.w) <= 100], [over(s) ? "잘 열려요" : "늦게 열려요", over(s)], { drop: "read" }) + chips(s, "read") + cluster(s, { load: true }) +
     `<div class="below"><button type="button" class="do" data-act="more" ${s.dbs.includes(4) ? "disabled" : ""}>${s.dbs.includes(4) ? "race-4를 만들었어요" : "읽기용 DB 한 대 더 만들기"}</button></div><p class="legend">부하는 DB가 하는 일의 양이고, 숫자는 모두 가상이에요. DB 한 대는 100%까지 견뎌요.</p>`;
@@ -56,8 +56,8 @@
   /* ── 읽기용을 뺀 채 AZ 멈추기(none) ── */
   const none = s => {
     const ok = saves(s);
-    return app(s, [ok ? s.down ? "잠깐 끊겼다가 다시 저장됨" : "저장됨" : "저장 실패. 이어질 DB가 없어요", ok], [ok ? "잘 열려요" : "안 열려요", ok]) + cluster(s, { trim: true, down: s.down ? "a" : "" }) +
-      `<div class="below"><button type="button" class="do" data-act="add" ${s.down || s.dbs.length > 3 ? "disabled" : ""}>뺀 DB 되돌리기</button><button type="button" class="do main" data-act="down">${s.down ? "AZ a 다시 켜기" : "AZ a 멈춰 보기 (훈련)"}</button></div>`;
+    return app(s, [ok ? s.down ? "잠깐 끊겼다가 다시 저장됨" : "저장됨" : "저장 실패. 이어질 DB가 없어요", ok], [ok ? readers(s).length ? "잘 열려요" : "잘 열려요. 읽기용이 없어서 원본이 답해요" : "안 열려요", ok]) + cluster(s, { trim: true, down: s.down ? "a" : "" }) +
+      `<div class="below"><button type="button" class="do" data-act="add" ${s.down || s.dbs.length > 3 ? "disabled" : ""}>뺀 DB 되돌리기</button><button type="button" class="do main" data-act="down">${s.down ? "훈련 전으로 되돌리기" : "AZ a 멈춰 보기 (훈련)"}</button></div>`;
   };
 
   /* ── 가린 표(say) ── */
@@ -85,10 +85,10 @@
     scenes: [
       {
         id: "split", nav: "훈련 20분 뒤", title: "훈련은 끝났는데 신청이 저장되지 않아요",
-        ctx: "이듬해 봄, 대회 3주 전이에요. 지난달에 DB를 Aurora로 옮겼어요",
+        ctx: "이듬해 봄, 대회 3주 전이에요. 지난달에 DB를 장애 조치가 더 빠른 Aurora로 옮겼어요",
         text: s => (s.t > 3 ? `<p>한결 님에게는 <b>DB는 멀쩡하고, 사이트에 적어 둔 주소가 문제</b>라고 답했어요. DB를 만들 때 race-1의 주소를 그대로 적어 뒀거든요.</p><p>이제 그 주소를 바꿔서 신청이 저장되게 해야 해요.</p>`
           : says("한결", "대회 운영 담당", "장애 훈련이 28초 만에 끝났다고 하셨잖아요. 그런데 20분째 참가 신청을 누르면 ‘저장할 수 없어요’가 떠요. 코스 안내나 신청 내역은 잘 열리는데요.") +
-            word("Aurora", "AWS가 만든 관계형 DB예요. 데이터를 DB 밖의 <b>저장소</b>에 두고, DB 세 대가 함께 써요. 원본이 멈추면 읽기용 DB 한 대가 원본이 돼요.") +
+            word("Aurora", "AWS가 만든 관계형 DB예요. RDS에서는 DB마다 데이터를 따로 가졌는데, Aurora는 DB 밖의 <b>저장소</b> 하나를 DB들이 함께 써요. 대기본은 따로 없어요. 원본이 멈추면 조회를 받던 읽기용 DB 한 대가 저절로 원본이 돼요.") +
             "<p>왜 저장만 안 될까요?</p>" + opts(WHY, s) + (s.guess ? "<p>막대를 끌어 훈련 때 무슨 일이 있었는지 끝까지 훑어보세요.</p>" : "")),
         init: () => ({ guess: null, t: 0 }),
         act: { t: (s, v) => { if (!s.guess) return false; s.t = v; } },
@@ -96,7 +96,7 @@
         tell: s => !s.guess || !s.t ? null : s.t === 1 ? ["", "원본이 멈춰서 저장이 끊겼어요", "여기까지는 훈련대로예요."]
           : s.t === 2 ? ["", "새 원본이 섰어요", "race-2는 같은 저장소를 쓰고 있어서 데이터를 옮길 일이 없어요. 그래서 빨라요. 그런데 사이트는 아직 race-1에 저장하려고 해요."]
           : s.t === 3 ? ["", "race-1이 돌아왔어요. 읽기용으로요", "원본은 이미 race-2예요. race-1은 이제 저장을 거절해요."]
-          : [s.guess === "role" ? "ok" : "", s.guess === "role" ? "예상대로 race-1이 저장을 받지 않아요" : "예상과 달랐어요 — race-1은 켜졌지만 저장을 받지 않아요", "새 원본은 28초에 이미 섰어요. 사이트만 옛 원본의 주소를 계속 쓰고 있어요."],
+          : [s.guess === "role" ? "ok" : "", s.guess === "role" ? "예상대로 race-1이 저장을 받지 않아요" : "예상과 달랐어요 — race-1은 켜졌지만 저장을 받지 않아요", "새 원본은 28초에 이미 섰어요. 예전의 대기본은 원본의 주소를 물려받았지만, Aurora의 DB는 저마다 자기 주소를 그대로 갖고 있어요. 그래서 사이트만 옛 원본의 주소를 쓰고 있어요."],
         board: split,
         hint: ["맞히지 않아도 괜찮아요. 하나를 고르면 막대를 끌 수 있어요.", "예상을 고르고 막대를 오른쪽 끝까지 끄세요."],
         next: "적어 둔 주소 바꾸기"
@@ -105,7 +105,7 @@
         id: "addr", drag: true, nav: "저장할 주소", title: "다음에 또 멈춰도 저장되게 해 주세요",
         ctx: "사이트에는 race-1의 주소가 적혀 있고, 지금 원본은 race-2예요",
         text: says("한결", "대회 운영 담당", "신청은 지금 바로 되게 해 주세요. 그리고 대회 날 또 멈추면, 그때는 아무도 주소를 고치고 있을 틈이 없어요.") +
-          "<p>‘저장할 때’ 칸에 적을 주소를 골라 옮긴 다음, 훈련을 한 번 더 해서 정말 이어지는지 확인해 보세요.</p>" + word("클러스터", "저장소 하나를 함께 쓰는 DB들의 묶음이에요. 지금은 race-1, race-2, race-3이 한 묶음이에요."),
+          "<p>‘저장할 때’ 칸에 적을 주소를 골라 옮긴 다음, 그림에서 훈련을 한 번 더 해서 정말 이어지는지 확인해 보세요. 조회는 지금 잘 열리니 그대로 둘게요.</p>" + word("클러스터", "저장소 하나를 함께 쓰는 DB들의 묶음이에요. 지금은 race-1, race-2, race-3이 한 묶음이에요. 묶음에 주소가 둘(클러스터 주소, 리더 주소) 있고, DB마다 하나씩 더 있어요. 리더는 ‘읽는 쪽(reader)’이라는 뜻이에요."),
         init: () => begin({ w: 2, kept: false, last: null }),
         act: {
           drop: (s, [a]) => { if (s.save === a) return false; s.save = a; s.kept = false; s.last = "set"; },
@@ -113,11 +113,11 @@
         },
         goals: s => [["신청이 지금 저장된다", saves(s)], ["훈련을 한 번 더 해도 주소를 고치지 않고 저장된다", s.kept]],
         tell: s => !s.last ? null : s.kept ? ["ok", "주소를 그대로 뒀는데 새 원본에 저장돼요", "클러스터 주소는 언제나 <b>지금 원본</b>으로 이어져요. 앱이 DB 세 대를 돌아다니며 원본을 찾게 만들 수도 있지만, 이 주소가 이미 그 일을 해 줘요."]
-          : s.save === "r" ? ["no", "저장이 거절돼요", "리더 주소는 읽기용 DB로만 이어져요. 저장은 원본만 받아요."]
+          : s.save === "r" ? ["no", "저장이 거절돼요", "읽기용 DB가 있으면 리더 주소는 그쪽으로 이어져요. 저장은 원본만 받아요."]
           : s.last === "set" && saves(s) ? ["", "지금은 저장돼요", s.save === "c" ? "다음 훈련에도 이어질까요? 훈련을 한 번 더 해 보세요." : `지금 원본인 race-${s.w}의 주소를 적었어요. 원본이 또 바뀌어도 이어질까요? 훈련을 한 번 더 해 보세요.`]
-          : s.last === "back" && saves(s) ? ["", `원본이 race-${s.w}로 돌아와서 다시 저장돼요`, "급할 때는 이렇게 되돌릴 수도 있어요. 그런데 다음에 또 바뀌면 어떻게 될까요?"]
-          : s.last === "broke" ? ["no", "원본이 바뀌자 또 저장이 안 돼요", `race-${s.save}의 주소는 언제나 race-${s.save}로만 이어져요. 원본이 바뀔 때마다 사람이 고쳐야 해요.`]
-          : ["no", "이 DB는 지금 읽기용이에요", `race-${s.save}는 저장을 거절해요. 지금 원본은 race-${s.w}예요.`],
+          : s.last === "back" && saves(s) ? ["", `원본이 다시 바뀌어서, 지금은 저장돼요`, "급할 때는 이렇게 되돌릴 수도 있어요. 그런데 다음에 또 바뀌면 어떻게 될까요?"]
+          : s.last === "broke" ? ["no", "원본이 바뀌자 또 저장이 안 돼요", `race-${s.save}의 주소는 언제나 그 한 대로만 이어져요. 원본이 바뀔 때마다 사람이 고쳐야 해요.`]
+          : ["no", "이 DB는 지금 읽기용이에요", `적은 주소의 DB는 저장을 거절해요. 지금 원본: race-${s.w}`],
         board: addr,
         hint: ["주소마다 ‘지금 이어지는 DB’가 적혀 있어요. 훈련을 하면 어느 주소의 것이 따라 바뀌나요?", "‘클러스터 주소’를 ‘저장할 때’ 칸에 옮기고 훈련을 한 번 더 하세요."],
         next: "3주 뒤, 대회 날"
@@ -126,14 +126,14 @@
         id: "read", drag: true, nav: "조회할 주소", title: "읽기용 DB 한 대는 왜 놀고 있어요?",
         ctx: "대회 날 오후예요. 순위표는 캐시가 맡고, 저마다 다른 ‘내 기록’ 조회가 DB로 와요",
         text: says("도윤", "같은 팀 개발자", "기록이 늦게 열린다고 해서 보니 읽기용 DB가 두 대인데 race-3만 넘치고 race-2는 놀고 있어요. 한 대 더 만들면 될까요?") +
-          "<p>사이트의 ‘조회할 때’ 칸에는 race-3의 주소가 적혀 있어요. 주소를 바꾸거나 DB를 더 만들어서, 기록이 잘 열리게 해 주세요.</p>",
+          "<p>봄 훈련 뒤로 원본은 다시 race-1이에요. 그때 저장할 주소만 고치고 ‘조회할 때’ 칸에는 race-3의 주소를 그대로 뒀어요. 주소를 바꾸거나 DB를 더 만들어서, 기록이 잘 열리게 해 주세요.</p>",
         init: () => begin({ w: 1, save: "c", last: null }),
         act: {
           drop: (s, [a]) => { if (s.read === a) return false; s.read = a; s.last = "set"; },
           more: s => { if (s.dbs.includes(4)) return false; s.dbs.push(4); s.last = "more"; }
         },
         goals: s => [["어느 DB도 100%를 넘지 않는다", over(s)]],
-        tell: s => !s.last ? null : over(s) ? ["ok", "세 대가 조회를 나눠 받아요", "리더 주소는 사이트가 연결을 맺을 때마다 읽기용 DB 하나를 골라 줘요. 그래서 새로 만든 race-4도 주소를 고치지 않고 일을 나눠 받았어요."]
+        tell: s => !s.last ? null : over(s) ? ["ok", "세 대가 조회를 나눠 받아요", "리더 주소는 사이트가 연결을 맺을 때마다 읽기용 DB 하나를 골라 줘요. 도윤 님 말대로 한 대가 더 필요했지만, 주소부터 바꿔야 새 DB에도 일이 가요. 원본이 바뀌면 그때의 읽기용 DB로 이어져요."]
           : to(s, s.read).includes(s.w) ? ["no", "원본이 조회까지 떠안았어요", `${s.read === "c" ? "클러스터 주소는 언제나 원본으로 이어져요." : "race-1은 지금 원본이에요."} 기록 저장이 밀리고, 읽기용 DB는 모두 놀아요.`]
           : s.read === "r" ? ["", "이제 읽기용 DB가 모두 일해요", "조회를 두 대가 나눠 받아서 120%씩이에요. 아직 조금 넘쳐요."]
           : s.last === "more" ? ["no", "새로 만든 race-4도 놀고 있어요", `사이트는 여전히 race-${s.read}에만 물어요. 몇 대를 더 만들어도 같아요.`]
@@ -157,12 +157,12 @@
             if (s.down) { const next = live(s)[0]; if (next) s.w = next; }
           }
         },
-        goals: s => [["읽기용 DB를 한 대까지 줄이거나 모두 뺀다", s.dbs.length <= 2], ["AZ a가 멈춰도 신청이 이어진다", s.down && saves(s)]],
+        goals: s => [["DB를 네 대에서 두 대 이하로 줄인다", s.dbs.length <= 2], ["AZ a가 멈춰도 신청이 이어진다", s.down && saves(s)]],
         tell: s => !s.moved ? null : !s.down ? ["", `읽기용 DB가 ${s.dbs.length - 1}대 있어요`, "이대로 AZ a가 멈추면 신청이 이어질까요? 멈춰 보세요."]
           : !saves(s) ? s.dbs.length > 1 ? ["no", "두 대가 함께 멈췄어요", "남긴 race-4도 원본과 같은 AZ a에 있어요. 대신할 DB는 다른 AZ에 있어야 해요."]
             : ["no", "데이터는 그대로인데 저장을 받을 DB가 없어요", "저장소는 세 AZ에 있지만 DB는 한 대뿐이었어요. AZ 전체가 멈췄으니 사람이 다른 AZ에 DB를 새로 만들 때까지 신청을 못 받아요."]
-          : s.dbs.length > 2 ? ["", "신청은 이어져요. 그런데 더 줄일 수 있어요", `race-${s.w} 한 대가 원본을 대신했어요. AZ a를 다시 켜고 더 빼 보세요.`]
-          : ["ok", "한 대만 남겨도 신청이 이어져요", `race-${s.w}가 원본을 대신했어요. 한결 님에게는 <b>다른 AZ에 한 대는 남기자</b>고 답했어요. 그 한 대는 평소에 조회도 받아서 놀지 않아요.`],
+          : s.dbs.length > 2 ? ["", "신청은 이어져요. 그런데 더 줄일 수 있어요", `race-${s.w} 한 대가 원본을 대신했어요. 훈련 전으로 되돌리고 더 빼 보세요.`]
+          : ["ok", "한 대만 남겨도 신청이 이어져요", `남은 race-${s.w} DB가 원본을 대신했어요. 한결 님에게는 <b>다른 AZ에 한 대는 남기자</b>고 답했어요. 그 한 대는 평소에 얼마 안 되는 조회도 받아 줘요.`],
         board: none,
         hint: ["저장소가 살아 있어도 저장을 받아 줄 DB가 한 대는 있어야 해요. 어느 AZ에 있어야 할까요?", "race-4와 race-3을 빼고 race-2를 남긴 다음 AZ a를 멈추세요."],
         next: "도윤 님의 질문에 답하기"
