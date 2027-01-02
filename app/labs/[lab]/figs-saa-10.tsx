@@ -276,7 +276,7 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
       run: "1초 돌려 보기",
       ask: "모두 처리하면서 비용도 아낄까요?",
       after: {
-        std: { title: "되지만 비쌈", state: FAIL, items: [["처리", "3,000건"], ["요금을 내는 단계", "적어도 9,000번", "bad"]], find: ["단계마다 요금을 내요", "짧은 일이 많으면 금방 쌓여요."] },
+        std: { title: "한도에 걸림", state: FAIL, items: [["시작한 기록", "3,000건 중 일부", "bad"], ["모두 하려면", "단계 요금 9,000번", "bad"]], find: ["단계마다 요금을 내요", "짧은 일이 많으면 금방 쌓여요."] },
         exp: { title: "모두 처리함", items: [["처리", "3,000건", "live"], ["요금", "실행 수와 걸린 시간", "live"]], find: ["짧고 많은 일에 맞아요", "두 번 처리해도 같은 결과라 괜찮아요."] },
         sched: { title: "기록을 못 받음", state: FAIL, items: [["정한 시각", "없음"], ["처리", "0건", "bad"]], find: ["들어오는 기록에 반응하지 않아요", "시각만 보고 움직여요."] },
       },
@@ -286,13 +286,13 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
     base: {
       hint: "서비스를 고르고, 프로그램을 연결해 보세요.",
       options: MOVING,
-      before: { title: "쓰던 프로그램", items: [["주고받는 방식", "JMS"], ["지금 연결한 곳", "ActiveMQ"]] },
+      before: { title: "쓰던 프로그램", items: [["주고받는 방식", "AMQP"], ["지금 연결한 곳", "ActiveMQ"]] },
       run: "새 주소로 연결하기",
       ask: "코드를 거의 그대로 둘 수 있을까요?",
       after: {
-        mq: { title: "연결됨", items: [["바꾼 곳", "연결할 주소", "live"], ["방식", "JMS 그대로", "live"]], find: ["같은 방식으로 말해요", "ActiveMQ를 AWS가 대신 운영해요."] },
+        mq: { title: "연결됨", items: [["바꾼 곳", "연결할 주소", "live"], ["방식", "AMQP 그대로", "live"]], find: ["같은 방식으로 말해요", "ActiveMQ를 AWS가 대신 운영해요."] },
         sqs: { title: "코드를 고쳐야 함", state: FAIL, items: [["방식", "SQS의 방식", "bad"], ["바꿀 곳", "주고받는 코드", "bad"]], find: ["둘 다 큐지만 방식이 달라요", "새로 만들 때라면 좋은 선택이에요."] },
-        kin: { title: "코드를 고쳐야 함", state: FAIL, items: [["방식", "Kinesis의 방식", "bad"], ["하는 일", "기록 흘려보내기", "bad"]], find: ["방식도 쓰임새도 달라요", "하나씩 맡아 처리하는 큐가 아니에요."] },
+        kin: { title: "코드를 고쳐야 함", state: FAIL, items: [["방식", "Kinesis의 방식", "bad"], ["하는 일", "기록 흘려보내기", "bad"]], find: ["방식도 쓰임새도 달라요", "기록을 남겨 두고 함께 읽는 곳이에요."] },
       },
     },
     flip: {
@@ -304,7 +304,7 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
       after: {
         mq: { title: "돌볼 것이 있음", state: FAIL, items: [["큐 서버의 크기", "우리가 정함", "warn"], ["몰리는 날", "크기를 다시 봄", "warn"]], find: ["되지만 일이 더 많아요", "옛 방식을 지킬 때 고르는 서비스예요."] },
         sqs: { title: "돌볼 서버가 없음", items: [["큐 서버의 크기", "안 정함", "live"], ["몰리는 날", "알아서 받음", "live"]], find: ["큐만 만들고 썼어요", "처리한 메시지는 하나씩 지워요."] },
-        kin: { title: "쓰임새가 다름", state: FAIL, items: [["처리한 기록", "그대로 남음", "warn"], ["하나씩 맡기", "직접 만들기", "bad"]], find: ["지우지 않는 곳이에요", "여러 곳이 같은 기록을 읽을 때 맞아요."] },
+        kin: { title: "쓰임새가 다름", state: FAIL, items: [["처리한 기록", "그대로 남음", "warn"], ["하나씩 맡기", "스트림에 큐를 더 만듦", "warn"]], find: ["지우지 않는 곳이에요", "여러 곳이 같은 기록을 읽을 때 맞아요."] },
       },
     },
   },

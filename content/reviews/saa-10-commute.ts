@@ -17,7 +17,7 @@ const terms: ReviewTerms = {
   lambda:["Lambda","서버를 켜 두지 않고 코드만 올려 돌리는 AWS 서비스예요."],
   cpu:["CPU 사용률","서버가 계산하느라 얼마나 바쁜지를 나타내는 숫자예요."],
   sfn:["Step Functions","여러 단계의 순서를 적어 두면 어디까지 했는지 챙기며 실행하는 서비스예요."],
-  jms:["JMS","여러 큐 프로그램이 함께 쓰는, 메시지를 주고받는 표준 방식이에요."],
+  amqp:["AMQP","여러 큐 프로그램이 함께 쓰는, 메시지를 주고받는 표준 방식이에요."],
 };
 
 const Q = "AWSSimpleQueueService/latest/SQSDeveloperGuide/";
@@ -36,7 +36,7 @@ const questions: ReviewQuestion<Saa10Fig>[] = [
     lead:"손님이 화면 앞에서 답을 기다려요.",
     body:"바로 부르고 답을 받아야 다음 화면으로 갈 수 있어요. 큐에 넣으면 ‘넣었다’는 답만 오고 결과는 나중에 나와요.",
     why:{queue:"큐에서 꺼내 처리할 때까지 손님이 결제를 못 해요.", mail:"손님에게 보여 줄 답이 오지 않아요."},
-    more:"", doc:"wellarchitected/latest/framework/rel_prevent_interaction_failure_loosely_coupled_system.html"},
+    more:"", doc:"wellarchitected/latest/framework/rel04-bp02.html"},
   fig:"refuse"},
  {id:"sqs-2", stop:"늦게 나온 카드", topic:"무엇을 보고 서버를 늘릴까",
   choices:{per:["서버 한 대에 밀린 수","큐에 쌓인 수 ÷ 서버 수"], cpu:["CPU 사용률","계산하느라 바쁜 정도"], total:["큐에 쌓인 수 그대로","서버 수와 나누지 않음"]},
@@ -170,16 +170,16 @@ const questions: ReviewQuestion<Saa10Fig>[] = [
     text:"이번에는 꽃 냉장고의 온도 기록이에요. {1초에 수천 건}이 들어오고, 기록마다 짧은 단계 세 개를 몇 초 안에 끝내요. 같은 기록을 두 번 처리해도 결과는 같아요. 비용은 되도록 아끼고 싶어요.", ask:"이번에는 무엇을 쓸까요?",
     lead:"짧은 일이 아주 많고, 두 번 해도 괜찮아요.",
     body:"Express는 5분 안에 끝나는 일을 아주 많이 돌릴 때 맞아요. 기록마다 오래 남길 진행 기록이 필요 없어요.",
-    why:{std:"할 수는 있지만 단계를 옮길 때마다 요금을 내서, 짧은 일이 아주 많으면 비싸요.", sched:"기록은 정한 시각이 아니라 쉬지 않고 들어와요."},
+    why:{std:"기본 한도로는 1초에 수백 건만 이어서 시작할 수 있어요. 한도를 올려도 단계를 옮길 때마다 요금을 내서 비싸요.", sched:"기록은 정한 시각이 아니라 쉬지 않고 들어와요."},
     more:"", doc:"step-functions/latest/dg/choosing-workflow-type.html"},
   fig:"approve"},
  {id:"sqs-11", stop:"새로 산 회사의 프로그램", topic:"쓰던 방식 그대로와 새로 만들기",
   choices:{mq:["Amazon MQ","쓰던 표준 방식 그대로"], sqs:["Amazon SQS","AWS의 방식으로 부름"], kin:["Kinesis Data Streams","기록을 남겨 두고 함께 읽음"]},
   base:{answer:"mq", key:"코드는 거의 안 고치고",
-    text:"새로 산 회사의 프로그램은 [[JMS|jms]]라는 표준 방식으로 ActiveMQ와 메시지를 주고받아요. {코드는 거의 안 고치고} AWS로 옮겨야 해요.", ask:"어디로 옮길까요?",
+    text:"새로 산 회사의 프로그램은 [[AMQP|amqp]]라는 표준 방식으로 ActiveMQ와 메시지를 주고받아요. {코드는 거의 안 고치고} AWS로 옮겨야 해요.", ask:"어디로 옮길까요?",
     lead:"주고받는 방식을 그대로 둬야 해요.",
     body:"Amazon MQ는 ActiveMQ를 AWS가 대신 운영해 줘요. 같은 방식을 쓰니 연결할 주소만 바꾸면 돼요.",
-    why:{sqs:"큐이지만 부르는 방식이 달라서 코드를 고쳐야 해요.", kin:"방식이 다르고, 하나씩 맡아 처리하는 큐도 아니에요."},
+    why:{sqs:"큐이지만 부르는 방식이 달라서 코드를 고쳐야 해요.", kin:"방식이 달라서 코드를 고쳐야 해요. 기록을 남겨 두고 여러 곳이 함께 읽을 때 맞아요."},
     more:"", doc:"amazon-mq/latest/developer-guide/welcome.html"},
   flip:{answer:"sqs", key:"처음부터 새로 만드는",
     text:"이번에는 {처음부터 새로 만드는} 프로그램이에요. 메시지 하나를 서버 한 대가 맡아 처리하고 지워요. 운영할 것은 되도록 적으면 좋겠어요.", ask:"이번에는 무엇을 쓸까요?",
@@ -216,7 +216,7 @@ const questions: ReviewQuestion<Saa10Fig>[] = [
     lead:"읽은 뒤에도 기록이 남아 있어야 해요.",
     body:"Kinesis Data Streams는 읽어도 지우지 않고 정한 기간 동안 둬요. 팀마다 저마다의 자리에서 읽고 또 읽어요.",
     why:{sns:"두 팀에 보낼 수는 있지만, 보통의 주제는 보낸 소식을 남겨 두지 않아요.", sqs:"처리하고 지우면 다시 읽을 수 없어요."},
-    more:"", doc:"streams/latest/dev/introduction.html"},
+    more:"", doc:"streams/latest/dev/kinesis-extended-retention.html"},
   fig:"notify"},
 ];
 
