@@ -12,7 +12,7 @@ const LAYERS = { each: "버전마다", same: "하나 값만", diff: "바뀐 부�
 const ONLY = { sia: "Standard-IA", zia: "One Zone-IA", flex: "Glacier Flexible" };
 const QUARTER = { gir: "Glacier Instant", deep: "Deep Archive", std: "Standard" };
 const MOVE = { rule: "수명 주기 규칙", smart: "Intelligent-Tiering", zone: "One Zone-IA" };
-const EARLY = { min: "30일 치", held: "둔 날만큼", none: "안 냄" };
+const EARLY = { min: "최소 기간만큼", held: "둔 날만큼", none: "안 냄" };
 const SHARE = { sign: "서명된 URL", cf: "CloudFront + OAC", pub: "공개 정책" };
 const BROKEN = { prev: "이전 버전", tokyo: "도쿄 사본", batch: "Batch Replication" };
 const SEND = { rule: "복제 규칙", batch: "Batch Replication", life: "수명 주기 규칙" };
@@ -77,19 +77,19 @@ const SCENES: Record<Saa05Fig, Record<Cond, TryScene>> = {
     base: {
       hint: "등급을 고르고, 가용 영역 한 곳이 파괴된 날을 겪어 보세요.",
       options: ONLY,
-      before: { title: "공연 원본 사진", items: [["읽는 때", "한 달에 한 번, 바로"], ["다른 사본", "없음"]] },
+      before: { title: "편지를 스캔한 원본 파일", items: [["읽는 때", "한 달에 한 번, 바로"], ["다른 사본", "없음"]] },
       run: "가용 영역 한 곳이 파괴된 날",
-      ask: "사진이 남고, 바로 열릴까요?",
+      ask: "파일이 남고, 바로 열릴까요?",
       after: {
-        sia: { title: "사진이 바로 열림", items: [["남은 사진", "있음", "live"], ["여는 데", "바로", "live"]], find: ["다른 가용 영역에 남아 있어요", "가끔 읽으니 꺼내는 값도 크지 않아요."] },
-        zia: { title: "사진을 잃음", state: FAIL, items: [["남은 사진", "없음", "bad"], ["다시 만들기", "할 수 없음", "bad"]], find: ["그 한 곳에 있었어요", "하나뿐인 원본은 여기에 두지 않아요."] },
-        flex: { title: "아직 안 열림", state: FAIL, items: [["남은 사진", "있음"], ["여는 데", "3~5시간", "bad"]], find: ["잃지는 않았지만 기다려야 해요", "먼저 복원을 요청해야 읽을 수 있어요."] },
+        sia: { title: "파일이 바로 열림", items: [["남은 파일", "있음", "live"], ["여는 데", "바로", "live"]], find: ["다른 가용 영역에 남아 있어요", "가끔 읽으니 꺼내는 값도 크지 않아요."] },
+        zia: { title: "파일을 잃음", state: FAIL, items: [["남은 파일", "없음", "bad"], ["다시 만들기", "할 수 없음", "bad"]], find: ["그 한 곳에 있었어요", "하나뿐인 원본은 여기에 두지 않아요."] },
+        flex: { title: "아직 안 열림", state: FAIL, items: [["남은 파일", "있음"], ["여는 데", "3~5시간", "bad"]], find: ["잃지는 않았지만 기다려야 해요", "먼저 복원을 요청해야 읽을 수 있어요."] },
       },
     },
     flip: {
       hint: "등급을 고르고, 한 달 요금과 여는 시간을 보세요.",
       options: ONLY,
-      before: { title: "공연 사진 축소판 1 TB", items: [["읽는 때", "한 달에 한 번, 바로"], ["잃어버리면", "다시 만듦"]] },
+      before: { title: "공연 영상의 미리 보기 1 TB", items: [["읽는 때", "한 달에 한 번, 바로"], ["잃어버리면", "다시 만듦"]] },
       run: "한 달 돌려 보기(가상 요금)",
       ask: "바로 열리면서 가장 쌀까요?",
       after: {
@@ -101,27 +101,27 @@ const SCENES: Record<Saa05Fig, Record<Cond, TryScene>> = {
   },
   quarter: {
     base: {
-      hint: "등급을 고르고, 회의 중에 파일을 열어 보세요.",
+      hint: "등급을 고르고, 손님 앞에서 영상을 열어 보세요.",
       options: QUARTER,
-      before: { title: "지난 정산표 1 TB", items: [["읽는 때", "석 달에 한 번"], ["여는 데", "회의 중에 바로"]] },
-      run: "회의에서 열기(가상 요금)",
+      before: { title: "지난 공연 영상 1 TB", items: [["읽는 때", "반년에 한 번"], ["여는 데", "손님 앞에서 바로"]] },
+      run: "손님 앞에서 열기(가상 요금)",
       ask: "바로 열리면서 가장 쌀까요?",
       after: {
-        gir: { title: "바로 열림", items: [["여는 데", "바로", "live"], ["한 달 평균", "15,000원", "live"]], find: ["꺼내는 값을 더해도 싸요", "드물게 읽으니 싼 보관료가 이겨요."] },
-        deep: { title: "회의가 끝남", state: FAIL, items: [["여는 데", "12시간 안", "bad"], ["한 달 평균", "9,333원"]], find: ["아직 복원 중이에요", "기다릴 수 있는 파일에만 맞아요."] },
+        gir: { title: "바로 열림", items: [["여는 데", "바로", "live"], ["한 달 평균", "10,000원", "live"]], find: ["꺼내는 값을 더해도 싸요", "보관료 5,000원 + 꺼내는 값 30,000원 ÷ 6달이에요."] },
+        deep: { title: "손님이 기다림", state: FAIL, items: [["여는 데", "12시간 안", "bad"], ["한 달 평균", "5,667원"]], find: ["아직 복원 중이에요", "기다릴 수 있는 파일에만 맞아요."] },
         std: { title: "열리지만 비쌈", state: FAIL, items: [["여는 데", "바로", "live"], ["한 달 평균", "25,000원", "bad"]], find: ["안 읽는 동안에도 비싸요", "자주 읽는 파일의 자리예요."] },
       },
     },
     flip: {
       hint: "등급을 고르고, 한 해에 한 번 꺼낸다고 셈해 보세요.",
       options: QUARTER,
-      before: { title: "10년 보관할 계약서 1 TB", items: [["읽는 때", "거의 안 읽음"], ["여는 데", "12시간 기다려도 됨"]] },
+      before: { title: "7년 보관할 세금 서류 1 TB", items: [["읽는 때", "거의 안 읽음"], ["여는 데", "하루 안이면 됨"]] },
       run: "한 해 돌려 보기(가상 요금)",
       ask: "기다릴 수 있는 만큼 싸졌을까요?",
       after: {
         gir: { title: "더 싼 곳이 있음", state: FAIL, items: [["여는 데", "바로"], ["한 달 평균", "7,500원", "warn"]], find: ["필요 없는 빠르기에 돈을 내요", "이번에는 기다려도 돼요."] },
         deep: { title: "가장 쌈", items: [["여는 데", "12시간 안", "live"], ["한 달 평균", "3,833원", "live"]], find: ["기다릴 수 있으면 여기예요", "보관료가 가장 싼 등급이에요."] },
-        std: { title: "가장 비쌈", state: FAIL, items: [["여는 데", "바로"], ["한 달 평균", "25,000원", "bad"]], find: ["10년 내내 비싼 보관료를 내요", "거의 안 읽는 파일이에요."] },
+        std: { title: "가장 비쌈", state: FAIL, items: [["여는 데", "바로"], ["한 달 평균", "25,000원", "bad"]], find: ["7년 내내 비싼 보관료를 내요", "거의 안 읽는 파일이에요."] },
       },
     },
   },
@@ -153,27 +153,27 @@ const SCENES: Record<Saa05Fig, Record<Cond, TryScene>> = {
   },
   early: {
     base: {
-      hint: "답을 고르고, 열흘째에 지워 보세요.",
+      hint: "답을 고르고, 40일째에 지워 보세요.",
       options: EARLY,
-      before: { title: "처음부터 Standard-IA에 올린 포스터", items: [["둔 날", "10일"], ["청구서", "?"]] },
-      run: "열흘째에 지우기",
+      before: { title: "처음부터 Glacier Instant에 올린 포스터", items: [["둔 날", "40일"], ["청구서", "?"]] },
+      run: "40일째에 지우기",
       ask: "며칠 치를 낼까요?",
       after: {
-        min: { title: "30일 치", items: [["둔 날", "10일"], ["안 둔 날", "20일", "warn"], ["청구서", "30일 치", "warn"]], find: ["모자란 20일도 내요", "최소 보관 기간이 30일이기 때문이에요."] },
-        held: { title: "10일 치가 아님", state: FAIL, items: [["둔 날", "10일"], ["청구서", "30일 치", "bad"]], find: ["20일 치가 더 붙었어요", "Standard였다면 둔 날만큼만 냈어요."] },
-        none: { title: "청구됨", state: FAIL, items: [["지운 뒤", "파일 없음", "dead"], ["청구서", "30일 치", "bad"]], find: ["지워도 값은 남아요", "맡긴 동안의 값과 모자란 날의 값이에요."] },
+        min: { title: "90일 치", items: [["둔 날", "40일"], ["안 둔 날", "50일", "warn"], ["청구서", "90일 치", "warn"]], find: ["모자란 50일도 내요", "최소 보관 기간이 90일이기 때문이에요."] },
+        held: { title: "40일 치가 아님", state: FAIL, items: [["둔 날", "40일"], ["청구서", "90일 치", "bad"]], find: ["50일 치가 더 붙었어요", "Standard였다면 둔 날만큼만 냈어요."] },
+        none: { title: "청구됨", state: FAIL, items: [["지운 뒤", "파일 없음", "dead"], ["청구서", "90일 치", "bad"]], find: ["지워도 값은 남아요", "맡긴 동안의 값과 모자란 날의 값이에요."] },
       },
     },
     flip: {
-      hint: "답을 고르고, 45일째에 지워 보세요.",
+      hint: "답을 고르고, 이번에도 40일째에 지워 보세요.",
       options: EARLY,
-      before: { title: "처음부터 Standard-IA에 올린 포스터", items: [["둔 날", "45일"], ["청구서", "?"]] },
-      run: "45일째에 지우기",
+      before: { title: "처음부터 Standard-IA에 올린 포스터", items: [["둔 날", "40일"], ["청구서", "?"]] },
+      run: "40일째에 지우기",
       ask: "며칠 치를 낼까요?",
       after: {
-        min: { title: "30일 치보다 많음", state: FAIL, items: [["최소 기간", "이미 넘김"], ["청구서", "45일 치", "bad"]], find: ["30일은 가장 적게 내는 날수예요", "더 두면 둔 만큼 내요."] },
-        held: { title: "45일 치", items: [["둔 날", "45일", "live"], ["더 붙는 값", "없음", "live"]], find: ["둔 날만큼만 내요", "30일을 넘겼으니 일찍 지운 것이 아니에요."] },
-        none: { title: "청구됨", state: FAIL, items: [["지운 뒤", "파일 없음", "dead"], ["청구서", "45일 치", "bad"]], find: ["맡겨 둔 날의 값이 있어요", "지운 다음 날부터 더 늘지 않을 뿐이에요."] },
+        min: { title: "30일 치보다 많음", state: FAIL, items: [["최소 기간", "이미 넘김"], ["청구서", "40일 치", "bad"]], find: ["30일은 가장 적게 내는 날수예요", "더 두면 둔 만큼 내요."] },
+        held: { title: "40일 치", items: [["둔 날", "40일", "live"], ["더 붙는 값", "없음", "live"]], find: ["둔 날만큼만 내요", "30일을 넘겼으니 일찍 지운 것이 아니에요."] },
+        none: { title: "청구됨", state: FAIL, items: [["지운 뒤", "파일 없음", "dead"], ["청구서", "40일 치", "bad"]], find: ["맡겨 둔 날의 값이 있어요", "지운 다음 날부터 더 늘지 않을 뿐이에요."] },
       },
     },
   },
