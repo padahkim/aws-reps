@@ -345,6 +345,7 @@
 | S3 | 한 번의 요청으로 올리는 크기 | 5 GB까지. 100 MB가 넘으면 멀티파트 업로드 권장 | https://docs.aws.amazon.com/sdk-for-php/v3/developer-guide/s3-multipart-upload.html · https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html | 2027-01-02 |
 | S3 | 수명 주기로 Standard-IA·One Zone-IA에 옮기는 때 | 2026-07-16부터 올린 날(0일)에도 옮길 수 있음. "30일이 지나야 옮길 수 있다"는 옛 제한. 30일 최소 보관 요금은 그대로 | https://aws.amazon.com/about-aws/whats-new/2026/07/s3-removes-30-day-transitions-standard-ia-one-zone-ia/ · https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html | 2027-01-02 |
 | S3 | 복제와 직접 복사의 차이 | 복제는 원래 만든 시각과 버전 ID를 유지. 마지막 수정 시각을 지키는 방법은 복제뿐 | https://aws.amazon.com/blogs/storage/considering-four-different-replication-options-for-data-in-amazon-s3/ | 2027-01-02 |
+| S3 | 복제본과 수명 주기 | 도착 버킷의 수명 주기 규칙은 복제본이 도착한 때가 아니라 원래 객체를 만든 때부터 셈 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-requirements.html | 2027-01-02 |
 | S3 | 삭제 마커 복제 | 기본은 복제 안 함. 규칙에서 켤 수 있음 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html | 2027-01-02 |
 | S3 | 객체 잠금 | 버전 관리 필요, 잠근 버전만 보호. compliance는 루트 사용자도 못 지우고 기간을 못 줄임. governance는 특별 권한으로 우회. 법적 보존은 끝나는 날이 없고 권한자가 해제 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html | 2027-01-02 |
 | S3 | 요청 수 과금 | PUT·GET은 크기가 아니라 횟수로 셈 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/aws-usage-report-understand.html · https://aws.amazon.com/blogs/storage/analyzing-request-and-data-retrieval-charges-to-optimize-amazon-s3-cost/ | 2027-01-02 |

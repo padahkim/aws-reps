@@ -90,7 +90,7 @@ const questions: ReviewQuestion<Saa05Fig>[] = [
     lead:"할 일과 날짜가 이미 정해져 있어요.",
     body:"수명 주기 규칙에 ‘365일이 지나면 지우기’라고 적으면 돼요. 사진마다 올린 날부터 세어 S3가 저절로 지워요.",
     why:{smart:"읽는지를 보고 싼 단계로 내릴 뿐이에요. 1년이 지나도 지우지 않아요.", zone:"싸게 두는 칸일 뿐이에요. 지워 주지 않고, 가용 영역이 파괴되면 1년이 되기 전에 원본을 잃을 수도 있어요."},
-    more:"버전 관리를 켠 버킷이라면 이전 버전을 지우는 날도 규칙에 함께 적어요.", doc:`${U}lifecycle-expire-general-considerations.html`},
+    more:"지울 때까지의 보관료도 아끼려면, 사진은 Intelligent-Tiering에 두고 이 규칙으로 지우면 돼요. 버전 관리를 켠 버킷이라면 이전 버전을 지우는 날도 함께 적어요.", doc:`${U}lifecycle-expire-general-considerations.html`},
   flip:{answer:"smart", key:"지우지 않고, 언제 다시 읽힐지 몰라요",
     text:"관객이 올린 사진이 날마다 수천 장 쌓여요. 하나뿐인 원본이고, 한 장씩 손으로 챙길 수는 없어요. 보관료는 아끼고, 꺼내는 값은 안 내고 싶어요. 사진은 {지우지 않고, 언제 다시 읽힐지 몰라요}.", ask:"이번에는 무엇을 쓸까요?",
     lead:"옮길 날을 미리 정할 수 없어요.",

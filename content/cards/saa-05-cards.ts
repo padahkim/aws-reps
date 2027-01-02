@@ -34,7 +34,7 @@ export const saa05Cards: CardDeck = {
       views: {
         fast: { title: "신속(Expedited)", items: [["Flexible Retrieval", "1~5분", "live"], ["Deep Archive", "쓸 수 없음", "bad"], ["꺼내는 값", "가장 비쌈", "warn"]], find: ["몇 분 안에 필요할 때 써요", "250 MB가 안 되는 파일이 이만큼 빨라요. Deep Archive에는 이 방법이 없어요."] },
         std: { title: "표준(Standard)", items: [["Flexible Retrieval", "3~5시간"], ["Deep Archive", "12시간 안"], ["꺼내는 값", "중간"]], find: ["따로 고르지 않으면 이 방법이에요", "보통 ‘몇 시간 걸린다’고 할 때 이 시간을 말해요."] },
-        bulk: { title: "대량(Bulk)", items: [["Flexible Retrieval", "5~12시간"], ["Deep Archive", "48시간 안", "warn"], ["꺼내는 값", "가장 쌈", "live"]], find: ["많이 꺼내고 급하지 않을 때 써요", "Flexible Retrieval에서는 대량 복원에 꺼내는 값을 받지 않아요."] },
+        bulk: { title: "대량(Bulk)", items: [["Flexible Retrieval", "5~12시간"], ["Deep Archive", "48시간 안", "warn"], ["꺼내는 값", "가장 쌈", "live"]], find: ["많이 꺼내고 급하지 않을 때 써요", "Flexible Retrieval에서는 대량 복원에 꺼내는 값을 받지 않아요. 실습 표에 나온 값은 표준으로 꺼낼 때예요."] },
       },
       exam: "“몇 분 안에” → Flexible Retrieval의 신속 복원. “12시간까지 기다릴 수 있고 가장 싸게” → Deep Archive.",
       doc: `${S3}restoring-objects-retrieval-options.html`,

@@ -175,7 +175,7 @@
         id: "rule", nav: "옮기는 날", title: "며칠째에 옮기면 가장 쌀까요?",
         ctx: "사진은 날마다 새로 들어와요. 손으로 옮길 수는 없어요",
         text: "<p>새 사진은 <b>30일 동안 날마다</b> 읽히고, 그 뒤로는 <b>한 달에 한 번쯤</b> 읽혀요. 하나뿐인 원본이고, 읽을 때는 바로 열려야 해요.</p><p>막대를 끌어 Standard에서 Standard-IA로 옮길 날을 정하세요.</p>" + word("수명 주기 규칙", "날짜가 되면 S3가 알아서 옮기거나 지워요. 실습 1에서는 옛 버전을 지우는 데 썼어요."),
-        init: () => ({ n: 75, moved: false }),
+        init: () => ({ n: 50, moved: false }),
         act: { n: (s, v) => { s.n = v; s.moved = true; } },
         goals: s => [["사진 한 묶음의 180일 요금을 가장 싸게 만든다", s.n === 30]],
         tell: s => !s.moved ? null : s.n === 30 ? ["ok", "30일, 여기가 가장 싸요", "날마다 읽는 동안에는 꺼내는 값이 없는 칸에 두고, 한 달에 한 번으로 줄어드는 날 내려보냈어요. 이제 새 사진도 날짜가 되면 저절로 내려가요."]
@@ -184,7 +184,7 @@
         board: s => {
           const c = ruleCost(s.n, KNOWN);
           const cells = (a, b) => Array.from({ length: Math.max(0, b - a) / 5 }, (_, i) => `<i data-k="p${a + i * 5}" title="${a + i * 5}일 된 사진"></i>`).join("");
-          return `<div class="life"><div class="track"><h3>사진 한 묶음(1 TB)의 180일</h3>${dots(KNOWN)}<div class="band">${band([...Array(LIFE).keys()].map(d => d < s.n ? "a" : "b"))}</div>${AXIS}<input type="range" min="0" max="90" step="5" value="${s.n}" data-act="n" aria-label="Standard-IA로 옮길 날" style="width:calc(50% + 18px)"><p class="key"><i class="dot"></i>읽은 날 <i class="t-a"></i>Standard <i class="t-b"></i>Standard-IA</p></div>
+          return `<div class="life"><div class="track"><h3>사진 한 묶음(1 TB)의 180일</h3>${dots(KNOWN)}<div class="band">${band([...Array(LIFE).keys()].map(d => d < s.n ? "a" : "b"))}</div>${AXIS}<input type="range" min="0" max="60" step="5" value="${s.n}" data-act="n" aria-label="Standard-IA로 옮길 날" style="width:calc(33.333% + 18px)"><p class="key"><i class="dot"></i>읽은 날 <i class="t-a"></i>Standard <i class="t-b"></i>Standard-IA</p></div>
             <div class="two slim"><div class="fall"><div><b>Standard</b><small>${s.n ? `올린 지 ${s.n}일이 안 된 사진` : "비어 있어요"}</small><p>${cells(0, s.n)}</p></div><div class="low"><b>Standard-IA</b><small>${s.n}일이 지난 사진</small><p>${cells(s.n, 180)}</p></div></div>
             ${receipt("180일 청구서", [["보관료", "", won(c.keep)], ["꺼내는 값", "", won(c.get)]], won(c.all))}</div></div>`;
         },
@@ -195,7 +195,7 @@
         id: "guess", nav: "알 수 없는 사진", title: "언제 읽힐지 모르는 사진이에요",
         ctx: "방금은 읽는 때를 알아서 날짜로 정할 수 있었어요",
         text: s => says("서연", "사진 담당", "신인 배우들 사진이 수천 장이에요. 어느 것이 묻히고 어느 것이 석 달 뒤에 화제가 될지 아무도 몰라요. 한 장씩 지켜볼 수도 없고요.") +
-          (s.who ? "<p>이제 <b>읽힌 때를 마음대로</b> 찍어 보세요. 한 칸이 닷새이고, 그동안 날마다 읽힌 거예요.</p>" : "<p>둘 가운데 어느 쪽에 맡길까요?</p>") + word("Intelligent-Tiering", "읽는지를 S3가 지켜보다가, 안 읽으면 싼 단계로 내리고 읽으면 다시 올리는 등급이에요."),
+          (s.who ? "<p>이제 <b>읽힌 때를 마음대로</b> 찍어 보세요. 한 칸은 날마다 읽힌 닷새예요.</p>" : "<p>둘 가운데 어느 쪽에 맡길까요?</p>") + word("Intelligent-Tiering", "읽는지를 S3가 지켜보다가, 안 읽으면 싼 단계로 내리고 읽으면 다시 올리는 등급이에요. 내려간 사진도 바로 열려요."),
         init: () => ({ who: null, on: {} }),
         act: { who: (s, w) => { if (s.who === w) return false; s.who = w; }, paint: (s, b) => { if (!s.who) return false; s.on[b] = !s.on[b]; }, burst: s => { [19, 20, 21, 22].forEach(b => { s.on[b] = true; }); } },
         goals: s => { const late = Object.keys(s.on).filter(b => s.on[b] && +b >= 6).length; return [["맡길 쪽을 고르고, 30일 뒤에 두 칸 이상 읽어 본다", !!s.who && late >= 2], ["갑자기 읽혀도 꺼내는 값이 쌓이지 않는다", s.who === "smart" && late >= 2]]; },
@@ -204,7 +204,7 @@
           const R = expand(s.on), r = ruleCost(30, R), a = smartCost(R), late = R.filter(d => d >= 30).length;
           if (late < 6) return ["", s.who === "rule" ? "30일이 지나면 무조건 내려보내요" : "30일, 90일 동안 안 읽으면 한 단계씩 내려가요", "위 칸을 눌러 사진을 읽혀 보세요. 30일이 지난 뒤에 읽히면 어떻게 되나요?"];
           return s.who === "rule" ? ["no", `꺼내는 값만 ${won(r.get)}이에요`, "규칙은 <b>날짜만</b> 세요. 다시 읽혀도 올려 보내지 않아서, 읽을 때마다 꺼내는 값을 내요."]
-            : ["ok", `꺼내는 값 없이 ${won(a.all)}이에요`, `읽히자 맨 위 단계로 올라갔어요. 날짜 규칙이었다면 ${won(r.all)}, 계속 Standard였다면 150,000원이었어요. 이 청구서에서는 뺐지만, 파일마다 지켜보는 값이 조금 붙어요. 그래서 <b>날짜를 안다면</b> 규칙에 적고, <b>모른다면</b> 이쪽에 맡겨요.`];
+            : ["ok", `꺼내는 값 없이 ${won(a.all)}이에요`, `읽히자 맨 위 단계로 올라갔어요. 날짜 규칙이었다면 ${won(r.all)}, 계속 Standard였다면 150,000원이었어요.</p><p>앞 장면의 사진은 달라요. 달마다 읽혀서 내려갈 틈이 없어요. 여기 맡기면 ${won(smartCost(KNOWN).all)}에 지켜보는 값까지 붙는데, 규칙은 ${won(ruleCost(30, KNOWN).all)}이었죠. <b>날짜를 안다면</b> 규칙, <b>모른다면</b> 이쪽이에요.`];
         },
         board: s => {
           const R = expand(s.on), c = s.who === "smart" ? smartCost(R) : ruleCost(30, R);
