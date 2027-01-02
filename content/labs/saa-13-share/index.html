@@ -276,14 +276,14 @@ const N = [
       if (T.op === 'noexp') return Object.assign(v, { title: '그런 이름이 없다고 해요', text: coach('ImportValue는 <b>Export 이름</b>으로 값을 찾아요. 포스터 스택이 아직 이름을 붙여 내보내지 않았어요.', 'warn') });
       if (T.op === 'exp' && s.src.exp) return Object.assign(v, { title: '값에 이름이 붙었어요', text: coach('이제 같은 계정, 같은 리전의 스택이 <code>poster-bucket</code>이라는 이름으로 찾을 수 있어요. 오른쪽에서 받아 보세요.', 'tpl') });
       if (s.dst.how === 'copy' && Sim.shows(s) === 'ok') return Object.assign(v, COPIED());
-      return Object.assign(v, { ctx: '수요일 10:00 · 포스터 저장소를 새로 만든 날', title: '예매 사이트의 포스터가 다 깨졌어요', text: coach('포스터 스택이 <b>버킷</b>(파일 저장소)을 새로 만들었는데, 예매 스택에는 <b>옛 이름</b>이 손으로 적혀 있어요.') + coach('스택은 만든 값을 <b>출력(Outputs)</b>으로 보여 줄 수 있어요. 그 값을 이어 주세요.', 'tpl') });
+      return Object.assign(v, { ctx: '수요일 10:00 · 포스터 저장소를 새로 만든 날', title: '예매 사이트의 포스터가 다 깨졌어요', text: coach('<b>스택</b>은 함께 관리하는 AWS 자원 묶음이에요. 포스터 스택이 <b>버킷</b>(파일 저장소)을 새로 만들었는데, 예매 스택에는 <b>옛 버킷 이름</b>이 손으로 적혀 있어요.') + coach('스택은 만든 값을 <b>출력(Outputs)</b>으로 보여 줄 수 있어요. 그 값을 이어 주세요.', 'tpl') });
     } },
   { id: 'lock', ch: 1, name: '지워 보기', can: { exp: 1, ways: ['imp', 'none'], kill: 1, move: 1 }, start: () => Sim.base({ src: { exp: 1 }, dst: { how: 'imp', val: 'a' } }),
     goals: s => [['포스터 스택을 바로 지워 보기', !!s.tried], ['막힌 이유를 풀고 지우기', !!s.tried && !s.src.on]],
     view: (s, T, ok) => {
-      const v = { tip: ['누가 이 값을 쓰고 있나요? 쓰는 쪽부터 놓아야 해요.', '예매 스택에서 “안 쓰기”를 고른 뒤, 포스터 스택을 지우세요.'] };
-      if (ok) return { title: '쓰는 쪽부터 놓으니 지워졌어요', text: coach('순서는 <b>① 받는 스택에서 ImportValue 빼기 → ② 내보낸 스택 지우기</b>예요.', 'tpl'), next: '도쿄에도 열기' };
-      if (!s.src.on) return Object.assign(v, { title: '막히지 않고 지워졌어요', text: coach('예매 스택이 먼저 놓았기 때문이에요. <b>쓰는 중에</b> 지우면 어떻게 되는지도 궁금하지 않나요? 되돌려서 바로 지워 보세요.', 'sunk') });
+      const v = { tip: ['누가 이 값을 쓰고 있나요? 쓰는 쪽 연결부터 끊어야 해요.', '예매 스택에서 “안 쓰기”를 고른 뒤, 포스터 스택을 지우세요.'] };
+      if (ok) return { title: '쓰는 쪽 연결부터 끊으니 지워졌어요', text: coach('순서는 <b>① 받는 스택에서 ImportValue 빼기 → ② 내보낸 스택 지우기</b>예요.', 'tpl'), next: '도쿄에도 열기' };
+      if (!s.src.on) return Object.assign(v, { title: '막히지 않고 지워졌어요', text: coach('예매 스택이 먼저 연결을 끊었기 때문이에요. <b>쓰는 중에</b> 지우면 어떻게 되는지도 궁금하지 않나요? 되돌려서 바로 지워 보세요.', 'sunk') });
       if (T.op === 'lock') return Object.assign(v, LOCK(T));
       if (T.op === 'wire') return Object.assign(v, { title: '연결이 풀렸어요', text: coach('이제 이 값을 쓰는 스택이 없어요.', 'tpl') });
       return Object.assign(v, { ctx: '한 달 뒤 · 공연이 끝났어요', title: '포스터 스택은 이제 필요 없어요', text: coach('예매 사이트는 글로만 안내하기로 했어요. 왼쪽 <b>포스터 스택을 지워</b> 보세요.') });
@@ -308,7 +308,7 @@ const N = [
       return Object.assign(v, { ctx: '서울 팀이 저장소를 정리하는 날', title: '서울 버킷을 바꿔도 괜찮을까요?', text: coach('앞에서는 쓰는 중인 값을 바꾸면 막혔어요. 이번에는 어떨지 예상하고 <b>버킷 바꾸기</b>를 눌러 보세요.') });
     } },
   { id: 'say', ch: 3, name: '내 말로 정리', can: { exp: 1, ways: ['copy', 'imp', 'get', 'none'], move: 1, ref: 1, kill: 1, far: 1 }, start: () => Sim.base({ src: { exp: 1 }, dst: { how: 'imp', val: 'a' } }) }];
-const SAY = { ask: '“네트워크 팀 스택의 VPC ID를 우리 스택에서 쓰고 싶어요. 뭘 쓰면 돼요?” 동료가 물었어요. 무엇을 확인하고 어떻게 답할까요?',
+const SAY = { ask: '“네트워크 팀 스택의 VPC ID(AWS 안에 만든 네트워크의 번호)를 우리 스택에서 쓰고 싶어요. 뭘 쓰면 돼요?” 동료가 물었어요. 무엇을 확인하고 어떻게 답할까요?',
   marks: ['같은 계정·같은 리전이면 <b>Export + ImportValue</b>', 'ImportValue로 쓰는 동안에는 내보낸 값을 <b>바꾸거나 지울 수 없다</b>', '다른 계정·리전이면 <b>GetStackOutput</b>, 대신 업데이트할 때만 읽는다'],
   exam: '시험에서 “<b>따로 관리하는 스택</b>끼리 값을 공유한다”는 말이 나오면 <b>Export와 Fn::ImportValue</b>를 떠올리면 돼요. 한 부모 스택 아래에서 <b>함께</b> 관리한다면 중첩 스택이에요.' };
 const NOTES = [

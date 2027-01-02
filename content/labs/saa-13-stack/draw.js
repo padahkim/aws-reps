@@ -97,7 +97,7 @@
   /** 테두리 밖 아래 칸(576,412). 스냅샷 · 옛 DB · 변경 세트 · "남은 것이 있을까요?" */
   function below(s, o) {
     var pos = at(576, 412, 232, 72);
-    if (o.hide) return '<div class="n snap q12" style="' + pos + '"><div class="f12"><b>남은 것이 있을까요?</b><small>3장에서 직접 지워 보고 확인해요</small></div></div>';
+    if (o.hide) return '<div class="n snap q12" style="' + pos + '"><div class="f12"><b>남은 것이 있을까요?</b><small>장면 3에서 직접 지워 보고 확인해요</small></div></div>';
     if (o.cs) return '<div class="n chg f12" style="' + pos + '"><b>Modify · TicketDB</b><span>Replacement: True</span><span>아직 바뀐 것 없음</span></div>';
     if (Sim.replaced(s) && Sim.queryDesk(s).ok) return '<div class="n box snap old" style="' + pos + '">' + IC.db.replace('class="ic" ', '') + '<div class="f12"><b>옛 DB ' + esc(Sim.TYPES.TicketDB.phys) + '</b><small>' + (s.old.length ? '스택 밖 · 요금 발생' : '교체 처리 중') + '</small></div></div>';
     if (Sim.replaced(s)) return '<div class="n snap q12" style="' + pos + '"><div class="f12"><b>옛 DB ' + esc(Sim.TYPES.TicketDB.phys) + '</b><small>삭제됨 · 남은 것 없음</small></div></div>';
