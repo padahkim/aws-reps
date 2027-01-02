@@ -1,0 +1,37 @@
+/* 팬아웃 실습: 빈칸에 조각을 놓아 길을 만든다 */
+:root{--ground:#eff3f4;--head:#1f3d47;--accent:#0f6f86;--accent-2:#0a5668;--tint:#e0f1f5;--line:#9fb3b9;--wait:#d99a2b;--topic:#a8467a}
+.desk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+.desk>div+div,.set{display:grid;gap:12px}.set{margin-bottom:16px}
+.road{display:grid;justify-items:center}
+.road>*{width:62%}.road>.arms,.road>.fork{width:100%}
+.server{display:grid;gap:2px;min-height:58px;align-content:center;padding:8px 12px;border-radius:10px;background:#e7edee;border:2px solid #bccace;text-align:center;line-height:1.35}
+.server b{font-size:15.5px}.server small{font-size:13px;color:var(--ink-2)}
+.server.off{background:#dcdcdc;border-style:dashed;border-color:#a5a5a5;color:#606060}
+.web{margin-bottom:22px;position:relative}.web::after,.arms .slot::after,.arms .piece.queue:not([data-drag])::after{content:"";position:absolute;left:50%;top:calc(100% + 2px);height:18px;border-left:3px solid var(--line)}
+.slot{position:relative;display:grid;place-items:center;min-height:68px;border:2px dashed var(--line);border-radius:10px;font-size:14px;font-weight:600;color:var(--ink-3)}
+.slot.full{border-color:transparent;color:var(--ink)}.slot.bare{border-style:dotted;font-weight:500;text-align:center;padding:6px}
+.piece{position:relative;display:block;width:100%;min-height:64px;padding:9px 12px;border-radius:10px;border:2px solid var(--wait);background:#fff3da;text-align:center;line-height:1.35}
+.piece b{display:block;font-size:15.5px}.piece small{font-size:13px;color:var(--ink-2)}
+.piece.topic{border-color:var(--topic);background:#fae9f2;border-radius:24px}
+.fork{height:30px;position:relative}.fork::before{content:"";position:absolute;left:50%;top:2px;height:11px;border-left:3px solid var(--line)}.fork::after{content:"";position:absolute;left:25%;right:25%;top:13px;height:15px;border:3px solid var(--line);border-bottom:0}
+.arms{display:grid;grid-template-columns:1fr 1fr;gap:16px}.arms>div{display:grid;gap:22px;align-content:start}
+.tray{padding:10px 12px 12px;border-radius:12px;background:#f1f4f5}.tray>span{display:block;margin-bottom:7px;font-size:14px;font-weight:700;color:var(--ink-2)}.tray>span small{font-size:13px;font-weight:500}
+.tray>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tray .piece:hover{box-shadow:0 0 0 2px var(--accent)}
+.go{width:100%}
+table{width:100%;border-collapse:collapse;font-size:14.5px;text-align:center}
+th,td{padding:4px 6px;border-bottom:1px solid var(--rule)}thead th{font-size:13.5px;color:var(--ink-2)}tbody th{font-weight:600}
+td{height:33px}td i{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;vertical-align:middle;animation:fade .25s}.y{background:var(--ok)}.n{background:var(--no)}td small{margin-left:5px;font-size:12.5px;color:var(--ink-2)}.dot{color:var(--ink-3)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick small{display:block;font-size:13px;font-weight:500}
+.free{margin-bottom:12px;font-weight:600;color:var(--ink-2)}
+.tree{display:grid;gap:12px;justify-items:center}.tree>.piece{width:50%}
+.qs{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.qs .piece{min-height:44px;animation:fade .25s}.qs .wide{grid-column:1/-1}
+.qs p{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-height:58px;align-content:flex-start;margin-top:4px}.qs i{padding:2px 7px;border-radius:5px;background:#fff;font-size:13px;font-weight:700;animation:fade .25s}
+.gifts{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:14px}.gifts li{padding:7px 4px;border-radius:9px;background:#f1f4f5;text-align:center;font-size:13.5px;line-height:1.4;color:var(--ink-2)}.gifts b{display:block;color:var(--ink)}
+.gifts .ok{background:var(--ok-soft);color:var(--ok);font-weight:700}.gifts .no{background:var(--no-soft);color:var(--no);font-weight:700}
+@media(max-width:560px){
+  .desk{grid-template-columns:minmax(0,1fr);gap:16px}.road>*{width:76%}.arms{gap:10px}
+  .piece{padding:8px 6px}.piece b,.server b{font-size:14.5px}.piece small,.server small{font-size:12.5px}.server{padding:8px 6px}
+  .tree>.piece{width:76%}.qs{gap:6px}.qs i{padding:2px 5px}.qs .server b{font-size:13.5px}
+  .gifts{grid-template-columns:repeat(3,1fr)}
+}

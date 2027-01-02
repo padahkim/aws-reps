@@ -36,7 +36,7 @@
       if (r.gone < span) q.push(seg(r.gone, span, "gone", "지웠어요"));
     }
     const lane = (name, body, cls = "") => `<div class="lane ${cls}"><b>${name}</b><div>${body}</div></div>`;
-    return `<div class="lanes">${lane("큐의 1207번", q.join(""), "q")}${names.map(k => lane(`카드 서버 ${k}`, r.takes.filter(x => x.who === k).map(x => seg(x.from, x.to, x.done ? "work" : "work dead", "만드는 중") + (x.done ? t >= x.to ? `<em class="set" style="left:${pc(x.to)}%">카드 한 벌</em>` : "" : t >= x.to ? `<em class="off" style="left:${pc(x.to)}%">${NO}꺼짐</em>` : "")).join(""))).join("")}
+    return `<div class="lanes">${lane("큐의 1207번", q.join(""), "q")}${names.map(k => lane(`카드 서버 ${k}`, r.takes.filter(x => x.who === k).map(x => seg(x.from, x.to, x.done ? "work" : "work dead", "만드는 중") + (x.done ? t >= x.to ? `<em class="set ${x.to > span * .8 ? "flip" : ""}" style="left:${pc(x.to)}%">카드 한 벌</em>` : "" : t >= x.to ? `<em class="off" style="left:${pc(x.to)}%">${NO}꺼짐</em>` : "")).join(""))).join("")}
       <div class="lane axis"><b></b><div>${marks.map(m => `<span style="left:${pc(m)}%">${sec(m)}</span>`).join("")}${van ? '<span class="van">배송 차 출발</span>' : ""}</div></div>${t < span ? `<div class="lane now"><b></b><div><u style="left:${pc(t)}%"></u></div></div>` : ""}</div>${r.takes.length > 1 && r.takes[1].from <= t ? '<p class="tip"><i></i>큐에 다시 보인 순간</p>' : ""}`;
   }
   const gift = n => `<p class="gift ${n === 1 ? "ok" : "no"}"><span aria-hidden="true">${n ? '<svg viewBox="0 0 24 30" width="26" height="32"><path d="M7 15h10l-3 14h-4Z" fill="#e7d9c0" stroke="#a98d5c"/><circle cx="7" cy="9" r="4.5" fill="#d9607f"/><circle cx="17" cy="9" r="4.5" fill="#e9a13b"/><circle cx="12" cy="6" r="4.5" fill="#b03a5b"/></svg>'.repeat(n) : ""}</span><b>손님이 받은 꽃다발 ${n}개</b></p>`;
