@@ -123,7 +123,7 @@
         ctx: "빠진 까닭을 알았어요. 내일 저녁까지 고쳐야 해요",
         text: says("수아", "주문 담당", "방송국에서 내일은 몰리는 몇 분 동안 어제의 세 배가 올 거래요. 어제처럼 빠지면 이번에는 190건이 넘어요. 제가 찾아서 다시 보낼 때쯤이면 배송 차는 또 떠난 뒤예요.") +
           "<p>예산으로는 카드 서버를 여섯 대까지 켤 수 있어요. <b>서버 수</b>와 <b>카드 서버가 바쁠 때 할 일</b>을 정하고, 내일 저녁을 미리 돌려 보세요.</p>" +
-          word("큐", "일감을 차례로 쌓아 두는 줄이에요. AWS에서는 <b>Amazon SQS</b>로 만들어요. 웹 서버는 넣기만 하고, 카드 서버가 손이 빌 때 꺼내 가요."),
+          word("큐", "일감을 차례로 쌓아 두는 줄이에요. AWS에서는 <b>Amazon SQS</b>(Simple Queue Service)로 만들어요. 웹 서버는 넣기만 하고, 카드 서버가 손이 빌 때 꺼내 가요."),
         init: () => ({ t: 0, ran: false, how: "drop", n: 1 }),
         act: { ...knobs, run: s => { still(s); return { play: ["tick", 0, LEN, 3600] }; } },
         goals: s => [["세 배로 몰려도 빠지는 카드가 0장이다", s.ran && run({ m: 3, ...s }).lost === 0]],
@@ -156,10 +156,10 @@
           if (!s.ran) return null;
           const r = run(plan(s));
           if (s.by === "cpu") return ["no", "서버가 한 대도 안 늘었어요", "밀린 주문이 가장 많을 때도 카드 서버의 CPU는 10%였어요. 인쇄소를 기다리는 일이라 <b>CPU만 보면 한가해 보여요</b>."];
-          return r.late ? ["no", `카드 ${r.late}장이 배송 차를 놓쳤어요`, `한 대당 ${s.goal}건까지는 그냥 두기로 했으니까요. 한 대가 ${s.goal}건을 만드는 데 ${Math.round(s.goal / PER)}분쯤 걸리고, 새 서버가 켜지는 데 3분이 더 들어요. 마지막 주문은 8시 10분쯤, 차는 8시 30분이라 모자라요.`]
-            : ["ok", `8시 ${r.end}분까지 카드가 모두 나왔어요`, `밀리자 ${r.top}대까지 늘었다가, 줄어든 만큼 다시 꺼졌어요. 마지막 주문부터 차가 떠날 때까지 20분이고, 한 대가 20분에 만드는 것은 120건이에요. 서버가 켜지는 3분이 있어서 그보다 <b>작게</b> 잡아야 해요.`];
+          return r.late ? ["no", `카드 ${r.late}장이 배송 차를 놓쳤어요`, `한 대당 ${s.goal}건까지는 그냥 두기로 해서 서버가 ${r.top > 1 ? `${r.top}대까지만 늘었어요` : "한 대도 안 늘었어요"}. 마지막 카드는 8시 ${r.end}분에야 나왔고, 차는 8시 30분에 떠났어요. <b>더 일찍, 더 많이</b> 켜지려면 이 숫자를 어느 쪽으로 옮겨야 할까요?`]
+            : ["ok", `8시 ${r.end}분까지 카드가 모두 나왔어요`, `밀리자 ${r.top}대까지 늘었다가, 줄어든 만큼 다시 꺼졌어요. 한 대가 ${s.goal}건을 만드는 데는 ${Math.round(s.goal / PER)}분쯤 걸려요. 켜지는 데 3분이 걸리고, 줄어들면 서버도 먼저 꺼지니 남은 시간보다 <b>넉넉히 작게</b> 잡아요. 너무 작게 잡으면 서버를 더 많이 켜서 돈이 더 들고요.`];
         },
-        board: (s, { busy }) => { const r = run(plan(s)); return `<div class="set"><p>서버를 늘리는 기준</p>${pick("by", [["cpu", "CPU 사용률", "평균 50%를 넘으면 늘려요"], ["line", "서버 한 대당 밀린 주문", "정한 수를 넘으면 늘려요"]], s.by, busy)}${s.by === "line" ? `<label class="dial"><span>한 대당 <b>${s.goal}건</b>까지는 그대로 두기</span><input type="range" min="10" max="200" step="10" value="${s.goal}" data-act="goal" aria-label="서버 한 대당 밀려도 되는 주문 수" aria-valuetext="${s.goal}건" ${busy ? "disabled" : ""}></label>` : ""}${go(s.by ? "내일 저녁 돌려 보기" : "먼저 기준을 골라 주세요", busy || !s.by)}</div>` + road(r, s, { how: "queue", n: 1, cpu: true }) + chart(r, now(s), { line: true, srv: true }) + count(r, s, "queue"); },
+        board: (s, { busy }) => { const r = run(plan(s)); return `<div class="set tight"><p>서버를 늘리는 기준</p>${pick("by", [["cpu", "CPU 사용률", "평균 50%를 넘으면 늘려요"], ["line", "서버 한 대당 밀린 주문", "정한 수를 넘으면 늘려요"]], s.by, busy)}${s.by === "line" ? `<label class="dial"><span>한 대당 <b>${s.goal}건</b>까지는 그대로 두기</span><input type="range" min="10" max="200" step="10" value="${s.goal}" data-act="goal" aria-label="서버 한 대당 밀려도 되는 주문 수" aria-valuetext="${s.goal}건" ${busy ? "disabled" : ""}></label>` : ""}${go(s.by ? "내일 저녁 돌려 보기" : "먼저 기준을 골라 주세요", busy || !s.by)}</div>` + road(r, s, { how: "queue", n: 1, cpu: true }) + chart(r, now(s), { line: true, srv: true }) + count(r, s, "queue"); },
         hint: ["밀린 주문이 늘 때 함께 커지는 숫자는 어느 쪽인가요?", "‘서버 한 대당 밀린 주문’을 고르고 막대를 60건으로 낮춰 돌려 보세요."],
         next: "방송이 끝나고, 도윤 님의 제안"
       },

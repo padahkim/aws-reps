@@ -34,7 +34,7 @@
   const pc = (t, span) => (t / span * 100).toFixed(2);
   const ticks = (list, span, van) => `<div class="lane axis"><b></b><div>${list.map(([t, name]) => `<span style="left:${pc(t, span)}%">${name}</span>`).join("")}</div></div>${van ? `<div class="lane van"><b></b><div><u style="left:${pc(van, span)}%"></u></div></div>` : ""}`;
   function gantt(r, n, span = 180) {
-    return `<div class="lanes">${Array.from({ length: n }, (_, k) => `<div class="lane"><b>카드 서버 ${"ABC"[k]}</b><div>${r.out.filter(x => x.k === k).map(x => `<i class="${x.m[1]}${x.to - x.from < 15 ? " tiny" : x.to - x.from < 30 ? " mini" : ""}" style="left:${pc(x.from, span)}%;width:${pc(x.to - x.from, span)}%"><span>${x.to - x.from >= 20 ? `${x.m[0]} ${KIND[x.m[1]]}` : x.to - x.from >= 10 ? x.m[1] === "edit" ? "고침" : x.m[0] : ""}</span></i>`).join("")}</div></div>`).join("")}${ticks([[0, "8시 28분"], [60, "29분"], [120, "30분 배송 차"]], span, LEFT)}</div>`;
+    return `<div class="lanes">${Array.from({ length: n }, (_, k) => `<div class="lane"><b>카드 서버 ${"ABC"[k]}</b><div>${r.out.filter(x => x.k === k).map(x => `<i class="${x.m[1]}${x.to - x.from < 15 ? " tiny" : x.to - x.from < 30 ? " mini" : ""}" style="left:${pc(x.from, span)}%;width:${pc(x.to - x.from, span)}%"><span>${x.to - x.from >= 20 ? `${x.m[0]} ${KIND[x.m[1]]}` : x.to - x.from >= 10 ? x.m[1] === "edit" ? "고침" : x.m[0] : ""}</span></i>`).join("")}</div></div>`).join("")}<p class="legend"><i class="make"></i>주문<i class="cancel"></i>취소<i class="edit"></i>글 고침</p>${ticks([[0, "8시 28분"], [60, "29분"], [120, "30분 배송 차"]], span, LEFT)}</div>`;
   }
   const verdict = r => `<ul class="ends"><li class="${r.cancel ? "ok" : "no"}">${r.cancel ? OK : NO}<span><b>2730번</b> ${r.cancel ? "카드가 나온 뒤에 취소를 처리해서 꽃을 뺐어요" : "취소를 먼저 처리해서 꽃이 그대로 나가요"}</span></li><li class="${r.edit ? "ok" : "no"}">${r.edit ? OK : NO}<span><b>2732번</b> ${r.edit ? "고친 글이 나중에 나와서 새 카드를 써요" : "옛 글이 나중에 나와서 옛 카드를 써요"}</span></li><li class="${r.end <= LEFT ? "ok" : "no"}">${r.end <= LEFT ? OK : NO}<span><b>마지막 카드</b> ${r.end <= LEFT ? `8시 ${28 + Math.floor(r.end / 60)}분${r.end % 60 ? ` ${r.end % 60}초` : ""}에 끝나 차에 실어요` : `차가 떠난 뒤 ${r.end - LEFT}초가 지나서 끝나요`}</span></li></ul>`;
   const slips = `<ol class="slips" aria-label="큐에 남은 메시지">${MSG.map(([o, k, t]) => `<li class="${k}"><b>${o}</b>${KIND[k]} ${t}초</li>`).join("")}</ol>`;
@@ -59,13 +59,13 @@
   /** 그 큐에서 생긴 일: [괜찮나, 한마디] */
   const after = (k, q) => k === "price" ? q === "fifo" ? [true, "마지막에 정한 값이에요"] : [false, "2만 5천 원이어야 해요"]
     : k === "click" ? q === "fifo" ? [false, "1초에 2,000건은 못 받아요"] : [true, "섞여도 같아요"] : [true, q === "fifo" ? "앞 사진을 기다렸다 만들어요" : "섞여도 같아요"];
-  const works = s => `<ul class="works">${Object.entries(WORK).map(([k, [name, note, msg, mix, res]]) => { const now = s[k] === "std" ? mix.map(i => msg[i]) : msg, [good, word2] = after(k, s[k]); return `<li><div class="w"><b>${name}</b><small>${note}</small></div><div><small class="cap2">처리한 순서</small><ol>${now.map(x => `<li>${x}</li>`).join("")}</ol></div><p class="${good ? "" : "no"}">${res(now)}<small>${good ? OK : NO}${word2}</small></p><div class="two">${[["std", "표준"], ["fifo", "FIFO"]].map(([q, t]) => `<button type="button" class="do" data-act="set" data-arg="${k}:${q}" aria-pressed="${s[k] === q}" aria-label="${name}: ${t} 큐">${t}</button>`).join("")}</div></li>`; }).join("")}</ul>`;
+  const works = s => `<ul class="works">${Object.entries(WORK).map(([k, [name, note, msg, mix, res]]) => { const now = s[k] === "std" ? mix.map(i => msg[i]) : msg, [good, word2] = after(k, s[k]), set = !!s[k]; return `<li><div class="w"><b>${name}</b><small>${note}</small></div><div><small class="cap2">${set ? "처리한 순서" : "들어온 순서"}</small><ol>${now.map(x => `<li>${x}</li>`).join("")}</ol></div>${set ? `<p class="${good ? "" : "no"}">${res(now)}<small>${good ? OK : NO}${word2}</small></p>` : `<p class="yet">큐를 고르면 결과가 보여요</p>`}<div class="two">${[["std", "표준"], ["fifo", "FIFO"]].map(([q, t]) => `<button type="button" class="do" data-act="set" data-arg="${k}:${q}" aria-pressed="${s[k] === q}" aria-label="${name}: ${t} 큐">${t}</button>`).join("")}</div></li>`; }).join("")}</ul>`;
 
   /* ── 1장면의 기록 ── */
   function log(t) {
     const span = 90, seg = (from, to, cls, text) => from >= t ? "" : `<i class="${cls}" style="left:${pc(from, span)}%;width:${pc(Math.min(to, t) - from, span)}%"><span>${text}</span></i>`;
     return `<div class="lanes"><div class="lane"><b>큐</b><div class="q">${`<em style="left:0">2690 주문</em>`}${t >= 10 ? `<em style="left:${pc(10, span)}%" class="late">2690 취소</em>` : ""}</div></div>
-      <div class="lane"><b>카드 서버 A</b><div>${seg(0, 50, "make o2690", "긴 카드 만드는 중")}${t >= 50 ? `<em class="done" style="left:${pc(50, span)}%">카드 나옴</em>` : ""}</div></div>
+      <div class="lane"><b>카드 서버 A</b><div>${seg(0, 50, "make o2690", t >= 30 ? "긴 카드 만드는 중" : "")}${t >= 50 ? `<em class="done" style="left:${pc(50, span)}%">카드 나옴</em>` : ""}</div></div>
       <div class="lane"><b>카드 서버 B</b><div>${seg(10, 15, "cancel", "")}${t >= 15 ? `<em class="none" style="left:${pc(15, span)}%">뺄 카드가 아직 없어서 끝</em>` : ""}</div></div>
       ${ticks([[0, "0초"], [30, "30초"], [60, "1분"]], span)}<div class="lane now"><b></b><div><u style="left:${pc(t, span)}%"></u></div></div></div>`;
   }
@@ -78,7 +78,7 @@
     after: [["saa-10-overview", "SQS와 SNS 한눈에"]],
     notes: [
       { on: "log", t: "서버가 여럿이면 끝나는 순서가 달라요", b: "큐가 차례로 내줘도, 오래 걸리는 일은 뒤에 꺼낸 짧은 일보다 늦게 끝나요. 표준 큐는 내주는 순서도 되도록 지킬 뿐 가끔 바뀌어요." },
-      { on: "line", t: "FIFO 큐", b: "First-In-First-Out, 먼저 들어온 것이 먼저 나가는 큐예요. 메시지를 넣을 때 줄의 이름인 <b>메시지 그룹 ID</b>를 꼭 붙여요. 같은 그룹에서는 앞의 것이 처리되기 전에 다음 것을 주지 않아요." },
+      { on: "line", t: "FIFO 큐", b: "먼저 들어온 것이 먼저 나가는 큐예요. 메시지를 넣을 때 줄의 이름인 <b>메시지 그룹 ID</b>를 꼭 붙여요. 같은 그룹에서는 앞의 것이 처리되기 전에 다음 것을 주지 않아요." },
       { on: "line", t: "같은 메시지를 다시 보내면", b: "FIFO 큐는 5분 안에 다시 들어온 같은 메시지를 걸러 줘요. 꺼낸 뒤 지우지 않은 메시지는 FIFO에서도 다시 보여요." },
       { on: "line", t: "큐를 FIFO로 바꾸기", b: "이미 만든 표준 큐를 FIFO로 바꿀 수는 없어서 새로 만들어요. 앞에 주제가 있으면 주제도 FIFO로 만들어야 순서가 이어져요." },
       { on: "mix", t: "FIFO 큐의 처리량", b: "기본은 1초에 300번, 열 개씩 묶어 보내면 3,000건이에요. 더 높이는 설정도 있어요. 표준 큐는 거의 한도가 없어요." },
@@ -94,7 +94,7 @@
         init: () => ({ t: 0, guess: null, max: 0 }),
         act: { guess: (s, k) => { if (s.guess === k) return false; s.guess = k; }, t: (s, v) => { if (!s.guess || s.t === v) return false; s.t = v; s.max = Math.max(s.max, v); } },
         goals: s => [["예상을 고르고 카드가 나올 때까지 지켜본다", s.max >= 50]],
-        tell: s => s.t >= 50 ? [s.guess === "none" ? "ok" : "", s.guess === "none" ? "예상대로 취소가 먼저 끝나 버렸어요" : "예상과 달랐어요 — 취소가 먼저 끝나 버렸어요", "만들기 전에 취소를 확인해도 0초에는 취소가 없었어요. 다 만든 뒤 다시 확인하면 막을 수 있지만, 취소뿐 아니라 글 고침까지 생기면 프로그램이 확인할 것이 계속 늘어요. <b>주문이 끝난 다음에 취소를 준다면</b> 그럴 필요가 없어요."]
+        tell: s => s.t >= 50 ? [s.guess === "none" ? "ok" : "", s.guess === "none" ? "예상대로 취소가 먼저 끝나 버렸어요" : "예상과 달랐어요 — 취소가 먼저 끝나 버렸어요", "취소를 지우지 않고 두었다가 2분 뒤에 다시 꺼내도 되지만, 그사이에 꽃이 나갈 수 있고 세 번을 넘기면 DLQ로 빠져요. 다 만든 뒤 취소가 왔는지 확인해도 되지만, 글 고침까지 생기면 확인할 것이 계속 늘어요. <b>주문이 끝난 다음에 취소를 준다면</b> 그럴 필요가 없어요."]
           : s.t >= 15 ? ["", "서버 B는 15초에 취소를 끝냈어요", "그때는 나온 카드가 없어서 뺄 것도 없었어요. 서버 A는 아직 만들고 있어요."] : s.t ? ["", "서버 A가 카드를 만들고 있어요", s.t >= 10 ? "10초에 취소가 들어왔고, 놀던 서버 B가 바로 꺼냈어요." : "아직 취소는 들어오지 않았어요."] : null,
         board: s => `<label class="dial"><span>${s.guess ? "" : "예상을 고르면 움직일 수 있어요 · "}주문을 꺼낸 뒤 <b>${s.t}초</b></span><input type="range" min="0" max="60" step="5" value="${s.t}" data-act="t" aria-label="지난 시간" aria-valuetext="${s.t}초" ${s.guess ? "" : "disabled"}></label>` + log(s.t),
         hint: ["맞히지 않아도 괜찮아요. 하나를 고르면 시간 막대가 켜져요.", "예상을 하나 고르고 시간 막대를 50초 뒤로 끌어 보세요."],
@@ -104,16 +104,17 @@
         id: "line", nav: "줄 세우기", title: "순서도 지키고, 차도 놓치지 마세요",
         ctx: "주문이 끝난 다음에 취소를 줘야 해요",
         text: says("수아", "주문 담당", "글을 고쳤는데 옛 글이 적힌 카드가 갔다는 분도 계세요. 순서만 맞으면 돼요. 그렇다고 느려져서 8시 30분 배송 차를 놓치면 그것도 큰일이에요.") +
-          "<p>어제 <b>8시 28분</b>, 배송 차가 떠나기 2분 전에 큐에 남아 있던 메시지 여덟 개로 시험해 볼게요. 큐와 서버를 바꾸면 아래 시간표가 바로 바뀌어요.</p>" +
-          word("FIFO 큐", "지금까지 쓴 <b>표준 큐</b>는 순서를 꼭 지키지는 않아요. FIFO 큐는 먼저 들어온 것을 먼저 줘요. 넣을 때 <b>줄의 이름</b>을 붙이고, 이름이 같은 것끼리만 차례를 지켜요."),
+          "<p>어제 <b>8시 28분</b>, 배송 차가 떠나기 2분 전에 큐에 남아 있던 메시지 여덟 개로 시험해 볼게요. 큐를 바꾸면 시간표가 바로 바뀌어요. 서버는 세 대 그대로 두어도 돼요.</p>" +
+          word("FIFO 큐", "지금까지 쓴 <b>표준 큐</b>는 순서를 꼭 지키지는 않아요. FIFO(First-In-First-Out) 큐는 먼저 들어온 것을 먼저 줘요. 넣을 때 <b>줄의 이름</b>을 붙이고, 이름이 같은 것끼리만 차례를 지켜요."),
         init: () => ({ q: "std", by: null, n: 3, did: false }),
         act: knobs,
-        goals: s => { const r = s.q === "fifo" && !s.by ? null : run(lineOf(s), s.n), sure = s.q === "fifo"; return [["취소와 고침이 언제나 주문 다음에 처리된다", !!r && sure && r.cancel && r.edit], ["8시 30분까지 모두 끝난다", !!r && s.did && r.end <= LEFT]]; },
+        goals: s => { const r = s.q === "fifo" && !s.by ? null : run(lineOf(s), s.n), sure = s.q === "fifo" && s.by !== "each"; return [["취소와 고침이 언제나 주문 다음에 처리된다", !!r && sure && r.cancel && r.edit], ["8시 30분까지 모두 끝난다", !!r && s.did && r.end <= LEFT]]; },
         tell: s => {
           if (!s.did || (s.q === "fifo" && !s.by)) return null;
           const r = run(lineOf(s), s.n), good = r.cancel && r.edit, quick = r.end <= LEFT;
           if (s.q === "std") return s.n === 1 ? ["no", "차례는 맞았는데 차를 놓쳐요", "한 대가 하나씩 처리하니 165초가 걸려요. 게다가 표준 큐는 <b>가끔 순서를 바꿔서</b> 주기도 해서, 늘 맞는다고 믿을 수도 없어요."]
             : ["no", "짧은 취소가 긴 주문보다 먼저 끝나요", "표준 큐는 앞의 일이 끝났는지 보지 않고 다음 것을 내줘요."];
+          if (s.by === "each" && good) return ["no", "한 대라서 이번에만 맞았어요", "주문과 취소가 <b>서로 다른 줄</b>에 서서, 큐는 차례를 약속하지 않아요. 서버를 늘리면 바로 섞여요."];
           if (s.by === "each") return ["no", "FIFO인데도 순서가 안 지켜져요", "2730번의 주문과 취소가 <b>서로 다른 줄</b>에 섰어요. 차례는 같은 줄 안에서만 지켜요."];
           if (good && quick) return ["ok", "같은 주문끼리만 차례를 기다려요", `2730번 취소는 2730번 주문이 끝난 뒤에 나왔어요. 다른 번호는 기다리지 않으니 서버 ${s.n}대가 함께 일해요. 카드 큐 앞의 주제도 FIFO로 만들어 순서가 이어지게 해요.`];
           return s.by === "all" ? ["no", "차례는 맞았는데 차를 놓쳐요", `모두 한 줄이라 앞의 하나가 끝나야 다음을 줘요.${s.n > 1 ? ` 서버가 ${s.n}대여도 한 대만 일하고 나머지는 놀아요.` : ""} 2731번이 2730번을 기다릴 까닭이 있을까요?`]
@@ -126,16 +127,17 @@
       {
         id: "mix", nav: "전부 FIFO?", title: "다른 큐도 모두 FIFO로 만들까요?",
         ctx: "취소한 꽃이 가는 일이 없어졌어요",
-        text: says("도윤", "함께 일하는 개발자", "FIFO가 순서도 지켜 주고 좋네요. 이번에 새로 만드는 큐 셋도 모두 FIFO로 정해 두었어요. 그런데 눌러 본 횟수를 세는 큐는 방송 날에 다 받을 수 있을지 걱정이에요.") +
-          "<p>FIFO 큐는 기본으로 1초에 300번 부를 수 있어요. 한 번에 10건씩 묶어 넣으면 <b>3,000건</b>까지예요. 표준 큐는 거의 한도가 없는 대신 순서가 바뀔 수 있어요. 일마다 큐를 바꿔 보고 결과를 견줘 보세요.</p>",
-        init: () => ({ price: "fifo", click: "fifo", photo: "fifo", did: false }),
+        text: says("도윤", "함께 일하는 개발자", "FIFO가 순서도 지켜 주고 좋네요. 이번에 큐를 셋 더 만들 건데, 그것도 모두 FIFO로 하면 되겠죠?") +
+          "<p>FIFO 큐는 기본으로 1초에 300번 부를 수 있어요. 한 번에 10건씩 묶어 넣으면 <b>3,000건</b>까지예요. 표준 큐는 거의 한도가 없는 대신 순서가 바뀔 수 있어요. 일마다 큐를 골라 결과를 보세요.</p>",
+        init: () => ({ price: null, click: null, photo: null, did: false }),
         act: { set: (s, a) => { const [k, q] = a.split(":"); if (s[k] === q) return false; s[k] = q; s.did = true; } },
-        goals: s => [["홈페이지에 마지막에 정한 가격이 남는다", s.price === "fifo"], ["방송 날에도 눌러 본 기록을 모두 받는다", s.click === "std"]],
+        goals: s => [["홈페이지에 마지막에 정한 가격이 남는다", s.price === "fifo"], ["방송 날에도 눌러 본 기록을 모두 받는다", s.click === "std"], ["큐 셋의 종류를 모두 고른다", !!(s.price && s.click && s.photo)]],
         tell: s => !s.did ? null : s.price === "std" ? ["no", "가격이 옛 값으로 돌아갈 수 있어요", "표준 큐에서는 2만 5천 원보다 3만 원이 늦게 처리될 수 있어요. 그러면 손님에게 옛 가격이 보여요."]
           : s.click === "fifo" ? ["no", "방송 날 눌러 본 기록이 넘쳐요", "순서가 바뀌어도 횟수는 같아요. 그런데도 줄을 세우느라 받을 수 있는 수가 줄었어요."]
+          : !(s.price && s.click && s.photo) ? ["", "여기까지는 괜찮아요", "남은 일의 큐도 골라 보세요. 순서가 바뀌면 결과가 달라지는지 생각해 보면 돼요."]
           : ["ok", "순서가 바뀌면 틀리는 일은 가격뿐이에요", `횟수와 사진은 순서가 달라도 결과가 같아요.${s.photo === "fifo" ? " 사진도 줄을 세울 까닭은 없으니 표준으로 두면 더 빨라요." : ""} 표준 큐는 드물게 한 건을 두 번 세지만, 인기 있는 꽃을 보는 데는 괜찮아요. FIFO의 한도를 더 높이는 설정도 있지만 여기서는 필요가 없어요.`],
         board: works,
-        hint: ["순서가 바뀌면 결과가 달라지는 일은 어느 것인가요?", "‘눌러 본 횟수 세기’를 표준으로 바꾸고, ‘꽃다발 가격 바꾸기’는 FIFO로 두세요."],
+        hint: ["순서가 바뀌면 결과가 달라지는 일은 어느 것인가요?", "‘꽃다발 가격 바꾸기’는 FIFO, ‘눌러 본 횟수 세기’와 ‘꽃 사진 작게 만들기’는 표준으로 고르세요."],
         next: "수아 님의 질문"
       },
       {

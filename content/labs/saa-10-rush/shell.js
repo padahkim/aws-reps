@@ -57,7 +57,7 @@
   function start(L) {
     const scenes = L.scenes, ids = scenes.map(s => s.id), wide = document.body.hasAttribute("data-wide");
     const P = load();
-    let cur = Math.max(0, ids.indexOf(P.at)), hist = {}, hint = 0, held = null, moved = null, busy = null, lastSoft = null, drag = null, noteOpen = false, sure = false, essay = { text: "", open: false, marks: {} };
+    let cur = Math.max(0, ids.indexOf(P.at)), hist = {}, led = {}, hint = 0, held = null, moved = null, busy = null, lastSoft = null, drag = null, noteOpen = false, sure = false, essay = { text: "", open: false, marks: {} };
 
     function load() {
       const p = { done: {}, at: ids[0] };
@@ -98,10 +98,14 @@
       busy = { stop, id: setInterval(() => { const p = (performance.now() - t0) / ms; if (p >= 1) return stop(); set(from + (to - from) * p); render(); }, 40) };
     }
     function settle() { if (!busy && goals().every(g => g[1])) { P.done[sc().id] = true; save(); } }
-    /** 좁은 화면에서는 결과가 그림 아래에 있으니, 안 보이면 보이는 데까지만 민다. */
-    function show() {
-      if (wide || busy) return;
-      const r = $("#result .tell");
+    /** 좁은 화면에서는 결과가 그림 아래에 있으니, 안 보이면 보이는 데까지만 민다. 목표를 이뤘으면 다음 단추까지 보이게 한다.
+        막대는 손을 뗀 때(soft) 부르고, 장면마다 처음 이룬 때 한 번만 민다 — 그 뒤에는 그림을 보며 더 움직일 수 있게. */
+    function show(soft) {
+      if (wide || busy || sc().say) return;
+      const met = goals().every(g => g[1]);
+      if (soft && (!met || led[sc().id])) return;
+      if (met) led[sc().id] = true;
+      const r = $(met ? "#result .foot" : "#result .tell");
       if (r && (r.getBoundingClientRect().bottom > innerHeight || r.getBoundingClientRect().top < 0)) r.scrollIntoView({ block: "nearest", behavior: CALM ? "auto" : "smooth" });
     }
     function go(i) {
@@ -184,12 +188,13 @@
       if (k === "notes") { noteOpen = !noteOpen; render(); if (noteOpen) $("#notes button").focus(); else $("#noteBtn").focus(); }
       if (k === "undo" && H().length > 1) { H().pop(); lastSoft = null; held = null; render(); }
       if (k === "redo") { hist[sc().id] = null; lastSoft = null; held = null; hint = 0; render(); }
-      if (k === "reset") { if (!sure) { sure = true; return render(); } sure = false; P.done = {}; hist = {}; essay = { text: "", open: false, marks: {} }; go(0); }
+      if (k === "reset") { if (!sure) { sure = true; return render(); } sure = false; P.done = {}; hist = {}; led = {}; essay = { text: "", open: false, marks: {} }; go(0); }
     });
     document.addEventListener("input", e => {
       if (e.target.id === "essay") essay.text = e.target.value;
       else if (e.target.dataset.act) act(e.target.dataset.act, +e.target.value, true);
     });
+    document.addEventListener("change", e => { if (e.target.nodeName === "INPUT" && e.target.dataset.act) show(true); });
     document.addEventListener("keydown", e => {
       const t = e.target, typing = /^(TEXTAREA|INPUT)$/.test(t.nodeName);
       if ((e.key === "Enter" || e.key === " ") && held !== null && t.dataset && t.dataset.drop !== undefined && !t.dataset.drag) { e.preventDefault(); return drop(held, t); }

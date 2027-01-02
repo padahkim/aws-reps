@@ -28,7 +28,7 @@
   const sec = t => t >= 60 && t % 60 === 0 ? `${t / 60}분` : `${t}초`;
   /** 큐와 서버를 한 줄씩. span 은 가로 끝의 시각, t 는 지금(뒤는 아직 안 그린다). */
   function lanes(r, { span, t = span, marks, van, names = ["A", "B"] }) {
-    const pc = x => (Math.min(x, span) / span * 100).toFixed(2), seg = (from, to, cls, text) => from >= t ? "" : `<i class="${cls}" style="left:${pc(from)}%;width:${(pc(Math.min(to, t)) - pc(from)).toFixed(2)}%">${Math.min(to, t) - from > span * .16 ? `<span>${text}</span>` : ""}</i>`;
+    const pc = x => (Math.min(x, span) / span * 100).toFixed(2), seg = (from, to, cls, text) => from >= t ? "" : `<i class="${cls}" style="left:${pc(from)}%;width:${(pc(Math.min(to, t)) - pc(from)).toFixed(2)}%">${Math.min(to, t) - from > span * .2 ? `<span>${text}</span>` : ""}</i>`;
     const q = [];
     if (r.early) q.push(seg(0, span, "gone", "지웠어요"));
     else {
@@ -95,7 +95,7 @@
         goals: s => [["꺼내자마자 지우기를 평소 저녁에 해 본다", !!s.seen.calm], ["꺼내자마자 지우기를 서버가 꺼진 저녁에 해 본다", !!s.seen.off]],
         tell: s => s.early === "no" ? s.eve === "off" ? ["", "서버 A가 꺼졌지만 꽃은 갔어요", "지우지 않은 주문이라 30초 뒤에 다시 보였고, B가 이어받아 만들었어요. 다시 보이는 것이 <b>이럴 때는 도움</b>이 돼요."] : null
           : s.eve === "calm" ? s.seen.off ? ["", "평소에는 하나, 꺼진 저녁에는 0개예요", "평소 저녁만 보면 좋아 보이지만, 서버가 도중에 꺼지면 주문이 사라져요. <b>다 만든 뒤에 지우는</b> 지금 방식은 그대로 두는 편이 나아요."] : ["", "평소에는 꽃다발이 하나만 가요", "그럴듯해 보여요. 서버가 도중에 꺼진 저녁도 확인해 보세요."]
-          : ["no", "1207번이 어디에도 없어요", "큐에서는 이미 지웠고, 만들던 서버 A는 꺼졌어요. 이어받을 서버가 알 길이 없어요. 그래서 <b>다 만든 뒤에 지우는</b> 지금 방식은 그대로 두는 편이 나아요."],
+          : ["", "1207번이 어디에도 없어요", "큐에서는 이미 지웠고, 만들던 서버 A는 꺼졌어요. 이어받을 서버가 알 길이 없어요. 그래서 <b>다 만든 뒤에 지우는</b> 지금 방식은 그대로 두는 편이 나아요."],
         board: s => { const r = run({ vis: 30, early: s.early === "yes", kill: s.eve === "off" ? 20 : null }); return `<div class="set"><p>큐에서 지우는 때</p>${pick("early", [["no", "다 만든 뒤에"], ["yes", "꺼내자마자"]], s.early)}<p>시험할 저녁</p>${pick("eve", [["calm", "평소 저녁"], ["off", "서버 A가 꺼진 저녁"]], s.eve)}</div>` + lanes(r, { span: 105, marks: [0, 30, 60] }) + gift(r.sets); },
         hint: ["지우는 때를 바꾼 채로 두 저녁을 모두 눌러 보세요.", "‘꺼내자마자’를 고르고 ‘서버 A가 꺼진 저녁’을 누르세요."],
         next: "지우는 때는 그대로 두고"
@@ -167,7 +167,7 @@
         },
         init: () => ({ v: 3, work: 5, eve: "calm", once: false }),
         act: { once: s => { s.once = !s.once; }, v: (s, v) => { if (s.v === v) return false; s.v = v; }, work: (s, v) => { if (s.work === v) return false; s.work = v; }, eve: (s, k) => { if (s.eve === k) return false; s.eve = k; } },
-        board: s => { const r = run({ vis: DIAL[s.v][0], work: s.work * 10, kill: s.eve === "off" ? 20 : null }); return `<p class="free">편지 길이까지 바꿔 보며 내 답을 확인해 보세요.</p>` + dial(s) + `<label class="dial"><span>편지 <b>${s.work}장</b> · 만드는 데 ${sec(s.work * 10)}</span><input type="range" min="1" max="18" value="${s.work}" data-act="work" aria-label="편지 장수" aria-valuetext="${s.work}장"></label>` + pick("eve", [["calm", "평소 저녁"], ["off", "서버 A가 꺼진 저녁"]], s.eve) + lanes(r, { span: 420, marks: [0, 60, 120, 180, 240, 300]}) + `<button type="button" class="sw" role="switch" aria-checked="${s.once}" data-act="once"><i></i>꽃다발을 묶기 전에 주문 번호 확인하기</button>` + gift(s.once ? Math.min(1, r.sets) : r.sets); }
+        board: s => { const r = run({ vis: DIAL[s.v][0], work: s.work * 10, kill: s.eve === "off" ? 20 : null }); return `<p class="free">카드 장수까지 바꿔 보며 내 답을 확인해 보세요.</p>` + dial(s) + `<label class="dial"><span>카드 <b>${s.work}장</b> · 만드는 데 ${sec(s.work * 10)}</span><input type="range" min="1" max="18" value="${s.work}" data-act="work" aria-label="한 벌의 카드 장수" aria-valuetext="${s.work}장"></label>` + pick("eve", [["calm", "평소 저녁"], ["off", "서버 A가 꺼진 저녁"]], s.eve) + lanes(r, { span: 420, marks: [0, 60, 120, 180, 240, 300]}) + `<button type="button" class="sw" role="switch" aria-checked="${s.once}" data-act="once"><i></i>꽃다발을 묶기 전에 주문 번호 확인하기</button>` + gift(s.once ? Math.min(1, r.sets) : r.sets); }
       }
     ]
   });
