@@ -7,7 +7,7 @@
 .db header b{display:block;font-size:16.5px;font-weight:800;line-height:1.35}.db header small{font-size:13.5px;color:var(--ink-3)}
 .b-src{border-color:var(--head)}.b-spare{border-style:dashed;background:#eef2f1}.b-cache{border-color:#9a5b00;background:#fffaf0}
 .meter{display:grid;grid-template-columns:auto 1fr 48px;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
-.meter span{min-width:30px}
+.meter span{min-width:30px}.meter:has(+.meter) span,.meter+.meter span{min-width:58px}
 .meter i{position:relative;height:14px;border-radius:7px;background:#dde5e4;overflow:hidden}
 .meter u{position:absolute;inset:0 auto 0 0;background:#2f8f6b;transition:width .45s}
 .meter i::after{content:"";position:absolute;left:66.66%;top:0;bottom:0;width:2px;background:var(--ink)}

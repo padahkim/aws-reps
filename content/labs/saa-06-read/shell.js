@@ -57,7 +57,7 @@
   function start(L) {
     const scenes = L.scenes, ids = scenes.map(s => s.id), wide = document.body.hasAttribute("data-wide");
     const P = load();
-    let cur = Math.max(0, ids.indexOf(P.at)), hist = {}, hint = 0, held = null, moved = null, busy = null, lastSoft = null, drag = null, noteOpen = false, sure = false, essay = { text: "", open: false, marks: {} };
+    let cur = Math.max(0, ids.indexOf(P.at)), hist = {}, hint = 0, held = null, moved = null, busy = null, lastSoft = null, drag = null, noteOpen = false, sure = false, sliding = false, essay = { text: "", open: false, marks: {} };
 
     function load() {
       const p = { done: {}, at: ids[0] };
@@ -81,6 +81,7 @@
       if (busy) { busy.stop(); return; }
       const f = fn(name), next = structuredClone(top());
       if (!f) return;
+      sliding = !!soft;
       const r = f(next, arg);
       held = null;
       if (r === false) return render();
@@ -107,7 +108,7 @@
     function go(i) {
       if (busy) busy.stop();
       if (i < 0 || i >= scenes.length) return;
-      cur = i; hint = 0; held = null; lastSoft = null; save(); render();
+      cur = i; hint = 0; held = null; sliding = false; lastSoft = null; save(); render();
       scrollTo(0, 0); $("#brief").scrollTop = 0; $("#side").scrollTop = 0;
       $("#ttl").focus({ preventScroll: true });
     }
@@ -137,7 +138,8 @@
       paint($("#steps"), `<button type="button" class="ar" data-go="${cur - 1}" ${cur ? "" : "disabled"} aria-label="앞 장면">${svg("M10 3.5 5.5 8l4.5 4.5")}</button>
         <div class="at"><span><b>${cur + 1}/${scenes.length}</b> ${S.nav}</span><ol>${scenes.map((x, i) => `<li><button type="button" data-go="${i}" class="${P.done[x.id] ? "fin" : ""}" ${i === cur ? 'aria-current="step"' : ""} aria-label="${i + 1}번 장면 ${x.nav}${P.done[x.id] ? ", 해 봄" : ""}"></button></li>`).join("")}</ol></div>
         <button type="button" class="ar" data-go="${cur + 1}" ${last ? "disabled" : ""} aria-label="다음 장면">${svg("M6 3.5 10.5 8 6 12.5")}</button>`);
-      paint($("#brief"), `${skipped ? `<p class="skip">안 해 본 장면이 ${skipped}개 있어요. 앞의 일이 이미 일어난 것으로 보여 드려요.</p>` : ""}<p class="ctx">${val(S.ctx, s) || ""}</p><h2 id="ttl" tabindex="-1">${S.title}</h2><div class="text" ${S.say && essay.open ? "hidden" : ""}>${val(S.text, s)}${val(S.drag, s) ? '<p class="how">끌어서 옮겨요. 한 번 눌러 집고, 놓을 곳을 눌러도 돼요.</p>' : ""}</div>${S.say ? sayBox(S.say, end) : ""}`);
+      // 막대를 끄는 동안 위쪽 글이 길어지거나 짧아지면 막대가 손가락 밑에서 달아난다 → 손을 뗀 뒤에 바꾼다
+      if (!sliding) paint($("#brief"), `${skipped ? `<p class="skip">안 해 본 장면이 ${skipped}개 있어요. 앞의 일이 이미 일어난 것으로 보여 드려요.</p>` : ""}<p class="ctx">${val(S.ctx, s) || ""}</p><h2 id="ttl" tabindex="-1">${S.title}</h2><div class="text" ${S.say && essay.open ? "hidden" : ""}>${val(S.text, s)}${val(S.drag, s) ? '<p class="how">끌어서 옮겨요. 한 번 눌러 집고, 놓을 곳을 눌러도 돼요.</p>' : ""}</div>${S.say ? sayBox(S.say, end) : ""}`);
       paint($("#board"), S.board(s, { busy: !!busy, held }));
       const tip = val(S.hint, s);
       paint($("#result"), `<div class="tell ${tell ? tell[0] : "idle"}">${busy ? "<b>시간이 흐르고 있어요</b>" : tell ? `<b>${tell[1]}</b><p>${tell[2]}</p>` : ""}</div>` +
@@ -190,8 +192,14 @@
       if (e.target.id === "essay") essay.text = e.target.value;
       else if (e.target.dataset.act) act(e.target.dataset.act, +e.target.value, true);
     });
-    // 막대는 손을 뗀 뒤에만 화면을 민다
-    document.addEventListener("change", e => { if (e.target.dataset.act && goals().length && goals().every(g => g[1])) show(); });
+    // 막대는 손을 뗀 뒤에만 위쪽 글을 바꾸고 화면을 민다. 글 길이가 달라져도 막대는 보던 자리에 둔다
+    document.addEventListener("change", e => {
+      if (!e.target.dataset.act) return;
+      const at = e.target.getBoundingClientRect().top;
+      sliding = false; render();
+      if (!wide && e.target.isConnected) scrollBy(0, e.target.getBoundingClientRect().top - at);
+      show();
+    });
     document.addEventListener("keydown", e => {
       const t = e.target, typing = /^(TEXTAREA|INPUT)$/.test(t.nodeName);
       if ((e.key === "Enter" || e.key === " ") && held !== null && t.dataset && t.dataset.drop !== undefined && !t.dataset.drag) { e.preventDefault(); return drop(held, t); }

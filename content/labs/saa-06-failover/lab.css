@@ -34,5 +34,5 @@ td.lost,.lost td:last-child{color:var(--no);font-weight:700}.lost td{background:
 .map{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.3fr);gap:14px}
 .reg{min-width:0;display:grid;align-content:start;gap:8px;padding:12px 14px 14px;border:2px solid var(--head);border-radius:16px;background:#f3f1fa}.reg header{display:flex;justify-content:space-between}.reg header span{color:var(--no);font-weight:800}.reg.off{background:#d6d3df}
 .sheet table{table-layout:fixed}.veil{width:100%;min-height:48px;padding:6px 10px;border-radius:8px;background:#dcd8ec;color:var(--ink-2);font-size:14px;line-height:1.4}.veil.seen{background:var(--ok-soft);color:var(--ink);font-weight:600}
-@media(max-width:600px){.dev{grid-template-columns:22px minmax(0,1fr)}.dev p{grid-column:1/-1;text-align:left}.azs.three{gap:6px}.az{padding:8px 6px 10px}.azs.three .ic{width:40px;height:40px}.azs.three .db b{font-size:13.5px}
+@media(max-width:600px){.dev{grid-template-columns:22px minmax(0,1fr)}.dev p{grid-column:1/-1;text-align:left;min-height:3.2em}.azs.three{gap:6px}.az{padding:8px 6px 10px}.azs.three .ic{width:40px;height:40px}.azs.three .db b{font-size:13.5px}
   .azs.three .tag{padding:5px 6px;justify-content:center;text-align:center;font-size:13px}.map{grid-template-columns:minmax(0,1fr)}.list,.order,.versus,.sheet,.slide{padding:10px 10px}th,td{padding:7px 6px;font-size:14px}}

@@ -37,10 +37,10 @@
   /* ── 대기본 없이 겪기(cut) ── */
   const mins = s => 5 + s.wait * 10 + (s.up ? 10 : 0) + (s.moved ? 12 : 0);
   const works = s => s.up && s.moved, LEAST = 27; // 기다리지 않고 바로 움직였을 때 걸리는 분
-  const cut = s => `${device(works(s) ? "새 주소로 저장돼요" : s.moved ? "저장 거절. 복제본은 읽기만 받아요" : "저장 실패. 기록을 쥐고 다시 보내는 중", { bad: !works(s), addr: s.moved ? "race-db-read" : "race-db" })}
+  const cut = (s, more = "") => `${device(works(s) ? "새 주소로 저장돼요" : s.moved ? "저장 거절. 복제본은 읽기만 받아요" : "저장 실패. 기록을 쥐고 다시 보내는 중", { bad: !works(s), addr: s.moved ? "race-db-read" : "race-db" })}
     <div class="azs three">${az("AZ a", db("원본") + tag("race-db", "답이 없어요", { bad: true }), { off: true })}${az("AZ b", '<p class="empty">대기본을 뺐어요</p>', { cls: "ghosted" })}${az("AZ c", db(s.up ? "승격한 새 DB" : "읽기 전용 복제본", { cls: s.up ? "main" : "read", note: s.up ? "이제 저장도 받아요" : "조회만 받아요" }) + tag("race-db-read", s.up ? "저장도 받아요" : "조회만 받아요"))}</div>
-    <p class="passed">멈춘 지 <b>${mins(s)}분</b>${s.up ? "" : " · 처음 5분은 저절로 돌아오는지 지켜보고 승격하기로 정하는 데 걸렸어요"}</p>
-    ${s.up ? `<div class="list"><b>승격한 DB에 남은 마지막 기록</b>${table(ROWS, 2)}</div>` : ""}
+    <p class="passed">멈춘 지 <b>${mins(s)}분</b>${s.up ? "" : " · 처음 5분은 저절로 돌아오는지 지켜봤어요"}</p>
+    ${more}${s.up ? `<div class="list"><b>승격한 DB에 남은 마지막 기록</b>${table(ROWS, 2)}</div>` : ""}
     <div class="below"><button type="button" class="do" data-act="wait" ${works(s) || s.wait > 2 ? "disabled" : ""}>10분 더 기다리기</button><button type="button" class="do" data-act="up" ${s.up ? "disabled" : ""}>${s.up ? "복제본을 승격했어요" : "복제본 승격하기 (10분쯤)"}</button><button type="button" class="do" data-act="move" ${s.moved ? "disabled" : ""}>${s.moved ? "주소를 바꿨어요" : "장비 12대의 주소 바꾸기 (12분쯤)"}</button></div>`;
   const versus = `<div class="versus"><b>같은 사고, 다른 구성</b><table><thead><tr><th></th><th>대기본이 있을 때</th><th>복제본만 있을 때</th></tr></thead><tbody><tr><th>다시 저장될 때까지</th><td>1분 30초</td><td class="lost">WAIT분</td></tr><tr><th>사람이 한 일</th><td>없음</td><td class="lost">승격, 주소 바꾸기</td></tr><tr><th>‘저장됨’이었는데 없는 기록</th><td>0건</td><td class="lost">2건</td></tr></tbody></table></div>`;
 
@@ -65,6 +65,7 @@
     bye: "<b>여기까지 했어요.</b> AZ 하나가 멈추는 일에는 대비돼 있어요. 그런데 다음 날, DB는 멀쩡한데 참가자 3만 명의 집 주소가 모두 똑같아졌어요.",
     after: [["saa-06-restore", "다음 실습: 3만 명의 주소가 똑같아졌어요", ""]],
     notes: [
+      { on: "night", t: "다중 AZ와 대기본", b: "다중 AZ(Multi-AZ)를 켜면 다른 가용 영역에 대기본 한 대가 생겨요. 원본을 똑같이 받아 적다가, 원본이 멈추면 그 자리를 이어받아요. 평소에는 조회를 받지 않아요." },
       { on: "night", t: "장애 조치(failover)", b: "원본이 멈추면 대기본이 원본이 되는 일이에요. 다중 AZ를 켜 두면 AWS가 알아서 하고, 보통 60~120초 걸려요. DB 주소(DNS 이름)는 그대로이고 가리키는 곳만 바뀌어요." },
       { on: "night", t: "끊긴 연결", b: "장애 조치 때 열려 있던 DB 연결은 끊겨요. 앱이 같은 주소로 다시 접속하게 만들어 둬야 이어져요. 그 주소가 가리키던 곳을 앱이 너무 오래 기억해 둬도 안 돼요. 이 실습의 장비는 저장에 실패하면 기록을 쥐고 다시 보내요. 그 90초 동안 사이트에서 주소를 고치던 참가자도 실패 화면을 봤고, 다시 눌러야 했어요." },
       { on: "last", t: "동기 복제와 비동기 복제", b: "대기본이 받아 적은 뒤에 ‘저장됨’이라고 답하면 동기 복제, 먼저 답하고 나중에 보내면 비동기 복제예요. 대기본은 동기라서 저장이 조금 느려질 수 있고, 읽기 전용 복제본은 비동기라서 늦게 따라와요." },
@@ -93,14 +94,15 @@
         id: "last", drag: s => s.open, nav: "멈추기 직전", title: "멈추기 바로 전에 들어온 기록은요?",
         ctx: "멈춘 동안의 기록은 장비가 다시 보내 줬어요",
         text: s => !s.open ? says("한결", "대회 운영 담당", "멈추기 1, 2초 전에 결승선을 넘은 분들도 있어요. 장비에 ‘저장됨’이라고 떠서 장비에서는 이미 지워졌어요. 그 기록은 남아 있을까요? 다시 뛰어 달라고 할 수는 없잖아요.") + "<p>원본은 15시 40분 20초에 멈췄어요. 그 직전 4초 동안 장비에 ‘저장됨’이 뜬 기록은 세 건이에요. 새 원본에 있을까요?</p>" + opts(LEFT, s)
-          : "<p>한결 님에게는 <b>모두 남아 있다</b>고 답했어요.</p><p>운이 좋았던 걸까요? 원본이 <b>언제 멈춰도</b> ‘저장됨’을 본 기록이 하나도 사라지지 않으려면, 원본은 장비에 언제 답해야 할까요? 알맞은 자리에 놓아 보세요.</p>",
+          : "<p>한결 님에게는 <b>모두 남아 있다</b>고 답했어요.</p><p>운이 좋았던 걸까요? 원본이 <b>언제 멈춰도</b> ‘저장됨’을 본 기록이 하나도 사라지지 않으려면, 원본은 장비에 언제 답해야 할까요? ‘저장됨’이라고 답하는 조각을 알맞은 자리에 놓아 보세요.</p>",
         init: () => ({ guess: null, open: false, at: null }),
         act: { look: s => { if (!s.guess || s.open) return false; s.open = true; }, drop: (s, [, where]) => { if (!s.open || s.at === where) return false; s.at = where; } },
         goals: s => [["멈추기 직전의 기록이 남았는지 확인한다", s.open], ["언제 멈춰도 기록이 남는 순서를 만든다", s.at === "late"]].slice(0, s.open ? 2 : 1),
         tell: s => s.at === "late" ? ["ok", "운이 아니에요. 다중 AZ의 원본은 이 순서로 답해요", "‘저장됨’을 본 기록은 원본이 갑자기 멈춰도 이미 대기본에 있어요. 이렇게 기다렸다가 답하는 방식을 <b>동기 복제</b>라고 해요."]
           : s.at === "early" ? ["no", "이 순서라면 사라지는 기록이 생길 수 있어요", "답한 바로 뒤, 대기본이 받기 전에 원본이 멈추면 ‘저장됨’을 본 기록이 대기본에 없어요."]
           : s.open ? [s.guess === "yes" ? "ok" : "", s.guess === "yes" ? "예상대로 세 건 다 있어요" : "예상과 달랐어요 — 세 건 다 있어요", "새 원본에는 15시 40분 19초에 저장된 기록까지 있어요."] : null,
-        board: s => `<div class="azs two right">${az("AZ a", db("원본"), { off: true })}${az("AZ b", db("새 원본", { cls: "main", note: "조금 전까지 대기본" }))}</div>
+        // 기록을 본 뒤에는 순서 맞추기가 한 화면에 들어오게 DB 그림을 접는다
+        board: s => `${s.open ? "" : `${tag("race-db", "AZ b의 DB로 연결돼요")}<div class="azs two right">${az("AZ a", db("원본"), { off: true })}${az("AZ b", db("새 원본", { cls: "main", note: "조금 전까지 대기본" }))}</div>`}
           <div class="list"><b>새 원본에서 마지막 기록 조회하기</b>${s.open ? table(ROWS) : `<button type="button" class="do main" data-act="look" ${s.guess ? "" : "disabled"}>${s.guess ? "마지막 기록 세 건 조회하기" : "먼저 예상을 골라 주세요"}</button>`}</div>${s.open ? order(s) : ""}`,
         hint: s => s.open ? ["원본이 답하고 나서 바로 멈췄다고 해 보세요. 그 기록은 대기본에 있을까요?", "‘저장됨’ 조각을 맨 아래 칸에 놓으세요."] : ["맞히지 않아도 괜찮아요.", "예상을 고르고 ‘마지막 기록 세 건 조회하기’를 누르세요."],
         next: "대회가 끝나고, 비용 회의"
@@ -108,16 +110,17 @@
       {
         id: "cut", nav: "대기본을 뺀다면", title: "대기본은 빼도 되지 않을까요?",
         ctx: "대회는 무사히 끝났어요. 저녁에 비용을 정리하는 회의를 해요",
-        text: s => works(s) ? "<p>한결 님에게는 <b>대기본을 남기자</b>고 답했어요. 복제본만 있으면 30분 가까이 새 기록이 순위표에 하나도 안 뜨고, 장비에서 이미 지워진 기록 두 건을 잃어요.</p>"
+        text: s => works(s) ? "<p>한결 님에게는 <b>대기본을 남기자</b>고 답했어요. 복제본만 있으면 30분 가까이 새 기록이 순위표에 하나도 안 뜨고, 장비에서 이미 지워진 기록 두 건이 새 DB에 없어요.</p>"
           : says("한결", "대회 운영 담당", "대기본은 조회도 못 받으면서 값은 원본만큼 나가네요. 읽기 전용 복제본도 있으니 대기본은 뺄까요? 또 멈추면 복제본을 쓰면 되잖아요.") + "<p>정말 그런지, 오늘 3시 40분 일을 <b>대기본 없이</b> 다시 겪어 봐요. 진짜 DB는 건드리지 않고 구성도만 펴 놓고 하는 훈련이에요.</p>" + word("승격", "읽기 전용 복제본을 저장도 받는 독립된 DB로 바꾸는 일이에요.") + "<p>결승선 장비가 다시 저장할 수 있게 해 보세요.</p>",
         init: () => ({ wait: 0, up: false, moved: false, last: null }),
         act: { wait: s => { s.wait++; s.last = "wait"; }, up: s => { s.up = true; s.last = "up"; }, move: s => { s.moved = true; s.last = "move"; } },
         goals: s => [["대기본 없이, 결승선 기록이 다시 저장되게 한다", works(s)]],
-        tell: s => !s.last ? null : works(s) ? ["ok", `저장은 되는데 ${s.wait ? `기다린 시간을 빼도 ${LEAST}` : LEAST}분이 걸렸어요`, "복제본은 마지막 3초를 받기 전이라 ‘저장됨’이었던 기록 두 건이 없어요. 승격과 주소 바꾸기를 스크립트로 만들어 시간을 줄일 수는 있어요. 그래도 그 두 건은 돌아오지 않아요."]
+        tell: s => !s.last ? null : works(s) ? ["ok", `저장은 되는데 ${s.wait ? `기다린 시간을 빼도 ${LEAST}` : LEAST}분이 걸렸어요`, "복제본은 마지막 3초를 받기 전이라 ‘저장됨’이었던 기록 두 건이 없어요. 승격하는 동안 주소를 함께 바꾸면 17분쯤으로 줄어요. 그래도 그 두 건은 승격한 DB에 없어요. 멈춘 원본이 돌아온 뒤에 사람이 찾아봐야 해요."]
+          : s.last === "wait" && s.up ? ["no", "10분이 지났는데 장비는 아직 저장하지 못해요", "승격은 끝났어요. 그런데 장비는 아직 <code>race-db</code>로 보내고 있어요. 승격한 DB는 주소가 달라요."]
           : s.last === "wait" ? ["no", "10분이 지났는데 그대로예요", "복제본은 원본이 멈춰도 저절로 나서지 않아요. 조회는 계속 받지만, 저장을 받으려면 누군가 승격해야 해요."]
           : s.last === "up" ? ["", "복제본이 저장도 받는 DB가 됐어요", "그런데 장비는 아직 <code>race-db</code>로 보내고 있어요. 승격한 DB는 주소가 달라요."]
           : ["no", "주소는 바꿨는데 저장이 거절돼요", "아직 읽기 전용이에요. 저장을 받게 하려면 먼저 해야 할 일이 있어요."],
-        board: s => cut(s) + (works(s) ? versus.replace("WAIT", LEAST) : ""),
+        board: s => cut(s, works(s) ? versus.replace("WAIT", LEAST) : ""),
         hint: ["복제본이 저장을 받게 하는 일과, 장비가 그곳으로 보내게 하는 일이 모두 필요해요.", "‘복제본 승격하기’와 ‘장비 12대의 주소 바꾸기’를 누르세요."],
         next: "한결 님이 하나 더 물어요"
       },

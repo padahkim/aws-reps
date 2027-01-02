@@ -1,4 +1,6 @@
 /* 섹션 6 실습 네 개가 함께 쓰는 틀. 색은 실습마다 lab.css 의 :root 에서 바꾼다. */
+/* 막대를 끄는 중에 브라우저가 스크롤을 저절로 맞추면 막대가 움직인다. 자리 맞추기는 shell.js 가 한다. */
+html{overflow-anchor:none}
 :root{
   --ground:#f2eee5;--head:#2b2a33;--accent:#b8361f;--accent-2:#932816;--tint:#fbeae6;
   --card:#fff;--ink:#1e1f26;--ink-2:#4a4d59;--ink-3:#666a76;--rule:#ddd8cc;--rule-2:#c3bdae;
