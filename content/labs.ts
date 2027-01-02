@@ -15,6 +15,7 @@ import type { TrackId } from "./tracks.ts";
 export const LAB_SECTIONS = [
   { id: "saa-01", title: "섹션 1 · VPC" },
   { id: "saa-02", title: "섹션 2 · IAM과 다중 계정" },
+  { id: "saa-05", title: "섹션 5 · S3" },
   { id: "saa-13", title: "섹션 13 · CloudFormation" },
 ] as const;
 
@@ -85,6 +86,14 @@ export const labs: LabDef[] = [
     kind: "review",
     title: `출퇴근 복습 ${saa02.questions.length}문제`,
     summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
+  },
+  {
+    id: "saa-05-leak",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "visual",
+    title: "열두 명이 샀는데 삼천 명이 봤어요",
+    summary: "버킷을 공개하지 않고 여는 법. 산 사람에게는 잠깐 통하는 주소를, 모두에게 보일 것은 CloudFront로만 열어요.",
   },
   {
     id: "saa-13-stack",
