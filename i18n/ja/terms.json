@@ -1,0 +1,18 @@
+{
+  "역할": { "ja": ["ロール"], "source": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles.html" },
+  "자격 증명": { "ja": ["認証情報"], "source": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles.html" },
+  "액세스 키": { "ja": ["アクセスキー"], "source": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles.html" },
+  "신뢰 정책": { "ja": ["信頼ポリシー"], "source": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles.html" },
+  "정책": { "ja": ["ポリシー"], "source": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/reference_policies_evaluation-logic.html" },
+  "버킷": { "ja": ["バケット"], "source": "https://docs.aws.amazon.com/ja_jp/organizations/latest/userguide/orgs_manage_policies_scps.html" },
+  "허용": { "ja": ["許可", "許容"], "source": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/reference_policies_evaluation-logic.html" },
+  "거부": { "ja": ["拒否"], "source": "https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/reference_policies_evaluation-logic.html" },
+  "루트 사용자": { "ja": ["ルートユーザー"], "source": "https://docs.aws.amazon.com/ja_jp/organizations/latest/userguide/orgs_manage_policies_scps.html" },
+  "관리 계정": { "ja": ["管理アカウント"], "source": "https://docs.aws.amazon.com/ja_jp/organizations/latest/userguide/orgs_getting-started_concepts.html" },
+  "멤버 계정": { "ja": ["メンバーアカウント"], "source": "https://docs.aws.amazon.com/ja_jp/organizations/latest/userguide/orgs_getting-started_concepts.html" },
+  "리전": { "ja": ["リージョン"], "source": "https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/using-regions-availability-zones.html" },
+  "가용영역": { "ja": ["アベイラビリティーゾーン"], "source": "https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/using-regions-availability-zones.html" },
+  "공동 책임 모델": { "ja": ["責任共有モデル"], "source": "https://aws.amazon.com/jp/compliance/shared-responsibility-model/" },
+  "온디맨드": { "ja": ["オンデマンド"], "source": "https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/instance-purchasing-options.html" },
+  "스팟": { "ja": ["スポット"], "source": "https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/instance-purchasing-options.html" }
+}

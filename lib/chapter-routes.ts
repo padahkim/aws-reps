@@ -12,6 +12,7 @@
  * (content/registry.ts 머리말과 같은 이유).
  */
 import { labs } from "../content/labs.ts";
+import { games } from "../content/play.ts";
 import { registry, type ChapterEntry } from "../content/registry.ts";
 import { mixedScopeChapterIds } from "../content/tracks.ts";
 import type { SessionMixedItem } from "../content/schema.ts";
@@ -82,6 +83,8 @@ export function siteRoutes(): string[] {
     for (let n = 1; n <= sectionCount(entry); n++) routes.push(`/chapters/${id}/${n}`);
   }
   for (const lab of labs) routes.push(`/labs/${lab.id}`);
+  // 놀기방은 껍데기 화면만. 게임 본문(/play/<id>/game.txt)은 누른 사람만 받는다.
+  routes.push("/play", ...games.map((g) => `/play/${g.id}`));
   return routes;
 }
 

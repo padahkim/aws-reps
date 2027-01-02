@@ -225,6 +225,15 @@ main {
   padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
 }
 
+/* 일본어 초안 표시 — app/lang-switch.tsx */
+.ja-draft {
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
 .app-bar-btn {
   display: inline-flex;
   align-items: center;
@@ -860,4 +869,141 @@ main:has(> .lab-shell) {
 /* 높이가 680px 보다 낮으면 그림 속 글자가 서로 겹친다 (1366×650 실측) — 상자 안에서 내려 본다 */
 .lab-shell[data-kind="practice"] .lab-frame {
   min-height: 680px;
+}
+
+/* 홈의 놀기방 입구 (app/play-strip.tsx) — 공부 단추와 겨루지 않게 강조색을 쓰지 않는다 */
+.play-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3.5rem;
+  padding: 0.4rem 0.9rem 0.4rem 0.5rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--card-fg);
+  text-decoration: none;
+}
+
+.play-strip img {
+  flex: none;
+  border-radius: 7px;
+}
+
+.play-strip-text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.play-strip-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.play-strip-sub {
+  font-size: 0.82rem;
+  color: var(--card-muted);
+}
+
+.play-strip-go {
+  color: var(--card-muted);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+/* 놀기방 — 게임 고르는 화면 (app/play) */
+.game-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--card-bg);
+  color: var(--card-fg);
+  text-decoration: none;
+}
+
+.game-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.game-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.8rem 0.9rem 0.9rem;
+}
+
+.game-card-pace,
+.game-card-record {
+  font-size: 0.8rem;
+  color: var(--card-muted);
+}
+
+.game-card-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.game-card-desc {
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.game-card-record {
+  margin-top: auto;
+  padding-top: 0.4rem;
+}
+
+@media (hover: hover) {
+  .play-strip:hover,
+  .game-card:hover {
+    border-color: var(--accent);
+    text-decoration: none;
+  }
+}
+
+.play-strip:focus-visible,
+.game-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.play-wait {
+  margin: auto;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.play-wait h1 {
+  font-size: 1.2rem;
+}
+
+.play-wait p {
+  margin-top: 0.4rem;
+  color: var(--muted);
+}
+
+/* 폰에서는 복습 카드에 붙여 첫 화면의 공부 목록을 덜 민다 */
+@media (max-width: 40rem) {
+  .review-card + .play-strip {
+    margin-top: -0.5rem;
+  }
 }

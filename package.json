@@ -7,11 +7,13 @@
     "predev": "node scripts/gen-source-routes.mjs",
     "dev": "next dev",
     "source:gen": "node scripts/gen-source-routes.mjs",
-    "validate": "node scripts/validate-content.ts",
+    "validate": "node scripts/validate-content.ts && node scripts/ja/check.ts",
+    "ja:check": "node scripts/ja/check.ts",
+    "ja:test": "node scripts/ja/units.test.ts",
     "validate:test": "node scripts/validate-content.test.ts",
     "progress:test": "node lib/progress/records-core.test.ts && node lib/progress/review-core.test.ts && node lib/progress/completion-core.test.ts && node lib/progress/coverage-core.test.ts && node lib/progress/attempt.test.ts && node lib/review/commute-core.test.ts",
     "sw:test": "node scripts/gen-sw.test.ts",
-    "prebuild": "npm run validate && node scripts/gen-source-routes.mjs --build && node scripts/gen-sw.ts",
+    "prebuild": "npm run validate && node scripts/gen-source-routes.mjs --build && node scripts/ja/build.ts && node scripts/gen-sw.ts",
     "build": "next build",
     "postbuild": "node scripts/check-sw.mjs",
     "typecheck": "tsc --noEmit"
@@ -26,6 +28,7 @@
     "react-dom": "^19.2.7"
   },
   "devDependencies": {
+    "@mdx-js/mdx": "^3.1.1",
     "@types/mdx": "^2.0.14",
     "@types/node": "^26.1.1",
     "@types/react": "^19.2.17",

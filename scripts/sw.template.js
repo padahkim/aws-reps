@@ -17,7 +17,11 @@
 // 보냈을 때 비로소 넘어간다 — 학습 중에 보던 내용이 발밑에서 바뀌지 않게 하는 것이 목적이다.
 
 const VERSION = "__VERSION__";
-const CACHE = `aws-reps-${VERSION}`;
+// 같은 원본을 두 언어가 쓴다: /sw.js 는 한국어(범위 "/"), /sw-ja.js 는 일본어(범위 "/ja").
+// 캐시 이름을 다른 글자로 시작하게 하는 이유: activate 가 제 접두의 옛 캐시를 전부 지운다.
+const BASE = self.location.pathname === "/sw-ja.js" ? "/ja" : "";
+const PREFIX = BASE ? "ja.aws-reps-" : "aws-reps-";
+const CACHE = PREFIX + VERSION;
 const ROUTES = __ROUTES__;
 const PAYLOADS = __PAYLOADS__;
 const ASSETS = __ASSETS__;
@@ -26,7 +30,7 @@ const ASSETS = __ASSETS__;
 const BATCH = 12;
 
 /** HTML 안에 적힌 빌드 자산 경로. 따옴표·역슬래시에서 자연히 끊긴다. */
-const ASSET_IN_HTML = /\/_next\/static\/[A-Za-z0-9._\/-]+/g;
+const ASSET_IN_HTML = new RegExp(`${BASE}/_next/static/[A-Za-z0-9._/-]+`, "g");
 
 self.addEventListener("install", (event) => {
   event.waitUntil(precache());
@@ -101,7 +105,7 @@ self.addEventListener("activate", (event) => {
     (async () => {
       const names = await caches.keys();
       await Promise.all(
-        names.filter((n) => n.startsWith("aws-reps-") && n !== CACHE).map((n) => caches.delete(n)),
+        names.filter((n) => n.startsWith(PREFIX) && n !== CACHE).map((n) => caches.delete(n)),
       );
       await self.clients.claim();
     })(),
@@ -118,6 +122,8 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // 일본어판은 제 워커의 몫이다. 여기서 받으면 두 언어가 한 캐시에 섞인다.
+  if (!BASE && /^\/ja(\/|\.|$)/.test(url.pathname)) return;
 
   event.respondWith(respond(req, url));
 });
@@ -141,7 +147,7 @@ async function respond(req, url) {
   } catch (err) {
     // 캐시에 없는 주소를 오프라인에서 열었을 때 — 홈이라도 띄워 준다.
     if (isDocument) {
-      const shell = await cache.match("/");
+      const shell = await cache.match(BASE || "/");
       if (shell) return shell;
     }
     throw err;
