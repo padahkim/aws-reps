@@ -45,7 +45,7 @@
   function chart(r, t, { len = LEN, line = false, srv = false, step = 10 } = {}) {
     const rows = r.rows.slice(0, len), max = Math.max(...rows.map(x => line ? x.came : Math.max(x.came, x.made + x.lost))), high = Math.max(r.high, 1);
     const marks = `<div class="ticks">${Array.from({ length: Math.ceil((len - step / 2) / step) }, (_, i) => `<span style="left:${i * step / len * 100}%">${clock(i * step)}</span>`).join("")}</div>`;
-    return `<div class="chart"><p class="cap"><b>1분마다 온 카드 요청</b>${line ? "" : '<span class="key made">만든 카드</span><span class="key lost">빠진 카드</span>'}</p>
+    return `<div class="chart"><p class="cap"><b>1분마다 온 카드 요청</b>${line ? "" : '<span class="key made">인쇄한 카드</span><span class="key lost">빠진 카드</span>'}</p>
       <div class="cols">${rows.map((x, i) => `<div>${i < t ? line ? bar(x.came, max, "came") : bar(x.made, max, "made") + bar(x.lost, max, "lost") : bar(x.came, max, "soon")}</div>`).join("")}</div>${line ? "" : marks}
       ${line ? `<p class="cap"><b>큐에 밀린 주문</b><span>${t ? `지금 ${rows[Math.min(t, len) - 1].line}건` : "0건"}</span></p><div class="cols line">${rows.map((x, i) => `<div>${i < t ? bar(x.line, high, "wait") : ""}</div>`).join("")}${len > VAN ? `<u style="left:${VAN / len * 100}%"><span>배송 차 출발</span></u>` : ""}</div>${marks}` : ""}
       ${srv ? `<p class="cap"><b>켜진 카드 서버</b><span>${t ? `지금 ${rows[Math.min(t, len) - 1].srv}대` : "1대"}</span></p><div class="cols srv">${rows.map((x, i) => `<div>${i < t && (x.made || i < EVE.length) ? '<i class="on"></i>'.repeat(x.srv) : ""}</div>`).join("")}</div>` : ""}</div>`;
@@ -55,11 +55,11 @@
   /** 요청이 지나가는 길 */
   function road(r, s, { how, n }) {
     const t = now(s), live = t > 0 && t < LEN, row = t ? r.rows[Math.min(t, LEN) - 1] : null, full = live && row.lost > 0, k = row ? row.srv : n, q = row ? row.line : 0;
-    return `<div class="road"><div class="box web"><b>웹 서버</b><small>주문을 저장하고 카드를 부탁해요</small></div>
+    return `<div class="road"><div class="box web"><b>웹 서버</b><small>주문을 저장하고 카드 인쇄를 부탁해요</small></div>
       <div class="mid">${how === "queue" ? `<div class="queue"><b>SQS 큐</b><div class="slips" aria-hidden="true">${"<i></i>".repeat(Math.min(12, Math.ceil(q / 12)))}</div><small>${q ? `${q}건이 기다려요` : "비어 있어요"}</small></div>` : `<div class="wire ${full ? "no" : ""}"><span>${full ? `${NO} 거절` : how === "again" ? "거절되면 1분 뒤 한 번 더" : "바로 부르기"}</span></div>`}</div>
       <div class="box card"><b>카드 서버 ${k}대</b><div class="servers" aria-hidden="true">${"<i></i>".repeat(k)}</div><small>1분에 ${k * PER}장</small></div></div>`;
   }
-  const count = (r, s, how) => { const t = now(s); return `<dl class="count"><div><dt>나온 카드</dt><dd>${at(r, t, "made")}장</dd></div><div class="${at(r, t, "lost") ? "no" : ""}"><dt>빠진 카드</dt><dd>${at(r, t, "lost")}장</dd></div>${how === "queue" ? `<div class="${s.ran && r.late ? "late" : ""}"><dt>차를 놓친 카드</dt><dd>${s.ran ? `${r.late}장` : "–"}</dd></div>` : ""}</dl>`; };
+  const count = (r, s, how) => { const t = now(s); return `<dl class="count"><div><dt>인쇄한 카드</dt><dd>${at(r, t, "made")}장</dd></div><div class="${at(r, t, "lost") ? "no" : ""}"><dt>빠진 카드</dt><dd>${at(r, t, "lost")}장</dd></div>${how === "queue" ? `<div class="${s.ran && r.late ? "late" : ""}"><dt>차를 놓친 카드</dt><dd>${s.ran ? `${r.late}장` : "–"}</dd></div>` : ""}</dl>`; };
   const pick = (act, list, on, off) => `<div class="pick">${list.map(([k, t, d]) => `<button type="button" class="do" data-act="${act}" data-arg="${k}" aria-pressed="${on === k}" ${off ? "disabled" : ""}>${t}${d ? `<small>${d}</small>` : ""}</button>`).join("")}</div>`;
   const step = (s, busy) => `<div class="step"><span>카드 서버</span><button type="button" class="do" data-act="less" aria-label="서버 한 대 줄이기" ${s.n < 2 || busy ? "disabled" : ""}>−</button><b>${s.n}대</b><button type="button" class="do" data-act="more" aria-label="서버 한 대 늘리기" ${s.n >= MAX || busy ? "disabled" : ""}>+</button></div>`;
   const go = (t, off) => `<button type="button" class="do main go" data-act="run" ${off ? "disabled" : ""}>${t}</button>`;
@@ -88,7 +88,7 @@
 
   Lab.start({
     key: "saa-10-rush.v1",
-    title: "새벽 두 시까지 다시 보낸 카드",
+    title: "새벽 두 시까지 다시 인쇄한 축하 카드",
     label: "꽃집의 서버들 · 시간과 숫자는 가상 값",
     bye: "<b>여기까지 했어요.</b> 방송 날에도 카드가 빠지지 않았어요. 그런데 며칠 뒤, 꽃다발을 두 개 받았다는 손님이 나타나요.",
     after: [["saa-10-twice", "다음 실습: 꽃다발이 두 개 왔어요"]],
@@ -105,15 +105,15 @@
     act: { tick: (s, v) => { s.t = v; if (v >= LEN) s.ran = true; } },
     scenes: [
       {
-        id: "eve", nav: "어제 저녁", title: "카드 48장은 왜 안 나왔을까요?",
+        id: "eve", nav: "어제 저녁", title: "축하 카드 48장은 왜 인쇄되지 않았을까요?",
         ctx: "온라인 꽃집의 개발자로 일한 첫 주예요",
-        text: s => says("수아", "주문 담당", "어제 저녁 방송에 우리 꽃집이 잠깐 나왔어요. 주문이 몰렸는데, 결제가 끝난 주문 가운데 48건은 카드가 안 나왔어요. 주문 목록을 보면서 새벽 두 시까지 하나씩 다시 보냈지만, 배송 차는 이미 떠나서 48분이 꽃을 하루 늦게 받으셨어요. 내일 방송에 또 나오는데, 왜 빠졌는지 알 수 있을까요?") +
-          "<p>손님이 글을 남기고 결제하면 <b>웹 서버</b>가 주문을 저장하고 <b>카드 서버</b>에 카드를 부탁해요. 카드 서버는 글을 인쇄소에 보내고 다 찍었다는 답을 기다려요. 인쇄소는 서버 한 대에서 한 번에 한 장만 받아요. 한 장에 10초라서 <b>1분에 6장</b>이에요. 카드가 나온 꽃다발은 밤 8시 30분 배송 차에 실어요.</p>" +
-          (s.ran ? "" : "<p>카드 서버는 한 대예요. 어제 가장 몰린 1분에는 24건이 왔어요. 그 1분에 무슨 일이 있었을까요?</p>" + `<div class="opts">${[["line", "24건이 줄을 서서 차례로 나왔다"], ["six", "6장만 나오고 18건은 거절됐다"], ["all", "서버가 더 빨리 일해서 다 나왔다"]].map(([k, t]) => `<button type="button" data-act="guess" data-arg="${k}" aria-pressed="${s.guess === k}">${t}</button>`).join("")}</div>`),
+        text: s => says("수아", "주문 담당", "저희는 손님이 쓴 글을 <b>축하 카드</b>로 인쇄해서 꽃다발에 꽂아 보내요. 그런데 어제 저녁 방송에 나온 뒤 주문이 몰려서, 48건은 축하 카드가 인쇄되지 않았어요. 카드가 없으면 꽃다발을 보낼 수 없어요. 새벽 두 시까지 하나씩 다시 인쇄를 맡겼지만, 배송 차가 떠난 뒤라 48분이 꽃을 하루 늦게 받으셨어요. 내일 또 방송에 나오는데, 왜 빠졌는지 알 수 있을까요?") +
+          "<p>손님이 카드에 적을 글을 쓰고 결제하면 <b>웹 서버</b>가 주문을 저장하고 <b>카드 서버</b>에 인쇄를 부탁해요. 카드 서버는 글을 인쇄소에 보내고 다 찍었다는 답을 기다려요. 인쇄소는 카드 서버 한 대에서 한 번에 한 장만 받아요. 한 장에 10초라서 <b>1분에 6장</b>이에요. 배송 차는 밤 8시 30분에 떠나요.</p>" +
+          (s.ran ? "" : "<p>카드 서버는 한 대예요. 어제 가장 몰린 1분에는 24건이 왔어요. 그 1분에 무슨 일이 있었을까요?</p>" + `<div class="opts">${[["line", "24건이 줄을 서서 차례로 인쇄됐다"], ["six", "6장만 인쇄되고 18건은 거절됐다"], ["all", "서버가 더 빨리 일해서 다 인쇄됐다"]].map(([k, t]) => `<button type="button" data-act="guess" data-arg="${k}" aria-pressed="${s.guess === k}">${t}</button>`).join("")}</div>`),
         init: () => ({ t: 0, ran: false, guess: null }),
         act: { guess: (s, k) => { if (s.guess === k) return false; s.guess = k; }, run: s => { if (!s.guess) return false; still(s); return { play: ["tick", 0, LEN, 3600] }; } },
         goals: s => [["예상을 고르고 어제 저녁을 다시 본다", s.ran]],
-        tell: s => s.ran ? [s.guess === "six" ? "ok" : "", s.guess === "six" ? "예상대로 6장만 나오고 나머지는 거절됐어요" : "예상과 달랐어요 — 6장만 나오고 나머지는 거절됐어요", "몰린 4분 동안 72건이 왔는데 24장만 나왔어요. 주문은 저장돼 있어도, 거절된 <b>카드 요청</b>은 어디에도 남지 않아요. 우리 카드 서버는 만드는 중에 온 요청을 바로 거절하거든요. 서버 안에 쌓아 두게 고칠 수도 있지만, 그러면 서버가 꺼질 때 쌓인 것도 함께 사라져요."] : null,
+        tell: s => s.ran ? [s.guess === "six" ? "ok" : "", s.guess === "six" ? "예상대로 6장만 인쇄되고 나머지는 거절됐어요" : "예상과 달랐어요 — 6장만 인쇄되고 나머지는 거절됐어요", "몰린 4분 동안 72건이 왔는데 24장만 인쇄됐어요. 주문은 저장돼 있어도, 거절된 <b>카드 요청</b>은 어디에도 남지 않아요. 우리 카드 서버는 만드는 중에 온 요청을 바로 거절하거든요. 서버 안에 쌓아 두게 고칠 수도 있지만, 그러면 서버가 꺼질 때 쌓인 것도 함께 사라져요."] : null,
         board: (s, { busy }) => { const o = { m: 1, how: "drop", n: 1 }, r = run(o); return `<div class="set">${go(s.guess ? "어제 저녁 다시 보기" : "먼저 예상을 골라 주세요", !s.guess || busy)}</div>` + road(r, s, o) + chart(r, now(s), { len: 14, step: 5 }) + count(r, s, "drop"); },
         hint: ["맞히지 않아도 괜찮아요. 하나를 고르면 단추가 켜져요.", "예상을 하나 고르고 ‘어제 저녁 다시 보기’를 누르세요."],
         next: "내일 저녁 준비하기"
@@ -121,7 +121,7 @@
       {
         id: "triple", nav: "내일은 세 배", title: "내일은 세 배로 몰려요",
         ctx: "빠진 까닭을 알았어요. 내일 저녁까지 고쳐야 해요",
-        text: says("수아", "주문 담당", "방송국에서 내일은 몰리는 몇 분 동안 어제의 세 배가 올 거래요. 어제처럼 빠지면 이번에는 190건이 넘어요. 제가 찾아서 다시 보낼 때쯤이면 배송 차는 또 떠난 뒤예요.") +
+        text: says("수아", "주문 담당", "방송국에서 내일은 몰리는 몇 분 동안 어제의 세 배가 올 거래요. 어제처럼 빠지면 이번에는 190건이 넘어요. 제가 찾아서 다시 맡길 때쯤이면 배송 차는 또 떠난 뒤예요.") +
           "<p>예산으로는 카드 서버를 여섯 대까지 켤 수 있어요. <b>서버 수</b>와 <b>카드 서버가 바쁠 때 할 일</b>을 정하고, 내일 저녁을 미리 돌려 보세요.</p>" +
           word("큐", "일감을 차례로 쌓아 두는 줄이에요. AWS에서는 <b>Amazon SQS</b>(Simple Queue Service)로 만들어요. 웹 서버는 넣기만 하고, 카드 서버가 손이 빌 때 꺼내 가요."),
         init: () => ({ t: 0, ran: false, how: "drop", n: 1 }),

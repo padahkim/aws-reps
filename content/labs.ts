@@ -101,7 +101,7 @@ export const labs: LabDef[] = [
     trackId: "saa-c03",
     sectionId: "saa-10",
     kind: "visual",
-    title: "새벽 두 시까지 다시 보낸 카드",
+    title: "새벽 두 시까지 다시 인쇄한 축하 카드",
     summary: "방송 날 몰린 요청이 거절되지 않게 사이에 큐를 두고, 얼마나 밀리면 서버를 늘릴지 정해요.",
   },
   {
@@ -117,7 +117,7 @@ export const labs: LabDef[] = [
     trackId: "saa-c03",
     sectionId: "saa-10",
     kind: "visual",
-    title: "카드가 안 나온 주문",
+    title: "축하 카드가 빠진 주문",
     summary: "주제와 큐를 이어, 주문 하나를 여러 팀이 빠짐없이 받는 길을 만들어요.",
   },
   {
