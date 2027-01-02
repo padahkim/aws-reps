@@ -103,7 +103,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-05",
     kind: "practice",
     title: "싼 곳으로 옮겼는데 요금이 늘었다",
-    summary: "파일을 여섯 칸에 놓아 보며 읽는 횟수와 기다림에 맞는 보관 등급을 찾아요.",
+    summary: "파일을 보관 등급 여섯 칸에 놓아 보며, 얼마나 자주 읽고 열 때 얼마나 기다려도 되는지에 맞는 칸을 찾아요.",
   },
   {
     id: "saa-05-door",
@@ -111,7 +111,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-05",
     kind: "visual",
     title: "영수증 한 장만 보여 주기",
-    summary: "차단, 정책, 링크를 바꿔 가며 세 사람에게 무엇이 열리는지 봐요.",
+    summary: "영수증을 모두에게 공개해 보고 한 사람에게 링크로도 보내 보며, 누구에게 무엇이 열리는지 봐요.",
   },
   {
     id: "saa-05-copy",
