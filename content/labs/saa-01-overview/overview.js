@@ -119,6 +119,52 @@ const FIG = {
       return `<g data-k="${r1(k)}" transform="translate(${W / 2} ${cy})${k < 1 ? ` scale(${Math.floor(k * 1000) / 1000})` : ''}">${g}</g>`;
     }).join('');
   },
+  // 주소 32칸. 앞의 n칸은 잠기고(서브넷 안에서 모두 같음) 나머지는 열린다. 위의 네 수는 그 범위
+  bits(f) {
+    const n = f.n, open = 32 - n, X = i => 4 + i * 9 + Math.floor(i / 8) * 8, num = x => x.toLocaleString('en-US');
+    let g = '';
+    f.ip.forEach((v, o) => {
+      const free = Math.max(0, Math.min(8, (o + 1) * 8 - n)), lo = v - v % 2 ** free, hi = lo + 2 ** free - 1;
+      g += `<text x="${X(o * 8) + 35.5}" y="24" class="oct${free ? ' open' : ''}">${free ? `${lo}~${hi}` : v}</text>`;
+      if (o < 3) g += `<text x="${X(o * 8) + 75.5}" y="24" class="oct">.</text>`;
+    });
+    for (let i = 0; i < 32; i++) g += `<rect class="bit ${i < n ? 'lock' : 'open'}" x="${X(i)}" y="34" width="8" height="24" rx="2"/>`;
+    g += `<text x="4" y="75" class="cap">잠긴 칸 ${n}</text><text x="316" y="75" class="cap open">열린 칸 ${open}</text>`;
+    const all = Array.from({ length: open }, (_, i) => num(2 ** (i + 1))), shown = open > 8 ? ['…', ...all.slice(-4)] : all;
+    g += `<text x="160" y="107" class="chain">${shown.map((x, i) => i === shown.length - 1 ? `<tspan class="last">${x}</tspan>` : x).join(' → ')}</text>`;
+    return g + `<text x="160" y="146" class="sum">주소 ${num(2 ** open)}개</text>`;
+  },
+  // 주소 한 칸이 네모 하나. 고른 크기 안에 AWS 몫을 먼저 빼고 서버를 채운다
+  fit(f) {
+    const size = f.n ? 2 ** (32 - f.n) : 0, room = Math.max(0, size - 5), put = Math.min(f.need, room), left = f.need - put;
+    let g = '';
+    for (let i = 0; i < 128; i++) g += `<rect class="cell ${i >= size ? 'off' : i < 4 || i === size - 1 ? 'aws' : i - 4 < put ? 'srv' : 'free'}" x="${17 + (i % 16) * 18}" y="${30 + (i >> 4) * 14}" width="16" height="12" rx="2.5"/>`;
+    g += `<text x="17" y="19" class="cap">${f.n ? `/${f.n} · 주소 ${size}개` : `서버 ${f.need}대가 들어갈 크기는?`}</text>`;
+    if (!f.n) return g;
+    g += left ? pill(303 - tw(`${left}대 자리 없음`, 10.5) / 2 - 7, 15, `${left}대 자리 없음`, 'bad') : pill(303 - tw(size > 2 * (f.need + 5) ? '들어가지만 너무 큼' : '모두 들어감', 10.5) / 2 - 7, 15, size > 2 * (f.need + 5) ? '들어가지만 너무 큼' : '모두 들어감', size > 2 * (f.need + 5) ? 'warn' : 'ok');
+    return g + `<rect class="cell aws" x="17" y="150" width="11" height="10" rx="2.5"/><text x="32" y="159" class="leg">AWS 몫 5</text><rect class="cell srv" x="88" y="150" width="11" height="10" rx="2.5"/><text x="103" y="159" class="leg">서버 ${put}</text><rect class="cell free" x="153" y="150" width="11" height="10" rx="2.5"/><text x="168" y="159" class="leg">남는 자리</text><rect class="cell off" x="228" y="150" width="11" height="10" rx="2.5"/><text x="243" y="159" class="leg">서브넷 밖</text>`;
+  },
+  // 웹 서버가 쓰는 범위와 새로 고른 범위를 0~255 자 위에 나란히
+  span(f) {
+    const X = a => 16 + a * 288 / 256, bar = (a, n, y, c, t, mid = a + n / 2) => `<rect class="blk ${c}" x="${X(a)}" y="${y}" width="${n * 288 / 256}" height="26" rx="5"/><text x="${X(mid)}" y="${y + 17}" class="l">${t}</text>`;
+    let g = `<text x="16" y="20" class="cap">10.0.3. 다음의 끝자리</text>`;
+    for (const a of [0, 64, 128, 192, 256]) g += `<path class="ar hide" d="M${X(a)} 42V134"/>`;
+    for (const a of [0, 64, 128, 192]) g += `<text x="${X(a) + 2}" y="38" class="leg">${a}</text>`;
+    g += bar(...f.used, 50, 'web', '웹 서버') ;
+    if (!f.at) return g + `<text x="232" y="68" class="l halo">배달 서버는 어디에?</text>`;
+    const [a, n] = f.at, hit = a < f.used[0] + f.used[1] && f.used[0] < a + n;
+    g += bar(a, n, 92, hit ? 'hit' : 'fine', `배달 ${a}~${a + n - 1}`, hit ? (f.used[0] + f.used[1] + a + n) / 2 : undefined);
+    if (hit) g += `<rect class="both" x="${X(f.used[0])}" y="46" width="${f.used[1] * 288 / 256}" height="76" rx="6"/>`;
+    return g + pill(160, 152, hit ? '겹쳐요' : '안 겹쳐요', hit ? 'bad' : 'ok');
+  },
+  // 상자 안에 상자: VPC > AZ 안의 서브넷 > 웹 서버
+  nest(f) {
+    const w = 132, gap = 12, n = f.nets.length, x0 = 160 - (n * w + (n - 1) * gap) / 2;
+    let g = `<rect class="box vpc" x="10" y="10" width="300" height="152" rx="12"/><text x="22" y="28" class="cap">한끼 VPC · 10.0.0.0/16</text>`;
+    if (!n) g += `<text x="160" y="96" class="leg" style="text-anchor:middle">서울 리전 안의 우리만의 자리</text>`;
+    f.nets.forEach(([az, ip], i) => { const x = x0 + i * (w + gap), c = x + w / 2; g += `<text x="${c}" y="48" class="al">${az}</text><rect class="box net" x="${x}" y="54" width="${w}" height="98" rx="9"/><text x="${c}" y="70" class="l">서브넷</text><text x="${c}" y="84" class="s">${ip}</text><g class="n-ok" transform="translate(${c} 108)">${IC.srv({})}</g><text x="${c}" y="140" class="l">웹 서버</text>`; });
+    return g;
+  },
   rows3(f) {
     let g = '';
     f.rows.forEach((r, i) => {
@@ -130,9 +176,10 @@ const FIG = {
   },
 };
 function figure(c, label) {
-  const spec = c.fig.st ? c.fig.st[ui.fs] || c.fig.st[0] : c.fig, svg = FIG[spec.k](spec);
-  const seg = c.fig.st ? `<div class="seg" role="group" aria-label="그림 바꾸기">${c.fig.st.map((s, i) => `<button type="button" data-fs="${i}" data-fk="fs-${i}" aria-pressed="${i === (ui.fs || 0)}">${esc(s.b)}</button>`).join('')}</div>` : '';
-  return { html: `<div class="fig"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label + (c.fig.st ? ' · ' + spec.b : ''))} 그림">${svg}</svg></div>${seg}`, more: spec.m || c.more || '' };
+  // start: 처음 보일 것, idle: 누르기 전의 그림, step: 하나씩 옮기는 두 단추
+  const at = ui.fs ?? c.fig.start ?? (c.fig.idle ? -1 : 0), spec = c.fig.st ? c.fig.st[at] || c.fig.idle : c.fig, svg = FIG[spec.k](spec);
+  const seg = c.fig.step ? `<div class="seg step" role="group" aria-label="그림 바꾸기">${[[at - 1, c.fig.step[0]], [at + 1, c.fig.step[1]]].map(([i, t], j) => { const to = c.fig.st[i]; return `<button type="button" ${to ? `data-fs="${i}"` : 'aria-disabled="true"'} data-fk="step-${j}">${to ? `${esc(t)} → ${esc(to.b)}` : '여기가 끝'}</button>`; }).join('')}</div>` : c.fig.st ? `<div class="seg" role="group" aria-label="그림 바꾸기">${c.fig.st.map((s, i) => `<button type="button" data-fs="${i}" data-fk="fs-${i}" aria-pressed="${i === at}">${esc(s.b)}</button>`).join('')}</div>` : '';
+  return { html: `<div class="fig"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label + (spec.b ? ' · ' + spec.b : ''))} 그림">${svg}</svg></div>${seg}`, more: spec.m || c.more || '' };
 }
 
 /* ── 화면 */
@@ -171,7 +218,7 @@ function bundleTop(b, n) {
 }
 function cardConcept(ci, st, kick) {
   const c = D.concepts[ci], used = new Set(), fg = figure(c, plain(c.t)), ctx = rich(c.ctx, used), egb = c.eg ? esc(c.eg.b) : '';
-  const body = `<p class="one">${rich(c.one, used)}</p>${fg.more ? `<p class="more" aria-live="polite">${rich(fg.more, used)}</p>` : ''}`;
+  const body = `<p class="one">${rich(c.one, used)}</p>${fg.more ? `<p class="more${c.fig.step || c.fig.idle ? ' two' : ''}" aria-live="polite">${rich(fg.more, used)}</p>` : ''}`;
   const btn = c.eg ? `<button type="button" class="egbtn" data-eg data-fk="eg" aria-expanded="${!!ui.eg}">${egb}</button>` : '';
   const note = ui.eg && c.eg ? `<p class="eg xnote" role="note">${rich(c.eg.t, used)}</p>` : termNote();
   return `<article class="card concept" data-st="${st}"><p class="kicker"><i class="tick"></i>${kick}${c.ex ? `<span class="ex">시험에서는 <b>${esc(c.ex)}</b></span>` : ''}</p><h1 tabindex="-1">${code(c.t)}</h1><p class="ctx">${ctx}</p>${fg.html}${body}${btn}${note}</article>`;

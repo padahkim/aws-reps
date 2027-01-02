@@ -335,3 +335,6 @@
 | VPC | 직접 만든 NACL의 처음 상태 | 규칙을 넣기 전까지 들어오고 나가는 것을 모두 거부 | https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html | 2027-01-02 |
 | VPC | 이그레스 전용 인터넷 게이트웨이 | IPv6 전용, 나가는 연결만 허용(상태 저장), 표에 `::/0` 경로, 자체 요금 없음 | https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html | 2027-01-02 |
 | VPC | 피어링을 지나는 주소 | 받는 주소가 상대 VPC의 CIDR 안이어야 함(`PCX_REQUIRES_ADDRESS_IN_VPC_CIDR`), 거쳐 가기 불가 | https://docs.aws.amazon.com/vpc/latest/reachability/explanation-codes.html | 2027-01-02 |
+| VPC | 서브넷 범위의 시작과 겹침 | 서브넷끼리 CIDR이 겹칠 수 없음. 시작 주소가 블록 크기에 안 맞으면 API가 정규형으로 고침(100.68.0.18/18 → 100.68.0.0/18) | https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html | 2027-01-02 |
+| VPC | 안에서 먼저 부를 때의 NACL | 임시 포트는 요청을 시작한 쪽이 고름. 인스턴스가 먼저 부르면 들어오는 규칙에 임시 포트 허용 필요 | https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html | 2027-01-02 |
+| VPC | Direct Connect 최대 복원력 | 둘 이상의 로케이션에서 서로 다른 장비로 끝나는 별도 연결 | https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html | 2027-01-02 |

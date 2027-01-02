@@ -287,3 +287,26 @@ main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 16px;displa
 .fig .pill.warn rect{fill:var(--amber-soft);stroke:var(--amber)}.fig .pill.warn text{fill:var(--amber-text)}
 .fig .tipline{stroke:var(--muted);stroke-width:1.3;stroke-dasharray:2 2.5;fill:none}
 .fig .c-y .sh{stroke:var(--amber);stroke-dasharray:4 3}.fig .c-v .sh{stroke:var(--violet)}.fig .c-t .sh{stroke:var(--blue)}.fig .c-o .sh{stroke:var(--amber-text);fill:var(--amber-soft)}
+
+/* 주소 세는 칸과 모눈 */
+.fig .bit{stroke-width:1.2}
+.fig .bit.lock{fill:var(--ink-soft);stroke:var(--ink-soft)}
+.fig .bit.open{fill:var(--teal-soft);stroke:var(--teal)}
+.fig .oct{font:700 13px var(--mono);text-anchor:middle}.fig .oct.open{fill:var(--teal)}
+.fig .cap{font-size:12px;font-weight:700}.fig .cap.open{fill:var(--teal);text-anchor:end}
+.fig .chain{font-size:11.5px;text-anchor:middle;fill:var(--ink-soft)}.fig .chain .last{font-weight:800;fill:var(--teal)}
+.fig .sum{font-size:22px;font-weight:800;text-anchor:middle}
+.fig .leg{font-size:11px;fill:var(--ink-soft)}
+.fig .cell{stroke-width:1.2}
+.fig .cell.off{fill:none;stroke:var(--muted);opacity:.28}
+.fig .cell.free{fill:var(--card-bg);stroke:var(--teal)}
+.fig .cell.srv{fill:var(--blue);stroke:var(--blue)}
+.fig .cell.aws{fill:var(--red);stroke:var(--red)}
+.seg.step button{min-width:136px;text-align:center}
+.seg button[aria-disabled=true]{opacity:.4;cursor:default}
+.more.two{min-height:3.2em} /* 글 줄 수가 바뀌어도 단추가 제자리에 있게 */
+/* 상자 그림과 범위 자 */
+.fig .box{stroke-width:1.6}.fig .box.vpc{fill:var(--blue-soft);stroke:var(--blue)}.fig .box.net{fill:var(--card-bg);stroke:var(--teal)}
+.fig .blk{stroke-width:1.5}.fig .blk.web{fill:var(--blue-soft);stroke:var(--blue)}.fig .blk.fine{fill:var(--teal-soft);stroke:var(--teal)}.fig .blk.hit{fill:var(--red-soft);stroke:var(--red)}
+.fig .both{fill:none;stroke:var(--red);stroke-width:2;stroke-dasharray:4 3}
+.fig .halo{paint-order:stroke;stroke:var(--page);stroke-width:6px;stroke-linejoin:round}
