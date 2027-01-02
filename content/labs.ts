@@ -15,6 +15,7 @@ import type { TrackId } from "./tracks.ts";
 export const LAB_SECTIONS = [
   { id: "saa-01", title: "섹션 1 · VPC" },
   { id: "saa-02", title: "섹션 2 · IAM과 다중 계정" },
+  { id: "saa-10", title: "섹션 10 · SQS와 SNS, 느슨한 결합" },
   { id: "saa-13", title: "섹션 13 · CloudFormation" },
 ] as const;
 
@@ -85,6 +86,38 @@ export const labs: LabDef[] = [
     kind: "review",
     title: `출퇴근 복습 ${saa02.questions.length}문제`,
     summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
+  },
+  {
+    id: "saa-10-rush",
+    trackId: "saa-c03",
+    sectionId: "saa-10",
+    kind: "visual",
+    title: "새벽 두 시까지 다시 보낸 카드",
+    summary: "방송 날 몰린 요청이 거절되지 않게 사이에 큐를 두고, 무엇을 보고 서버를 늘릴지 정해요.",
+  },
+  {
+    id: "saa-10-twice",
+    trackId: "saa-c03",
+    sectionId: "saa-10",
+    kind: "visual",
+    title: "꽃다발이 두 개 왔어요",
+    summary: "꺼낸 메시지를 얼마나 숨기고 언제 지울지, 늘 실패하는 메시지는 어디로 보낼지 정해요.",
+  },
+  {
+    id: "saa-10-fan",
+    trackId: "saa-c03",
+    sectionId: "saa-10",
+    kind: "visual",
+    title: "카드가 안 나온 주문",
+    summary: "주제와 큐를 이어, 주문 하나를 여러 팀이 빠짐없이 받는 길을 만들어요.",
+  },
+  {
+    id: "saa-10-order",
+    trackId: "saa-c03",
+    sectionId: "saa-10",
+    kind: "visual",
+    title: "취소했는데 꽃이 왔어요",
+    summary: "순서가 중요한 일과 아닌 일을 가르고, 무엇끼리 줄을 세울지 정해요.",
   },
   {
     id: "saa-13-stack",
