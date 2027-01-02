@@ -20,9 +20,9 @@
 
   /* ── 90초 훑기(night) ── */
   function night(s) {
-    const t = s.t, down = t >= DOWN, back = t >= BACK, q = down && !back ? 2 + Math.floor((t - DOWN) / 10) * 3 : 0;
-    const aws = !down ? "원본과 대기본 모두 정상" : !back ? t < 50 ? "원본이 답하지 않는 것을 알아챔" : "대기본을 원본으로 바꾸는 중" : "장애 조치 완료. 주소가 AZ b를 가리킴";
-    return `${device(!down ? "저장됨" : !back ? `저장 실패. 기록 ${q}건을 쥐고 다시 보내는 중` : "쥐고 있던 기록까지 모두 저장됨", { bad: down && !back })}
+    const t = s.t, down = t >= DOWN, back = t >= BACK, q = down && !back ? Math.floor((t - DOWN) / 10) * 3 : 0;
+    const aws = !down ? "원본과 대기본 모두 정상" : !back ? t === DOWN ? "아직 모름. 원본이 방금 멈춤" : t < 50 ? "원본이 답하지 않는 것을 알아챔" : "대기본을 원본으로 바꾸는 중" : "장애 조치 완료. 주소가 AZ b를 가리킴";
+    return `${device(!down ? "저장됨" : !back ? q ? `저장 실패. 기록 ${q}건을 쥐고 다시 보내는 중` : "방금 원본이 멈췄어요. 이제부터 저장되지 않아요" : "쥐고 있던 기록까지 모두 저장됨", { bad: down && !back })}
       ${tag("race-db", !down ? "AZ a의 DB로 연결돼요" : !back ? "아직 AZ a로 연결하려고 해요" : "AZ b의 DB로 연결돼요", { bad: down && !back })}
       <div class="azs two ${back ? "right" : "left"} ${down && !back ? "cutoff" : ""}">${az("AZ a", db("원본"), { off: down })}${az("AZ b", db(back ? "새 원본" : "대기본", { cls: back ? "main" : "wait", note: back ? "조금 전까지 대기본" : down ? "이어받을 준비를 해요" : "원본을 똑같이 받아 적어요" }))}</div>
       <div class="slide"><p class="aws"><b>AWS가 하는 일</b>${aws}</p><label><b>${clock(t)}</b><input type="range" min="0" max="13" step="1" value="${t / 10}" data-act="t" ${s.guess ? "" : "disabled"} aria-label="사고가 난 시각 훑기" aria-valuetext="${clock(t)}"></label></div>`;
@@ -150,7 +150,7 @@
         text: says("한결", "대회 운영 담당", "보고서에 적어야 하는데, 복제본이 있는데도 대기본 값을 계속 내는 까닭을 한 번만 더 말해 주세요. 제가 그대로 옮겨 적을게요.") + "<p>그림의 표에서 가린 칸을 떠올려 본 다음 답해도 좋아요.</p>",
         say: {
           ask: "한결 님에게 답해 주세요.",
-          checks: ["대기본은 멈추면 저절로 대신하고, 접속 주소가 그대로다", "복제본은 사람이 승격하고 주소를 바꿔야 한다", "‘저장됨’을 본 기록은 대기본에 다 있지만, 복제본에는 마지막 몇 초가 없을 수 있다"],
+          checks: ["원본이 멈추면 대기본이 저절로 대신하고, 접속 주소는 그대로다", "복제본은 사람이 승격하고 주소를 바꿔야 한다", "‘저장됨’을 본 기록은 대기본에 다 있지만, 복제본에는 마지막 몇 초가 없을 수 있다"],
           answer: "원본이 멈추면 대기본은 1, 2분 안에 저절로 그 자리를 이어받아요. 주소가 그대로라서 장비도 손댈 것이 없어요. ‘저장됨’이라고 뜬 기록은 이미 대기본에도 적혀 있어서 사라지지 않아요. 복제본은 조금 늦게 따라 적기 때문에 마지막 몇 초가 빠질 수 있고, 사람이 깨어 있다가 바꿔 줘야 해요. 평소에 조회를 나눠 받는 일은 복제본이, 멈췄을 때 이어받는 일은 대기본이 해요."
         },
         init: () => ({ open: {} }),
