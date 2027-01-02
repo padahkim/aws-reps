@@ -97,7 +97,7 @@
       {
         id: "topic", drag: true, nav: "둘 다 받게", title: "두 서버가 모두 여섯 건을 받게 해 주세요",
         ctx: "카드 서버와 포인트 서버는 서로 다른 일을 해요. 둘 다 모든 주문이 필요해요",
-        text: says("지호", "포인트 팀", "저희도 카드 팀도 빠짐없이 받고 싶어요. 그리고 다음 달에는 배송 팀도 주문을 받고 싶대요. 그때마다 웹 서버를 고쳐 달라고 하기는 미안하네요.") +
+        text: says("지호", "포인트 팀", "빠진 포인트는 주문 목록을 보고 채웠어요. 이제는 저희도 카드 팀도 빠짐없이 받고 싶어요. 그리고 다음 달에는 배송 팀도 주문을 받고 싶대요. 그때마다 웹 서버를 고쳐 달라고 하기는 미안하네요.") +
           "<p>조각을 빈칸으로 옮겨 길을 다시 만들고, 주문을 보내 확인하세요. 방송 날 카드 요청이 거절됐던 일도 떠올려 보세요.</p>" +
           word("SNS 주제(Topic)", "Amazon SNS(Simple Notification Service)는 알림 하나를 여러 곳에 보내 주는 AWS 서비스예요. 소셜 미디어와는 다른 말이에요. 주제는 거기에 만드는 알림판이고, 한 번 보내면 <b>구독</b>을 등록한 곳 모두에게 똑같이 가요."),
         init: () => ({ r: { mid: "queue", card: null, point: null }, n: 0, sent: false }),
@@ -150,8 +150,8 @@
           : ["ok", "세 대가 나눠서 한 벌씩 만들었어요", "세 대는 같은 일을 나눠 하는 사이라 큐 하나면 돼요. 큐를 하나씩 주면 같은 카드가 세 벌 나와요. <b>다른 일</b>을 하는 팀끼리는 큐를 따로 두고, <b>같은 일</b>을 하는 서버끼리는 큐 하나를 함께 써요."],
         board: (s, { busy }) => { const each = s.how === "each", n = at(s), who = [0, 1, 2, 1, 0, 2]; return `<div class="set">${pick("how", [["each", "서버마다 큐 하나씩", "큐 셋이 주제를 구독해요"], ["one", "세 대가 큐 하나를 함께", "큐 하나가 주제를 구독해요"]], s.how, busy)}${go("주문 여섯 건 보내기", busy)}</div>
           <div class="tree"><div class="piece topic"><b>SNS 주제</b><small>구독한 큐에 모두 보내요</small></div><div class="qs">${each ? [0, 1, 2].map(() => '<div class="piece queue"><b>SQS 큐</b></div>').join("") : '<div class="piece queue wide"><b>SQS 큐</b></div>'}</div>
-          <div class="qs">${[0, 1, 2].map(k => `<div class="server"><b>카드 서버 ${"ABC"[k]}</b><p>${ORDERS.slice(0, n).filter((_, i) => each || who[i] === k).map(o => `<i>${o}</i>`).join("")}</p></div>`).join("")}</div></div>
-          <ul class="gifts">${ORDERS.map((o, i) => `<li class="${i < n ? each ? "no" : "ok" : ""}"><b>${o}번</b><span>${i < n ? `카드 ${each ? 3 : 1}벌` : "기다리는 중"}</span></li>`).join("")}</ul>`; },
+          <div class="qs">${[0, 1, 2].map(k => `<div class="server"><b>카드 서버 ${"ABC"[k]}</b><p>${ORDERS.slice(0, n).filter((_, i) => each || who[i] === k).map(o => `<i>${o + 100}</i>`).join("")}</p></div>`).join("")}</div></div>
+          <ul class="gifts">${ORDERS.map((o, i) => `<li class="${i < n ? each ? "no" : "ok" : ""}"><b>${o + 100}번</b><span>${i < n ? `카드 ${each ? 3 : 1}벌` : "기다리는 중"}</span></li>`).join("")}</ul>`; },
         hint: s => s.saw ? ["세 대는 서로 다른 일을 하나요, 같은 일을 하나요?", "‘세 대가 큐 하나를 함께’를 고르고 주문을 보내세요."] : ["먼저 도윤 님의 생각대로 보내 보세요.", "‘서버마다 큐 하나씩’인 채로 ‘주문 여섯 건 보내기’를 누르세요."],
         next: "배송 팀이 왔어요"
       },
@@ -166,7 +166,7 @@
         },
         drag: true,
         init: () => ({ r: { mid: "topic", card: "queue", point: "queue", ship: null }, n: 0, sent: false, off: false }),
-        board: (s, { busy }) => `<p class="free">배송 서버 앞은 아직 비어 있어요. 조각을 옮기고 서버도 꺼 보며 내 답을 확인해 보세요.${s.oops ? " 주제는 웹 서버 바로 아래에만 놓을 수 있어요." : ""}</p><div class="desk">${road(s.r, { off: s.off && "ship" })}<div>${tray}${offSwitch(s, busy, "배송")}${go("주문 여섯 건 보내기", busy)}${table(send(s.r, s.off && "ship"), at(s))}</div></div>`
+        board: (s, { busy }) => `<p class="free">배송 서버 앞은 아직 비어 있어요. 조각을 끌거나, 한 번 눌러 집고 놓을 곳을 눌러서 옮겨요. 서버도 꺼 보며 내 답을 확인해 보세요.${s.oops ? " 주제는 웹 서버 바로 아래에만 놓을 수 있어요." : ""}</p><div class="desk">${road(s.r, { off: s.off && "ship" })}<div>${tray}${offSwitch(s, busy, "배송")}${go("주문 여섯 건 보내기", busy)}${table(send(s.r, s.off && "ship"), at(s), 200)}</div></div>`
       }
     ]
   });

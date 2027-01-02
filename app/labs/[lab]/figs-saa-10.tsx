@@ -43,7 +43,7 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
       ask: "손님이 바로 결제할 수 있을까요?",
       after: {
         queue: { title: "아직 확인 중", state: FAIL, items: [["받은 답", "큐에 넣음", "warn"], ["결제 단추", "꺼짐", "bad"]], find: ["넣었다는 답만 왔어요", "손님이 화면 앞에서 계속 기다려요."] },
-        call: { title: "바로 답이 옴", items: [["받은 답", "배송됨", "live"], ["결제 단추", "켜짐", "live"]], find: ["답이 있어야 다음으로 가요", "이런 일은 바로 부르는 것이 맞아요."] },
+        call: { title: "바로 답이 옴", items: [["받은 답", "배송되는 곳", "live"], ["결제 단추", "켜짐", "live"]], find: ["답이 있어야 다음으로 가요", "이런 일은 바로 부르는 것이 맞아요."] },
         mail: { title: "손님은 답을 못 받음", state: FAIL, items: [["담당자", "이메일 받음"], ["결제 단추", "꺼짐", "bad"]], find: ["엉뚱한 사람이 알게 됐어요", "답을 기다리는 사람은 손님이에요."] },
       },
     },
@@ -78,13 +78,13 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
     base: {
       hint: "방법을 고르고, 평소와 서버가 꺼진 날을 함께 보세요.",
       options: HIDE,
-      before: { title: "카드 주문 한 건", items: [["만드는 시간", "3분"], ["숨기는 시간", "30초"]] },
+      before: { title: "긴 편지 주문 한 건", items: [["만드는 시간", "3분"], ["숨기는 시간", "30초"]] },
       run: "두 날 돌려 보기",
-      ask: "두 날 모두 한 장씩 나올까요?",
+      ask: "두 날 모두 한 벌씩 나올까요?",
       after: {
-        long: { title: "두 날 모두 한 장", items: [["평소", "1장", "live"], ["서버가 꺼진 날", "1장", "live"]], find: ["다 만들 때까지 숨었어요", "서버가 꺼지면 시간이 지나 다시 보여요."] },
-        short: { title: "더 많이 나옴", state: FAIL, items: [["평소", "여러 장", "bad"], ["서버가 꺼진 날", "여러 장", "bad"]], find: ["더 빨리 다시 보였어요", "만드는 동안 서버들이 자꾸 꺼내 가요."] },
-        first: { title: "꺼진 날은 0장", state: FAIL, items: [["평소", "1장", "live"], ["서버가 꺼진 날", "0장", "bad"]], find: ["이어받을 메시지가 없어요", "벌써 지워서 다른 서버가 꺼낼 수 없어요."] },
+        long: { title: "두 날 모두 한 벌", items: [["평소", "한 벌", "live"], ["서버가 꺼진 날", "한 벌", "live"]], find: ["다 만들 때까지 숨었어요", "서버가 꺼지면 시간이 지나 다시 보여요."] },
+        short: { title: "더 많이 나옴", state: FAIL, items: [["평소", "여러 벌", "bad"], ["서버가 꺼진 날", "여러 벌", "bad"]], find: ["더 빨리 다시 보였어요", "만드는 동안 서버들이 자꾸 꺼내 가요."] },
+        first: { title: "꺼진 날은 안 나옴", state: FAIL, items: [["평소", "한 벌", "live"], ["서버가 꺼진 날", "없음", "bad"]], find: ["이어받을 메시지가 없어요", "벌써 지워서 다른 서버가 꺼낼 수 없어요."] },
       },
     },
     flip: {
@@ -95,8 +95,8 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
       ask: "카드가 차에 실릴까요?",
       after: {
         long: { title: "더 늦어짐", state: FAIL, items: [["다시 보임", "9시가 지나서", "bad"], ["배송 차", "놓침", "bad"]], find: ["더 오래 숨어 있었어요", "꺼진 서버를 그만큼 더 기다려요."] },
-        short: { title: "차에 실음", items: [["다시 보임", "7시 5분", "live"], ["나온 카드", "1장", "live"], ["배송 차", "탐", "live"]], find: ["5분 뒤에 이어받았어요", "3분보다는 길어서 평소에도 한 장만 나와요."] },
-        first: { title: "주문이 사라짐", state: FAIL, items: [["다시 보임", "없음", "bad"], ["나온 카드", "0장", "bad"]], find: ["늦는 대신 없어졌어요", "꺼내자마자 지웠으니 아무도 몰라요."] },
+        short: { title: "차에 실음", items: [["다시 보임", "7시 5분", "live"], ["나온 카드", "한 벌", "live"], ["배송 차", "탐", "live"]], find: ["5분 뒤에 이어받았어요", "3분보다는 길어서 평소에도 한 벌만 나와요."] },
+        first: { title: "주문이 사라짐", state: FAIL, items: [["다시 보임", "없음", "bad"], ["나온 카드", "없음", "bad"]], find: ["늦는 대신 없어졌어요", "꺼내자마자 지웠으니 아무도 몰라요."] },
       },
     },
   },
@@ -147,7 +147,7 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
       ask: "고친 글로 카드가 나올까요?",
       after: {
         long: { title: "옛 글이 나옴", state: FAIL, items: [["꺼낸 때", "7시", "bad"], ["카드의 글", "고치기 전", "bad"]], find: ["들어오자마자 줬어요", "빨리 받으려고 쓰는 방법이에요."] },
-        delay: { title: "고친 글이 나옴", items: [["처음 보인 때", "7시 10분", "live"], ["카드의 글", "고친 뒤", "live"]], find: ["10분 동안 안 보였어요", "그사이에 손님이 마음껏 고쳤어요."] },
+        delay: { title: "고친 글이 나옴", items: [["처음 보인 때", "7시 10분", "live"], ["카드의 글", "고친 뒤", "live"]], find: ["10분 동안 안 보였어요", "꺼낼 때 그사이에 고친 글을 읽었어요."] },
         hide: { title: "옛 글이 나옴", state: FAIL, items: [["꺼낸 때", "7시", "bad"], ["카드의 글", "고치기 전", "bad"]], find: ["처음에는 바로 보여요", "한 번 꺼낸 다음부터 숨겨요."] },
       },
     },
@@ -208,7 +208,7 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
     base: {
       hint: "방법을 고르고, 배송 팀 큐와 바꿀 곳을 보세요.",
       options: PICK,
-      before: { title: "지금의 길", items: [["주제", "세 팀이 구독"], ["배송 팀 큐", "매장 찾기 주문도 옴"]] },
+      before: { title: "지금의 길", items: [["주제", "세 팀이 구독"], ["배송 팀 큐", "매장에서 찾아갈 주문도 옴"]] },
       run: "주문 10건 보내기",
       ask: "적게 바꾸고, 배송 주문만 받을까요?",
       after: {
@@ -290,7 +290,7 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
       run: "새 주소로 연결하기",
       ask: "코드를 거의 그대로 둘 수 있을까요?",
       after: {
-        mq: { title: "연결됨", items: [["바꾼 곳", "연결할 주소", "live"], ["방식", "AMQP 그대로", "live"]], find: ["같은 방식으로 말해요", "ActiveMQ를 AWS가 대신 운영해요."] },
+        mq: { title: "연결됨", items: [["바꾼 곳", "연결할 주소", "live"], ["방식", "AMQP 그대로", "live"]], find: ["주고받는 방식이 같아요", "ActiveMQ를 AWS가 대신 운영해요."] },
         sqs: { title: "코드를 고쳐야 함", state: FAIL, items: [["방식", "SQS의 방식", "bad"], ["바꿀 곳", "주고받는 코드", "bad"]], find: ["둘 다 큐지만 방식이 달라요", "새로 만들 때라면 좋은 선택이에요."] },
         kin: { title: "코드를 고쳐야 함", state: FAIL, items: [["방식", "Kinesis의 방식", "bad"], ["하는 일", "기록 흘려보내기", "bad"]], find: ["방식도 쓰임새도 달라요", "기록을 남겨 두고 함께 읽는 곳이에요."] },
       },
@@ -304,7 +304,7 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
       after: {
         mq: { title: "돌볼 것이 있음", state: FAIL, items: [["큐 서버의 크기", "우리가 정함", "warn"], ["몰리는 날", "크기를 다시 봄", "warn"]], find: ["되지만 일이 더 많아요", "옛 방식을 지킬 때 고르는 서비스예요."] },
         sqs: { title: "돌볼 서버가 없음", items: [["큐 서버의 크기", "안 정함", "live"], ["몰리는 날", "알아서 받음", "live"]], find: ["큐만 만들고 썼어요", "처리한 메시지는 하나씩 지워요."] },
-        kin: { title: "쓰임새가 다름", state: FAIL, items: [["처리한 기록", "그대로 남음", "warn"], ["하나씩 맡기", "스트림에 큐를 더 만듦", "warn"]], find: ["지우지 않는 곳이에요", "여러 곳이 같은 기록을 읽을 때 맞아요."] },
+        kin: { title: "쓰임새가 다름", state: FAIL, items: [["처리한 기록", "그대로 남음", "warn"], ["하나씩 맡기", "따로 챙겨야 함", "warn"]], find: ["지우지 않는 곳이에요", "여러 곳이 같은 기록을 읽을 때 맞아요."] },
       },
     },
   },

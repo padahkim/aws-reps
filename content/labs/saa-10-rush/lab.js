@@ -154,7 +154,7 @@
           if (!s.ran) return null;
           const r = run(plan(s));
           return r.late ? ["no", `카드 ${r.late}장이 배송 차를 놓쳤어요`, `한 대당 ${s.goal}건까지는 그냥 두기로 해서 서버가 ${r.top > 1 ? `${r.top}대까지만 늘었어요` : "한 대도 안 늘었어요"}. 마지막 카드는 8시 ${r.end}분에야 나왔고, 차는 8시 30분에 떠났어요. <b>더 일찍, 더 많이</b> 켜지려면 이 숫자를 어느 쪽으로 옮겨야 할까요?`]
-            : ["ok", `8시 ${r.end}분까지 카드가 모두 나왔어요`, `밀리자 ${r.top}대까지 늘었다가, 줄어든 만큼 다시 꺼졌어요. 한 대가 ${s.goal}건을 만드는 데는 ${Math.round(s.goal / PER)}분쯤 걸려요. 켜지는 데 3분이 걸리고, 줄어들면 서버도 먼저 꺼지니 남은 시간보다 <b>넉넉히 작게</b> 잡아요. 너무 작게 잡으면 서버를 더 많이 켜서 돈이 더 들고요.`];
+            : ["ok", `8시 ${r.end}분까지 카드가 모두 나왔어요`, `밀리자 ${r.top}대까지 늘었다가, 줄어든 만큼 다시 꺼졌어요. 한 대가 ${s.goal}건을 만드는 데는 ${Math.round(s.goal / PER)}분쯤 걸려요. 켜지는 데 3분이 걸리고, 줄어들면 서버도 먼저 꺼지니 차가 떠날 때까지 만들 수 있는 수보다 <b>넉넉히 작게</b> 잡아요. 너무 작게 잡으면 서버를 더 많이 켜서 돈이 더 들고요.`];
         },
         board: (s, { busy }) => { const r = run(plan(s)); return `<div class="set tight"><label class="dial"><span>한 대당 <b>${s.goal}건</b>까지는 그대로 두기</span><input type="range" min="10" max="200" step="10" value="${s.goal}" data-act="goal" aria-label="서버 한 대당 밀려도 되는 주문 수" aria-valuetext="${s.goal}건" ${busy ? "disabled" : ""}></label>${go("내일 저녁 돌려 보기", busy)}</div>` + road(r, s, { how: "queue", n: 1 }) + chart(r, now(s), { line: true, srv: true }) + count(r, s, "queue"); },
         hint: ["이 수가 크면 많이 밀린 뒤에야 서버가 늘어요. 차가 떠나기 전에 끝나려면 더 일찍 늘어야 해요.", "막대를 60건으로 낮추고 ‘내일 저녁 돌려 보기’를 누르세요."],
@@ -186,7 +186,7 @@
         },
         init: () => ({ t: 0, ran: false, how: "drop", n: 6, m: 2 }),
         act: { ...knobs, m: (s, v) => { if (s.m === v) return false; s.m = v; still(s); }, run: s => { still(s); return { play: ["tick", 0, LEN, 3000] }; } },
-        board: (s, { busy }) => { const o = { m: s.m, how: s.how, n: s.n }, r = run(o); return `<p class="free">몰리는 정도까지 바꿔 보며 내 답을 확인해 보세요.</p><div class="set"><label class="dial"><span>방송 날 몰리는 정도 <b>첫날의 ${s.m}배</b></span><input type="range" min="1" max="3" value="${s.m}" data-act="m" aria-label="몰리는 정도" aria-valuetext="${s.m}배" ${busy ? "disabled" : ""}></label>${pick("how", HOW, s.how, busy)}${step(s, busy)}${go("돌려 보기", busy)}</div>` + road(r, s, o) + chart(r, now(s), { line: s.how === "queue" }) + count(r, s, s.how); }
+        board: (s, { busy }) => { const o = { m: s.m, how: s.how, n: s.n }, r = run(o); return `<p class="free">몰리는 정도까지 바꿔 보며 내 답을 확인해 보세요.</p><div class="set"><label class="dial"><span>다음 방송에 몰리는 정도 <b>첫 방송의 ${s.m}배</b></span><input type="range" min="1" max="3" value="${s.m}" data-act="m" aria-label="몰리는 정도" aria-valuetext="${s.m}배" ${busy ? "disabled" : ""}></label>${pick("how", HOW, s.how, busy)}${step(s, busy)}${go("돌려 보기", busy)}</div>` + road(r, s, o) + chart(r, now(s), { line: s.how === "queue" }) + count(r, s, s.how); }
       }
     ]
   });
