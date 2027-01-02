@@ -34,11 +34,11 @@ function startLab({ key, steps, words: W, notes }) {
   try { const o = JSON.parse(localStorage.getItem(key)); if (o && o.at && steps[o.cur]) Object.assign(S, o); } catch { /* 저장이 막혀도 계속된다 */ }
   const save = () => { try { localStorage.setItem(key, JSON.stringify(S)); } catch { /* 위와 같다 */ } };
   const step = () => steps[S.cur], st = () => S.at[step().id] || (S.at[step().id] = step().init());
-  let shown = null;
+  let shown = null, prevOk = false;
 
   function render() {
     const d = step(), s = st(), v = d.view(s), a = document.activeElement, fk = a && a.dataset && a.dataset.act ? [a.dataset.act, a.dataset.val] : null;
-    const fresh = shown !== d.id, wasOk = !fresh && S.done[d.id];
+    const fresh = shown !== d.id, wasOk = !fresh && prevOk;
     if (v.ok) S.done[d.id] = 1;
     save();
     if (!(a && a.tagName === 'TEXTAREA' && !fresh && $('#ask').contains(a))) {
@@ -46,17 +46,17 @@ function startLab({ key, steps, words: W, notes }) {
       $('#board').innerHTML = words(v.board || ''); $('#ask').innerHTML = words(v.ask || '');
     }
     sum(); place(); $('.page').classList.toggle('last', d.id === 'say');
-    const last = S.cur === steps.length - 1, pass = v.ok || S.done[d.id], skipped = steps.slice(0, S.cur).filter((x) => !S.done[x.id]).length;
+    const last = S.cur === steps.length - 1, pass = !!v.ok, skipped = steps.slice(0, S.cur).filter((x) => !S.done[x.id]).length;
     $('#skip').textContent = skipped ? `안 해 본 장면이 ${skipped}개 있어요.` : '';
     $('#again').hidden = JSON.stringify(s) === JSON.stringify(d.init());
-    $('#end').hidden = !(last && pass && v.link); if (v.link) { $('#end').href = v.link[0]; $('#end').textContent = v.link[1]; }
+    $('#end').hidden = !(last && (pass || S.done[d.id]) && v.link); if (v.link) { $('#end').href = v.link[0]; $('#end').textContent = v.link[1]; }
     $('#cta').hidden = last; $('#cta').disabled = !pass;
     $('#cta').textContent = pass ? v.next || '다음 장면으로' : v.wait || '위에서 직접 해 보세요';
     $('#dots').innerHTML = steps.map((x, i) => `<button type="button" data-i="${i}" class="${S.done[x.id] ? 'done' : ''}" ${i === S.cur ? 'aria-current="step"' : ''} aria-label="${i + 1}번째 장면: ${x.name}" title="${x.name}"></button>`).join('');
     $('#prev').setAttribute('aria-disabled', S.cur === 0); $('#next').setAttribute('aria-disabled', last);
     if (fresh) { $('#scroll').scrollTop = 0; if (shown !== null) $('#tell h2').focus({ preventScroll: true }); }
     else if (fk) { const e = [...document.querySelectorAll(`[data-act="${fk[0]}"]`)].find((x) => x.dataset.val === fk[1]); if (e && e !== document.activeElement && !e.disabled) e.focus({ preventScroll: true }); }
-    shown = d.id;
+    shown = d.id; prevOk = pass;
     if (v.ok && !wasOk && !fresh) reveal();
   }
   /* 그림 속 줄마다 이름과 결과만 모아 결과 글 위에 붙인다. 큰 화면에서는 그림의 줄이 다 보이면 감춘다 */
