@@ -155,7 +155,7 @@
       <p>그런데 오늘 서버를 한 대 더 띄워야 해요. 밤마다 그날 주문 금액을 합산해 DB에 적는 <b>정산 서버</b>예요. 손님이 부를 일은 없어요.</p>
       <p><b>어느 서브넷에 둘지 끌어 놓아 보세요.</b> 놓으면, 누가 실수로 정산 서버에 퍼블릭 IP를 붙이고 보안 그룹까지 활짝 연 날을 미리 돌려 봐요.</p>`,
     init: () => ({ put: null }),
-    act: { drop: (s, [, where]) => { s.put = where; return { fly: [["acct", "db"], where === "pub" ? { path: ["knock", "igw", "acct"], label: "22번" } : { path: ["knock", "igw", "acct"], label: "22번" }, { path: where === "pub" ? ["acct", "rt", "igw", "knock"] : ["acct", "rt2"], back: true }] }; } },
+    act: { drop: (s, [, where]) => { s.put = where; return { fly: [["acct", "db"], { path: ["knock", "igw", "acct"], label: "22번" }, { path: where === "pub" ? ["acct", "rt", "igw", "knock"] : ["acct", "rt2"], back: true }] }; } },
     goals: s => [["정산 서버가 DB에 닿기", s.put !== null], ["실수가 겹친 날에도 밖에서 연결되지 않기", s.put === "pri"]],
     tell: s => ({
       pub: ["no", "실수 두 번에 바로 뚫렸어요", "DB에는 닿지만, 이 서브넷에는 인터넷으로 가는 줄이 있어요. 퍼블릭 IP와 보안 그룹만 잘못 건드리면 남이 들어올 수 있어요."],
