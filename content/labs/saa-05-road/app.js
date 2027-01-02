@@ -113,10 +113,10 @@ const steps = [
         cond: ['ok', '상영관은 자기 VPC 안에서만 받아요', '상영관은 다른 계정이라 우리 쪽 허용이 꼭 있어야 하고, 그 허용은 <b>이 한 줄뿐</b>이에요. 다른 허용이 없으니 이 줄만 좁히면 돼요.</p><p>원본은 달랐어요. 읽을 수 있는 역할이 여럿이라 허용이 <b>역할마다 흩어져</b> 있어서, 한 곳에서 거부했어요. 여기서도 상영관만 콕 집어 거부하면 결과는 같지만, 허용이 한 줄뿐일 때는 그 줄에 조건을 붙이는 쪽이 간단해요.'],
       }[t];
       return {
-        ctx: '2호의 길까지 이어서, 제작사의 원본은 VPC 안에서만 열려요', title: '상영관은 자기 VPC 안에서만 받게 하려면?',
+        ctx: '2호의 길도 이어 줘서, 이제 제작사의 원본은 VPC 안에서만 열려요', title: '상영관은 자기 VPC 안에서만 받게 하려면?',
         text: `${ui.talk('제작사', '“완성본은 상영관에도 가죠? 상영관의 역할이 <b>paid/ 폴더를 통째로</b> 읽는다고 들었어요. 그 역할을 직원 노트북에서 쓰면 전 작품이 한꺼번에 나갈 수 있어요. 상영관의 VPC 안에서만 쓰게 해 주세요.”')}<p>상영관은 다른 회사, 다른 [[AWS 계정|account]]이에요. 상영관의 [[역할|role]] <code>cinema-sync</code>는 우리 버킷 정책에 적힌 허용 한 줄로 <code>paid/</code>의 영상을 가져가요. 같은 폴더를 우리 서버도 읽고, 손님은 산 영상 하나만 기한 있는 주소로 받아요.</p><p>상영관이 자기 쪽에서 막을 수도 있지만, 나중에 그쪽이 설정을 바꿔도 우리는 알 수 없어요. 그래서 우리 버킷에 적기로 했고, 상영관이 자기네 [[엔드포인트|vpce]] 번호 <code>vpce-9z8y</code>를 알려 줬어요.</p>${ui.todo('버킷 정책을 어떻게 고칠지 눌러 보세요.')}`,
         board: lanes(L)
-          + doc('[[버킷 정책|bucketpolicy]]', 'stage-film · 예고편 문장은 줄였어요', line(0, `상영관의 cinema-sync는 <b>paid/</b>를 읽어도 된다${t === 'cond' ? '. 단, <b>vpce-9z8y로 왔을 때만</b>' : ''}`, 's3:GetObject · stage-film/paid/*' + (t === 'cond' ? ' · StringEquals aws:SourceVpce' : ''), t === 'cond' ? 'new' : '')
+          + doc('[[버킷 정책|bucketpolicy]]', 'stage-film · 예고편 문장은 그림에서 생략', line(0, `상영관의 cinema-sync는 <b>paid/</b>를 읽어도 된다${t === 'cond' ? '. 단, <b>vpce-9z8y로 왔을 때만</b>' : ''}`, 's3:GetObject · stage-film/paid/*' + (t === 'cond' ? ' · StringEquals aws:SourceVpce' : ''), t === 'cond' ? 'new' : '')
             + (t === 'add' ? line(0, '상영관의 cinema-sync는 vpce-9z8y로 왔을 때 <b>paid/</b>를 읽어도 된다', 'StringEquals · aws:SourceVpce', 'new') : '')
             + (t === 'deny' ? line(1, '<b>paid/</b>는 vpce-9z8y로 오지 않은 요청이면 <b>누구든</b> 읽을 수 없다', 'StringNotEquals · aws:SourceVpce', 'new') : '')
             + line(1, ...DENY),
