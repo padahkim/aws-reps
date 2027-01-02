@@ -8,6 +8,7 @@
 import { saa01Cards } from "./cards/saa-01-cards.ts";
 import { saa01 } from "./reviews/saa-01-commute.ts";
 import { saa02 } from "./reviews/saa-02-commute.ts";
+import { saa06 } from "./reviews/saa-06-commute.ts";
 import { saa13 } from "./reviews/saa-13-commute.ts";
 import type { TrackId } from "./tracks.ts";
 
@@ -88,6 +89,14 @@ export const labs: LabDef[] = [
     summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
   },
   {
+    id: "saa-06-overview",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "visual",
+    title: "RDS와 Aurora 한눈에",
+    summary: "마라톤 대회 사이트의 DB를 따라가며, 맡기기부터 지키기까지 다섯 단계를 그림 카드로 훑어요.",
+  },
+  {
     id: "saa-06-read",
     trackId: "saa-c03",
     sectionId: "saa-06",
@@ -118,6 +127,14 @@ export const labs: LabDef[] = [
     kind: "visual",
     title: "28초 만에 끝났다는데 왜 저장이 안 돼요?",
     summary: "장애 훈련 뒤에 저장만 실패하는 까닭을 찾아, Aurora의 주소를 골라 적고 읽기용 DB를 왜 남기는지 봐요.",
+  },
+  {
+    id: "saa-06-commute",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "review",
+    title: `출퇴근 복습 ${saa06.questions.length}문제`,
+    summary: "느린 DB, 멈춘 DB, 잘못 고친 DB를 만나 무엇을 고를지 떠올려요.",
   },
   {
     id: "saa-13-stack",
