@@ -131,7 +131,7 @@
       to.focus({ preventScroll: true });
     }
     function draw() {
-      const S = sc(), s = top(), G = goals(), met = G.every(g => g[1]), open = met || (P.done[S.id] && H().length < 2), // 해 본 장면은 건드리기 전까지만 그냥 지나간다
+      const S = sc(), s = top(), G = goals(), met = G.every(g => g[1]), open = met || (P.done[S.id] && (S.say || H().length < 2)), // 해 본 장면은 건드리기 전까지만 그냥 지나간다. 내 말로 답한 장면은 그림을 만져도 그대로
         tell = S.say ? null : busy ? null : S.tell(s), last = cur === scenes.length - 1,
         end = last && open ? `<div class="end"><p>${L.bye}</p>${L.after.map(([id, t, only]) => `<a class="cta ${only || ""}" href="/labs/${id}" target="_top">${t}</a>`).join("")}</div>` : "";
       const skipped = scenes.slice(0, cur).filter(x => !P.done[x.id]).length;
