@@ -1,97 +1,75 @@
-# aws-reps — AWS DVA-C03 학습 사이트
+**한국어** · [日本語](README.ja.md)
 
-AWS Certified Developer – Associate(DVA-C03) 시험을 **한국어로, 읽기가 아니라 인출(retrieval)로** 준비하는 정적 학습 사이트. 개인 프로젝트다.
+# aws-reps · 직접 고르고 결과를 보는 AWS 실습
 
-**▶ 라이브: <https://aws-reps.vercel.app>**
+공연이 끝나 서버를 정리했더니 환불 창구에서 구매 내역을 조회할 수 없습니다. **서버는 지우면서 데이터베이스는 계속 쓰려면 무엇을 바꿔야 할까요?** 설정을 바꾸고 다시 삭제해 보세요. 선택에 따라 사라지는 자원과 환불 창구의 응답이 달라집니다.
 
-`Next.js(App Router)` · `React` · `TypeScript(strict)` · `MDX` — 서버 런타임 없음, 로그인 없음, 의존성 최소
+[CloudFormation 실습 시작하기](https://aws-reps.vercel.app/labs/saa-13-stack) (큰 화면 권장) · [휴대폰으로 IAM 요청 심사하기](https://aws-reps.vercel.app/labs/saa-02-gate) · [홈](https://aws-reps.vercel.app/)
 
-![홈 — 진행률·도메인 커버리지·챕터 목록](docs/screenshots/home.png)
+![CloudFormation 실습 첫 장면. 스택 삭제 뒤 서버와 DB가 사라지고 환불 창구의 조회가 실패했다](docs/screenshots/saa-stack.png)
 
----
+AWS가 처음인 개발자를 위한 브라우저 시뮬레이션입니다. 기본 트랙은 **SAA-C03 (Solutions Architect – Associate)**입니다. 실제 AWS 계정 없이 장애를 재현하고 다른 설계를 시험할 수 있습니다.
 
-## 범위 — v1은 4챕터에서 닫았고, 이후 챕터를 추가하고 있다
+## 어떤 결정을 연습하나요?
 
-v1이 공개한 챕터는 **4개**였다. `ch0-1 AWS 기초` · `ch0-2 IAM` · `ch1-1 S3` · `ch1-2 Lambda`.
+| SAA 섹션 | 직접 해 볼 일 |
+| --- | --- |
+| [1 · VPC](https://aws-reps.vercel.app/labs/saa-01-path) | 요청을 보내 멈춘 지점을 찾고 경로와 방화벽 규칙을 고칩니다. 그림 카드로 네트워크 연결 방법을 비교합니다. |
+| [2 · IAM과 다중 계정](https://aws-reps.vercel.app/labs/saa-02-gate) | 7일간 출입 심사관을 맡아 정책에서 근거를 짚고 요청 27건을 처리합니다. |
+| [13 · CloudFormation](https://aws-reps.vercel.app/labs/saa-13-stack) | 실습 7개에서 자원 보존, 배포 실패 시 복구, 설정 차이 등을 다룹니다. 나머지 개념은 그림으로 훑습니다. |
 
-설계된 커리큘럼([`docs/CURRICULUM.md`](docs/CURRICULUM.md))은 24챕터짜리 트리다. 전부 채울 때까지 첫 버전을 미루는 대신, 네 챕터로 학습 구조를 완성한 시점에 **v1의 범위를 확정했다.** 이후 챕터는 원본 초안을 규약에 맞게 변환하고 검수해 1~2개 단위로 추가 공개하고 있다.
+홈 기준으로 실습 11개(큰 화면용 7개, 모바일에서도 가능한 시각 자료·실습 3개, VPC 카드 묶음 1개)와 섹션별 출퇴근 복습 3개가 있습니다. [통합 복습](https://aws-reps.vercel.app/labs/saa-review)은 공부를 시작한 섹션에서 복습할 때가 된 문제를 섞어 냅니다.
 
-의도적인 선택이다. 이 프로젝트에서 검증하고 싶었던 것은 "챕터를 몇 개 쓸 수 있나"가 아니라 **한 챕터를 끝까지 제대로 만드는 구조가 서는가**였다 — 콘텐츠 규약, 검증기, 학습 장치, 진도·복습 저장소, 배포 파이프라인. 그 구조는 4챕터로 전부 돌려볼 수 있고, 실제로 4챕터에 다 적용돼 있다. 챕터 5번째부터는 같은 파이프라인의 반복이지 새로운 문제가 아니다.
+![홈의 트랙 선택, 출퇴근 복습과 섹션별 실습 목록](docs/screenshots/home.png)
 
-그래서 **v1은 4챕터에서 닫았지만, 그 숫자를 프로젝트의 영구 상한으로 삼지는 않았다.** 후속 챕터도 v1에서 세운 같은 품질 기준을 통과한 것부터 차례로 더한다.
+[DVA-C03](https://aws-reps.vercel.app/?track=dva)은 IAM, S3, Lambda, Cognito 네 챕터로, [AWS 기초](https://aws-reps.vercel.app/?track=foundation)는 공통 입문 한 챕터로 구성됩니다. 본문에서 인출 카드와 셀프 퀴즈로 이해를 확인하고, 챕터 퀴즈에서 틀린 문제는 오답 노트에서 다시 풉니다.
 
----
+목록의 기준은 [트랙 설정](content/tracks.ts), [실습 목록](content/labs.ts), [챕터 등록부](content/registry.ts)입니다.
 
-## 학습 설계 — "읽었다"와 "안다"를 구분한다
+## 선택이 틀렸을 때 무엇을 보여 줄까
 
-기술 문서를 눈으로 훑으면 안다는 착각이 남는다. 그래서 학습 흐름 곳곳에 **답을 떠올려 보게 하는 장치**를 뒀다. 모두 학습을 돕는 프롬프트이며, 답해야만 다음으로 넘어가는 관문은 아니다.
+여러 학습 자료와 [다른 학습 도구의 사례](docs/references/saa-learning/README.md)를 참고해 학습과학의 원리에 따라 내용을 재구성했습니다. 환불 창구 사례는 다음 순서로 진행합니다.
 
-![섹션 화면 — 미리 보는 질문, 빈출 표기, 도식](docs/screenshots/section.png)
+1. **예측하고 관찰합니다.** 여러 자원을 한 묶음으로 관리하는 스택을 지우기 전에 무엇이 남을지 예상합니다. 실행 후 그림과 이벤트 기록을 대조해 예상이 어긋난 지점을 찾습니다.
+2. **놓친 조건을 확인합니다.** 스택 삭제를 막으면 DB는 살지만 서버 비용도 계속 듭니다. 사본만 남기면 당장 환불 조회를 할 수 없습니다. 같은 장면에서 설정을 바꿔 두 조건을 함께 만족시켜 봅니다.
+3. **기억에서 꺼내 다른 상황에 적용합니다.** 표를 가리고 정책별 결과를 떠올립니다. 이미 환불이 끝난 공연이라면 어떤 선택을 할지 다시 판단합니다. 복습에서도 조건 하나가 달라졌을 때 답이 바뀌는 이유를 짚습니다.
 
-| 장치 | 언제 | 무엇을 노리나 |
-|---|---|---|
-| **미리 보는 질문** | 섹션 본문 **앞** | 답을 모르는 채로 질문을 먼저 읽게 해 본문을 "답 찾기"로 바꾼다 |
-| **인출 카드** | 섹션 본문 **뒤** | 방금 읽은 개념을 보지 않고 말로 꺼내 본다 |
-| **셀프 퀴즈** | 섹션 끝 | 미리 보는 질문의 답을 여기서 맞춰 본다 |
-| **챕터 퀴즈** | 챕터 끝 | 채점되는 확인 문항 |
-| **오답 노트** | 상시 | 챕터 퀴즈에서 틀린 문항을 **Leitner 3상자**로 굴린다. 복습 큐는 기한이 된 것만 내고, 별도의 **자유 연습 모드**로 졸업한 문항까지 범위를 골라 더 풀 수 있다 |
+시험이 처음인 사람도 배운 내용으로 풀 수 있게 출제 관점은 해설에서 소개합니다. [섹션 제작 가이드](docs/SAA_SECTION_GUIDE.md)에 오답 경로와 힌트를 검수하는 방법을 정리했습니다.
 
-콘텐츠 쪽에도 규칙을 하나 뒀다 — **학습자가 답할 수 없는 것은 묻지 않는다.** 이 사이트의 독자는 "개발자지만 AWS는 처음이고 AWS 시험도 처음"인 사람이라, "이게 시험에 어떤 함정으로 나오나?" 같은 물음은 인출이 아니라 이탈을 만든다. 시험 메타지식은 **묻지 않고 알려주는 쪽**(모범 답변·해설)에 얹는다.
+## 구현과 검증
 
----
+| 선택 | 이유 |
+| --- | --- |
+| Next.js App Router 정적 내보내기 | 페이지를 빌드할 때 만들고 시뮬레이션은 브라우저에서 실행합니다. 서비스 워커가 오프라인에 필요한 파일을 미리 저장합니다. |
+| React · TypeScript · MDX | 챕터에는 본문과 상호작용을 함께 작성합니다. 독립 HTML 실습은 iframe에 넣어 각 실습의 스타일과 실행 상태를 분리합니다. |
+| localStorage와 순수 함수 | 로그인 없이 바로 시작합니다. 복습 날짜와 진도 계산은 브라우저에서 분리해 날짜가 바뀌는 경우도 회귀 테스트합니다. |
+| [콘텐츠 규약](content/schema.ts)과 [검증기](scripts/validate-content.ts) | 타입만으로 확인하기 어려운 참조와 문항 데이터 오류를 빌드 전에 찾습니다. |
 
-## 기술 선택과 그 근거
+서비스 동작과 수치는 AWS 공식 문서와 대조합니다. [섹션 조사 자료](docs/saa-research/)와 [사실 확인 기록](docs/VERIFIED_FACTS.md)에 근거를 남기고, 실습에서 단순화한 동작이나 가상 값은 화면에서 밝힙니다.
 
-| 선택 | 왜 |
-|---|---|
-| **정적 사이트 (`output: "export"`)** | 서버 런타임이 없다. 어디에나 정적 파일로 올라가고 운영 비용이 0에 수렴한다. 학습앱에 필요한 상태(진도·오답)는 기기에 두면 충분해서, 서버를 두는 순간 생기는 인증·DB·비용을 통째로 회피했다 |
-| **상태는 `localStorage`뿐, 로그인 없음** | 첫 화면에서 바로 공부를 시작할 수 있다. 회원가입은 학습앱에서 가장 큰 이탈 지점이고, 기기 간 동기화는 v1에 필요한 기능이 아니었다 |
-| **콘텐츠 ↔ 앱 분리** | 앱(`app/`)은 셸이고 학습 내용은 `content/`의 챕터 모듈이다. 데이터 통로는 `lib/content.ts` 하나이고, MDX 렌더 팔레트만 루트 `mdx-components.tsx`가 챕터 UI를 직접 연결한다. 앱은 본문의 내부 표현을 모른 채 규약이 내보내는 것만 소비한다 |
-| **콘텐츠 규약 + 검증기** | 챕터가 지켜야 할 계약을 [`content/schema.ts`](content/schema.ts)에 정본으로 두고, [`scripts/validate-content.ts`](scripts/validate-content.ts)(약 950줄, 검사 코드 60여 종)가 **빌드 전에** 값 수준까지 막는다. 챕터가 늘어도 앱이 조용히 깨지지 않는 유일한 방법이었다 |
-| **순수 로직 분리 + 회귀 테스트** | 진도·오답 노트의 계산은 `window`를 모르는 `*-core.ts`로 떼어 CI에서 픽스처로 돌린다. 이 층의 결함은 타입도 화면도 멀쩡한데 **며칠 뒤 복습 큐가 이상해지는** 모양으로 나와서, 눈으로는 못 잡는다 |
-| **상태관리·CSS 프레임워크 없음** | 인라인 스타일 + `globals.css`로 끝냈다. 이 규모에서 라이브러리는 문제를 풀어 주기보다 번들과 학습 비용을 늘린다 |
-
-### 콘텐츠의 사실 검증
-
-AWS 서비스 한도·동작은 틀리기 쉽고 틀리면 학습앱으로서 치명적이라, 수치성 주장은 **공식 문서 URL과 확인일을 남기는 캐시**([`docs/VERIFIED_FACTS.md`](docs/VERIFIED_FACTS.md))로 관리했다. 챕터별 교정 지시는 리포트로 남아 있고 — 아직 적용 중인 것은 [`docs/reports/`](docs/reports)에, 소임이 끝난 것은 [`docs/_frozen/reports/`](docs/_frozen/reports)에 있다 — 각 챕터의 `meta.ts` 머리말이 자기가 반영한 리포트를 출처로 명시한다.
-
----
-
-## 품질 게이트
-
-`main` 대상 PR과 `main` push마다 [CI](.github/workflows/ci.yml)가 돌린다:
-
-```
-typecheck  →  validate  →  validate:test  →  progress:test  →  sw:test
-   타입        콘텐츠 계약    검증기 자체      진도·복습 로직     오프라인
-                                              회귀 픽스처       프리캐시
-```
-
-빌드 검증은 Vercel 프리뷰가 맡는다(CI에서 `next build`를 중복으로 돌리지 않는다).
-
----
+현재 **Vercel**에서 정적 파일을 제공합니다. 로그인과 백엔드가 없어 학습 기록은 해당 브라우저에만 남고 기기 간 동기화가 되지 않습니다. [AWS 호스팅 이전](https://github.com/padahkim/aws-reps/issues/16), [로그인](https://github.com/padahkim/aws-reps/issues/17), [서버에 학습 기록 저장](https://github.com/padahkim/aws-reps/issues/18)은 계획 단계입니다.
 
 ## 개발
 
-```bash
-npm install
-npm run dev     # http://localhost:3000
-npm run build   # prebuild가 validate + 라우트 생성을 선행
+Node.js 24([.nvmrc](.nvmrc))와 npm을 사용합니다.
+
+```sh
+npm ci
+npm run dev    # http://localhost:3000
+npm run build  # out/
 ```
 
-Node 버전은 `.nvmrc`(**24**)가 정본이다 — 로컬과 CI가 이 파일을 함께 읽는다. 실질 하한은 **22.18+**로, 검증·빌드 스크립트를 Node가 TS 그대로 실행하기 때문에 네이티브 타입 스트리핑이 안정화된 버전이 필요하다. Node 20에서는 `dev`는 떠도 `validate`·`build`가 깨진다. 패키지 매니저는 **npm 고정**.
+[CI의 verify](.github/workflows/ci.yml)는 main 대상 PR과 main 푸시에서 아래 검사를 실행합니다. 배포용 빌드는 Vercel 프리뷰에서 확인합니다.
 
-**구조를 자세히 보려면 → [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** (디렉터리 지도·콘텐츠 파이프라인·빌드 게이트·다이어그램). 문서 전체 지도는 [`docs/README.md`](docs/README.md), 프로젝트 규칙은 [`AGENTS.md`](AGENTS.md)(Claude Code 메모는 [`CLAUDE.md`](CLAUDE.md)).
+```sh
+npm run typecheck
+npm run validate
+npm run validate:test
+npm run progress:test
+npm run sw:test
+npm run ja:test
+```
 
----
+각각 타입, 콘텐츠와 번역 사전, 검증기 회귀, 진도·복습, 오프라인 저장 목록, 일본어 추출과 공개 조건을 검사합니다.
 
-## 보류된 계획
-
-v1 범위 밖에서 이어 가는 것들. 설계와 조사는 리포와 [이슈 트래커](https://github.com/padahkim/aws-reps/issues)에 남아 있다.
-
-- **후속 커리큘럼** — 원본 초안이 있는 챕터부터 규약에 맞춰 1~2개 단위로 변환·검수해 추가 공개한다
-- **AWS 프로덕션 이전** — 실 도메인 + S3/CloudFront(OAC) + SAM 템플릿 + GitHub Actions OIDC 배포
-- **계정 연동** — 로그인, 서버 귀속 학습 데이터, 기기 간 동기화
-- **AI 기능** — 질문·해설, 오답 분석, 문제 생성
-
-학습 루프와 앱 구조의 초기 설계는 [`docs/design/`](docs/design)에, 각 후속 계획의 조사와 결정은 해당 spike 이슈에 있다.
+[아키텍처](docs/ARCHITECTURE.md) · [문서 지도](docs/README.md) · [작업 규칙](AGENTS.md)
