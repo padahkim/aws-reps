@@ -147,7 +147,7 @@
         (hint && tip && !met ? `<p class="hint">${tip[hint - 1]}</p>` : "") +
         `<div class="foot">${busy ? '<button type="button" class="cta" data-ui="skip">끝까지 바로 보기</button>'
           : S.say ? ""
-          : end ? end : `<button type="button" class="cta" data-go="${cur + 1}" ${open ? "" : "disabled"}>${open ? S.next : "목표를 이루면 다음으로 가요"}</button>` + (tip && !met && hint < 2 ? `<button type="button" class="sub" data-ui="hint">${hint ? "하나 더 알려 주세요" : "막히면 힌트 보기"}</button>` : "")}</div>`);
+          : end ? end : `<button type="button" class="cta" data-go="${cur + 1}" ${met ? "" : "disabled"}>${met ? S.next : "목표를 이루면 다음으로 가요"}</button>` + (tip && !met && hint < 2 ? `<button type="button" class="sub" data-ui="hint">${hint ? "하나 더 알려 주세요" : "막히면 힌트 보기"}</button>` : "")}</div>`);
       $("#undo").disabled = !!busy || H().length < 2; $("#redo").disabled = !!busy || H().length < 2;
       if ($("#essay") && $("#essay").value !== essay.text) $("#essay").value = essay.text;
       // 집은 것이 있으면 놓을 수 있는 곳을 누를 수 있게 한다

@@ -155,7 +155,7 @@
           less: s => { if (s.n < 2) return false; s.n--; s.last = { id: "n" }; },
           cache: s => { if (s.cache) return false; s.cache = true; s.last = { id: "cache" }; }
         },
-        goals: s => [["오후 3시에도 DB가 넘치지 않는다", fits(s, true) && s.at.save === "src"], ["보는 사람이 더 늘어도 DB를 더 만들 필요가 없다", s.at.rank === "cache"], ["소라 님이 고친 주소는 여전히 바로 보인다", s.at.check === "src"]],
+        goals: s => [["오후 3시에도 DB가 넘치지 않는다", fits(s, true) && s.at.save === "src"], ["보는 사람이 더 늘어도 기록 저장이 밀리지 않고, DB를 더 만들 필요가 없다", s.at.rank === "cache" && s.at.mine !== "src"], ["소라 님이 고친 주소는 여전히 바로 보인다", s.at.check === "src"]],
         tell: s => !s.last ? null : s.last.where === "spare" ? SPARE : refused(s, "save") ? SAVE[s.at.save]
           : s.at.check !== "src" ? ["no", "‘내 정보’에 다시 옛 주소가 나와요", s.at.check === "rep" ? "고친 바로 뒤에는 복제본에 새 주소가 없을 수 있어요." : "캐시에 적어 둔 옛 답이 나올 수 있고, 없으면 복제본에 물어요. 방금 고친 것은 원본에 물어야 해요."]
           : s.at.rank === "src" ? ["no", "순위표가 원본으로 돌아왔어요", "이제 순위표를 보는 사람이 늘수록 결승선의 기록 저장이 밀려요."]
