@@ -1,0 +1,159 @@
+/* 허락했다는데 안 열려요. 판단은 모두 open() 한 곳에서 한다.
+   r = { same: 우리 계정의 요청인가, s3: 요청하는 쪽 IAM의 S3 읽기, kms: 요청하는 쪽 IAM의 복호화, bkt: 버킷 정책에 적힘, key: 키 정책에 적힘 }, lock: 우리 KMS 키로 암호화한 영상인가
+   같은 계정은 한쪽, 다른 계정은 양쪽. 키 정책에는 처음부터 "우리 계정은 IAM 정책에 맡긴다"가 있다. 거부 문장은 없다. */
+const pass = (r, mine, owner) => (r.same ? mine || owner : mine && owner);
+const open = (r, lock) => !!(pass(r, r.s3, r.bkt) && (!lock || pass(r, r.kms, r.key)));
+
+/* ── 그림 ── */
+const FACE = {
+  server: '<svg class="p" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="6" width="30" height="12" rx="3" fill="#0e7f96"/><rect x="5" y="22" width="30" height="12" rx="3" fill="#0e7f96"/><circle cx="11" cy="12" r="2" fill="#fff"/><circle cx="11" cy="28" r="2" fill="#fff"/><path d="M18 12h12M18 28h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  cinema: '<svg class="p" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 15 20 5l15 10v20H5z" fill="#b98012"/><rect x="10" y="17" width="20" height="11" rx="1.500" fill="#fff"/><path d="m18 19.500 6 3-6 3z" fill="#b98012"/><path d="M10 32h20" stroke="#fff" stroke-width="2.500" stroke-dasharray="3 3"/></svg>',
+  buyer: '<svg class="p" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#e4ebff"/><circle cx="20" cy="15" r="7" fill="#2f56d9"/><path d="M7 35c2-14 24-14 26 0a19 19 0 0 1-26 0z" fill="#2f56d9"/><path d="m27 25 3 3 6-6" stroke="#15803d" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+function lane(face, who, how, on, run) {
+  const c = on ? '#15803d' : '#b03a08';
+  return `<div class="lane ${on ? 'yes' : 'sad'} ${run ? 'run' : ''}">${FACE[face]}<div><b>${who}</b><small>${how}</small></div><svg class="ln" viewBox="0 0 54 20" preserveAspectRatio="none" aria-hidden="true">${on ? `<path class="m" d="M3 10h46" stroke="${c}"/><path d="m44 4 7 6-7 6" stroke="${c}"/>` : `<path class="m" d="M3 10h22" stroke="${c}"/><path d="m29 4 12 12M41 4 29 16" stroke="${c}"/>`}</svg><span class="r">${on ? '읽어져요' : '거부됨'}</span></div>`;
+}
+const lanes = (a) => `<div class="lanes">${a.join('')}</div>`;
+const line = (t, code, isNew) => `<div class="ln1 ${isNew ? 'new' : ''}"><span>${t}${code ? `<code>${code}</code>` : ''}</span></div>`;
+const none = (t) => `<div class="ln1 none"><span>${t}</span></div>`;
+const doc = (name, sub, body, btn, key) => `<div class="doc ${key ? 'key' : ''}"><b>${name}${sub ? `<small>${sub}</small>` : ''}</b>${body}${btn || ''}</div>`;
+const fix = (act, v, t, on, off) => `<button type="button" class="fix" data-act="${act}" data-val="${v}" aria-pressed="${!!on}" ${off ? 'disabled' : ''}>${t}</button>`;
+const us = (inner) => `<div class="acc us"><header>우리 회사의 AWS 계정<small>영상과 키의 주인</small></header>${inner}</div>`;
+const them = (inner) => `<div class="acc them"><header>상영관 회사의 AWS 계정<small>영상을 읽으러 오는 쪽</small></header>${inner}</div>`;
+const SH = (on) => `<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1.500 22 5v8c0 6-4 9.500-10 11.500C6 22.500 2 19 2 13V5z" fill="${on ? '#15803d' : '#fff'}" stroke="${on ? '#15803d' : '#9a978b'}" stroke-width="2"/>${on ? '<path d="m7.500 12.500 3.200 3.200 6-6.200" stroke="#fff" stroke-width="2.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`;
+const READ = ['<b>paid/</b> 폴더의 영상을 읽어도 된다', 's3:GetObject · stage-film/paid/*'];
+const DEC = ['우리 키로 잠근 것을 풀어도 된다', 'kms:Decrypt · film-key'];
+const CF = line('CloudFront: <b>trailer/</b> 폴더를 읽어도 된다');
+const ROOT = line('우리 계정의 신분들은 <b>각자의 IAM 정책</b>에 적힌 대로 써도 된다');
+
+const FILMS = [['「겨울 정원」', '4.0GB', '지지난주', 0], ['「푸른 무대」', '4.3GB', '지난주', 0], ['「봄밤」', '3.8GB', '이번 주', 1]];
+
+/* ── 장면 ── */
+const steps = [
+  { id: 'both', name: '같은 허락, 다른 결과', init: () => ({ at: '' }),
+    act: (s, a, v) => { if (a === 'fix') s.at = v; },
+    view: (s) => {
+      const t = s.at, cin = { s3: 1, bkt: t === 'bkt' }, mine = { same: 1, s3: 1 };
+      const R = {
+        iam: ['', '상영관은 그대로 거부돼요', '상영관 쪽의 허락은 처음부터 있었어요. 더 넓혀도 같아요. 다른 회사가 자기 문서에 “우리는 읽어도 된다”고 적는다고 우리 버킷이 열리면 큰일이죠.'],
+        bpa: ['', '상영관은 그대로 거부돼요', '이 스위치는 “누구나”로 열리는 것을 막는 장치예요. 상영관은 여기에 걸린 게 아니라, 우리가 읽어도 된다고 적은 적이 없어서 거부됐어요. 스위치는 다시 켜 두세요.'],
+        bkt: ['ok', '이제 상영관도 읽어요', '<b>다른 계정에서 온 요청은 양쪽이 모두 허락해야 해요.</b> 요청하는 쪽은 IAM 정책에, 버킷 주인은 버킷 정책에 적어요.</p><p>우리 서버는 버킷과 같은 계정이라, 자기 IAM 정책 한쪽에만 적혀 있어도 읽을 수 있었어요.'],
+      }[t];
+      return {
+        ctx: '영상이 새어 나간 일이 있고 한 주 뒤 · 공연 영상을 파는 작은 회사',
+        title: '똑같이 허락했는데 상영관만 못 읽어요',
+        text: `<p>극장에서 우리 영상을 틀 <b>상영관</b>과 계약했어요. 다른 회사라서 [[AWS 계정|account]]도 따로예요. 상영관의 프로그램이 매주 월요일 새벽에 [[S3|s3]] 버킷의 목록을 보고, 새 영상을 자기네 버킷으로 복사해 가기로 했어요.</p>${ui.talk('상영관 개발자', '“저희 [[역할|role]]에 읽기 허락을 분명히 붙였어요. 그런데 Access Denied 한 줄만 나와요.”')}${ui.todo('우리 서버의 역할에도 똑같은 허락이 있는데, 서버는 잘 읽어요. 그림에서 고칠 곳을 하나 눌러 보세요. 누르면 바로 다시 요청해요.')}`,
+        board: lanes([lane('server', '우리 서버', '우리 계정의 역할 film-server', open(mine, 0), t), lane('cinema', '상영관 프로그램', '상영관 계정의 역할 cinema-sync', open(cin, 0), t)])
+          + them(doc('상영관 역할의 [[IAM 정책|iam]]', '', t === 'iam' ? line('S3의 <b>모든 버킷, 모든 동작</b>을 해도 된다', 's3:* · *', 1) : line(...READ), fix('fix', 'iam', t === 'iam' ? '더 넓게 적어 줬어요' : '허락을 더 넓게 적어 달라고 부탁하기', t === 'iam')))
+          + us(doc('우리 서버 역할의 IAM 정책', '', line(...READ))
+            + doc('[[버킷 정책|bucketpolicy]]', 'stage-film', CF + (t === 'bkt' ? line('상영관의 cinema-sync: <b>paid/</b> 폴더를 읽어도 된다', 's3:GetObject · stage-film/paid/*', 1) : ''), fix('fix', 'bkt', t === 'bkt' ? '상영관을 적었어요' : '여기에 상영관을 적기', t === 'bkt'))
+            + `<div class="shield ${t === 'bpa' ? 'off' : ''}">${SH(t !== 'bpa')}<span>[[퍼블릭 액세스 차단|bpa]]<small>${t === 'bpa' ? '꺼짐' : '켜짐 · 계정 전체'}</small></span>${fix('fix', 'bpa', t === 'bpa' ? '꺼 봤어요' : '꺼 보기', t === 'bpa')}</div>`)
+          + `<div class="memo"><b>영상 유출 뒤에 할 일</b><p><span>☑</span><span>퍼블릭 액세스 차단을 계정 전체에 켜기</span></p><p><span>☐</span><span>오늘 저녁부터, 새로 올리는 유료 영상은 [[우리 KMS 키|kms]]로 암호화하기<small>버킷이 실수로 또 열려도, 키를 쓸 허락이 없으면 못 읽게 하려고요.</small></span></p></div>`,
+        ask: R ? ui.fb(...R) : '', ok: t === 'bkt', next: '한 주 뒤로 가기', wait: '그림에서 고칠 곳을 눌러 보세요',
+      };
+    } },
+
+  { id: 'look', name: '이번 주 영상만', init: () => ({ row: '' }),
+    act: (s, a, v) => { if (a === 'row') s.row = v; },
+    view: (s) => {
+      const rows = [['dir', '폴더', ['paid/', 'paid/', 'paid/']], ['size', '크기', FILMS.map((f) => f[1])], ['day', '올린 때', FILMS.map((f) => f[2])], ['enc', '암호화', ['S3가 관리하는 키', 'S3가 관리하는 키', '우리 KMS 키']]];
+      const R = {
+        dir: ['', '폴더는 셋 다 같아요', '버킷 정책에 적은 <code>paid/</code> 안에 모두 있어요. 그러니 S3를 읽을 허락은 「봄밤」에도 이미 있어요.'],
+        size: ['', '크기 때문은 아니에요', '「푸른 무대」가 더 큰데도 잘 가져갔어요.'],
+        day: ['', '올린 때로 허락이 갈리지는 않아요', '버킷 정책에는 날짜가 없어요. 다만 한 주 사이에 <b>올리는 방법이 바뀐 것</b>이 있을 거예요. 한 줄만 더 찾아보세요.'],
+        enc: ['ok', '찾았어요. 이번 주 영상만 우리 KMS 키로 잠겨 있어요', '지난주 할 일에 있던 그 일이에요. 바꾼 뒤에 올린 파일에만 적용돼서, 전에 올린 둘은 그대로 열려요.</p><p>이렇게 잠근 파일을 읽으려면 S3를 읽을 허락과 <b>따로</b>, 키로 잠금을 풀 허락 <code>kms:Decrypt</code>가 있어야 해요. 파일을 꺼낼 수 있는 것과 자물쇠를 풀 수 있는 것은 다른 허락이에요.'],
+      }[s.row];
+      return {
+        ctx: '상영관은 지난주에 두 편을 잘 가져갔어요', title: '그런데 이번 주에 올린 영상만 거부돼요',
+        text: `${ui.talk('상영관 개발자', '“「봄밤」만 Access Denied예요. 저희는 아무것도 안 바꿨는데요.”')}<p>버킷 정책도 지난주 그대로예요. 그렇다면 <b>파일 쪽</b>에 다른 점이 있을 거예요.</p>${ui.todo('세 영상의 정보를 견줘 보고, 거부된 까닭이 될 줄을 눌러 보세요.')}`,
+        board: `<p class="cap">상영관이 요청한 영상 셋</p><div class="facts"><div class="hd">${FILMS.map((f) => `<span class="${f[3] ? 'n' : 'y'}">${f[0]}<em>${f[3] ? '거부됨' : '읽어져요'}</em></span>`).join('')}</div>${rows.map(([k, n, c]) => `<button type="button" data-act="row" data-val="${k}" aria-pressed="${s.row === k}" class="${k === 'enc' && s.row === k ? 'hit' : ''}"><small>${n}</small><span>${c.map((x) => `<i>${x}</i>`).join('')}</span></button>`).join('')}</div>`,
+        ask: R ? ui.fb(...R) : '', ok: s.row === 'enc', next: '키를 쓸 허락 적기', wait: '까닭이 될 줄을 눌러 보세요',
+      };
+    } },
+
+  { id: 'key', name: '키의 허락', init: () => ({ iam: 0, bkt: 0, key: 0 }),
+    act: (s, a, v) => { if (a === 'put') s[v] = s[v] ? 0 : 1; },
+    view: (s) => {
+      const r = { s3: 1, kms: s.iam, bkt: 1, key: s.key }, on = open(r, 1), any = s.iam || s.bkt || s.key;
+      const wide = s.bkt ? '</p><p>버킷 정책에 더한 줄은 S3의 동작만 늘려요. 키는 S3가 아니라 KMS의 것이라 도움이 안 돼요.' : '';
+      const R = !any ? '' : on ? (s.bkt ? ui.fb('', '열렸어요. 그런데 한 곳은 쓸데없이 넓혔어요', '버킷 정책에 더한 줄을 빼도 그대로 열려요. 확인해 보세요.')
+        : ui.fb('ok', '「봄밤」도 읽어요', '버킷에서 배운 것이 키에도 그대로예요. 다른 계정이면 <b>키 주인 쪽(키 정책)과 요청하는 쪽(IAM 정책)</b>에 모두 적어요.</p><p>상영관은 버킷에서 둘, 키에서 둘, 모두 네 번 허락을 받은 셈이에요.'))
+        : s.key ? ui.fb('', '아직 거부돼요. 우리 쪽은 됐어요', `키 주인인 우리는 허락했어요. 그런데 상영관의 역할에는 키를 써도 된다는 말이 아직 없어요.${wide}`)
+          : s.iam ? ui.fb('', '아직 거부돼요. 상영관 쪽은 됐어요', `상영관이 자기 문서에 적어도, 키 주인인 우리가 허락하지 않았어요.${wide}`)
+            : ui.fb('', '그대로 거부돼요', '버킷에서 할 수 있는 일을 모두 허락해도, 잠금을 푸는 키는 S3가 아니라 KMS의 것이에요. 버킷 정책으로는 키를 내줄 수 없어요.');
+      return {
+        ctx: '「봄밤」을 읽으려면 키로 잠금을 풀 허락도 있어야 해요', title: '그 허락은 어디에 적을까요?',
+        text: `<p>키에도 버킷처럼 <b>누가 써도 되는지 적는 문서</b>가 따로 있어요. [[키 정책|keypolicy]]이에요.</p>${ui.todo('문서를 눌러 적었다 지웠다 하면서 상영관이 「봄밤」을 읽게 해 보세요. 꼭 필요한 곳에만 적어요.')}`,
+        board: lanes([lane('cinema', '상영관 프로그램', '「봄밤」을 읽는 요청', on, any)])
+          + them(doc('상영관 역할의 IAM 정책', '', line(...READ) + (s.iam ? line(...DEC, 1) : ''), fix('put', 'iam', s.iam ? '적어 준 줄을 지워 달라고 하기' : '키를 쓸 허락을 적어 달라고 부탁하기', s.iam)))
+          + us(doc('버킷 정책', 'stage-film', CF + line('상영관의 cinema-sync: <b>paid/</b> 폴더를 읽어도 된다') + (s.bkt ? line('상영관의 cinema-sync: 이 버킷에서 S3의 <b>모든 동작</b>을 해도 된다', 's3:* · stage-film/*', 1) : ''), fix('put', 'bkt', s.bkt ? '더한 줄 지우기' : '상영관의 허락을 더 넓히기', s.bkt))
+            + doc('키 정책', 'film-key', ROOT + (s.key ? line('상영관의 cinema-sync: 이 키로 잠금을 풀어도 된다', 'kms:Decrypt', 1) : ''), fix('put', 'key', s.key ? '적은 줄 지우기' : '여기에 상영관을 적기', s.key), 1)),
+        ask: R, ok: on && !s.bkt, next: '이번에는 우리 손님이에요', wait: '문서를 눌러 적어 보세요',
+      };
+    } },
+
+  { id: 'ours', name: '우리 서버라면', init: () => ({ guess: '', iam: 0, key: 0 }),
+    act: (s, a, v) => { if (a === 'guess') s.guess = v; if (a === 'put' && s.guess) s[v] = s[v] ? 0 : 1; },
+    view: (s) => {
+      const r = { same: 1, s3: 1, kms: s.iam, key: s.key }, on = open(r, 1), lock = !s.guess;
+      const why = s.iam && s.key ? '두 곳에 적어도 되지만, 하나를 지워도 그대로 열려요.' : s.iam ? '키 정책의 첫 줄을 보세요. “우리 계정의 신분들은 각자의 IAM 정책에 적힌 대로” 쓰게 해 뒀어요. 그래서 서버의 IAM 정책에만 적어도 통해요.' : '키 주인이 같은 계정의 역할을 키 정책에 바로 적으면, 그것만으로 충분해요.';
+      return {
+        ctx: '상영관은 이제 모두 읽어요', title: '이번에는 산 손님이 못 받아요',
+        text: `${ui.talk('「봄밤」을 산 손님', '“결제하고 받기 버튼을 눌렀는데 AccessDenied라고 나와요.”')}<p>손님은 우리 서버가 만들어 준 [[서명된 주소|presign]]로 받아요. 이 주소는 <b>우리 서버의 권한으로</b> 열려요. 그래서 서버가 못 여는 파일은 손님도 못 열어요. 서버에도 「봄밤」의 키를 쓸 허락이 없었던 거예요.</p>`,
+        board: lanes([lane('server', '우리 서버', '역할 film-server → 「봄밤」', on, s.iam || s.key), lane('buyer', '「봄밤」을 산 손님', '서버가 서명한 주소 → 「봄밤」', on, s.iam || s.key)])
+          + us(doc('우리 서버 역할의 IAM 정책', '', line(...READ) + (s.iam ? line(...DEC, 1) : ''), fix('put', 'iam', s.iam ? '적은 줄 지우기' : '키를 쓸 허락을 적기', s.iam, lock))
+            + doc('키 정책', 'film-key', ROOT + line('상영관의 cinema-sync: 이 키로 잠금을 풀어도 된다') + (s.key ? line('우리 서버의 film-server: 이 키로 잠금을 풀어도 된다', 'kms:Decrypt', 1) : ''), fix('put', 'key', s.key ? '적은 줄 지우기' : '여기에 우리 서버를 적기', s.key, lock), 1)),
+        ask: ui.opts('guess', s.guess, [['two', '두 곳 모두', '상영관 때처럼 IAM 정책과 키 정책에'], ['one', '둘 중 한 곳만']], '우리 서버에게는 키를 쓸 허락을 몇 곳에 적어야 할까요?', s.iam || s.key)
+          + (s.guess && !on ? '<p>이제 그림의 문서를 눌러 적어 보세요.</p>' : '')
+          + (on ? ui.fb('ok', s.guess === 'one' ? '예상대로 한 곳이면 돼요. 손님도 받아요' : '예상과 달리 한 곳이면 돼요. 손님도 받아요', `우리 서버는 키와 <b>같은 계정</b>이에요. ${why}</p><p>IAM 정책이든 키 정책이든 둘 다 맞는 답이에요.`) : ''),
+        ok: on, next: '내 말로 정리하기', wait: s.guess ? '문서를 눌러 적어 보세요' : '예상부터 골라 보세요',
+      };
+    } },
+
+  (() => {
+    const o = sayStep({
+      ctx: '상영관도, 우리 손님도 이번 주 영상을 잘 받아요', title: '동료가 물어요',
+      text: ui.talk('동료', '“상영관 때는 문서를 세 장이나 고쳤는데, 우리 서버는 한 장만 고쳤네요. 빠뜨린 것 아니에요?”') + '<p>왜 다른지 떠올리며 답해 보세요. 그림의 스위치는 마음대로 눌러 봐도 돼요.</p>',
+      marks: ['상영관은 <b>다른 계정</b>이라, 요청하는 쪽과 주인 쪽이 모두 허락해야 한다', '우리 서버는 <b>같은 계정</b>이라, 한쪽의 허락만 있어도 된다', 'KMS 키로 잠근 파일은 S3 허락과 따로 <b>키를 쓸 허락</b>이 있어야 한다'],
+      exam: '“다른 계정이 읽어야 한다”가 보이면 버킷 정책을, “KMS로 암호화”가 보이면 <code>kms:Decrypt</code>와 키 정책을 함께 떠올려요. AWS가 만들어 둔 키(<code>aws/s3</code>)는 키 정책을 고칠 수 없어서 다른 계정에 열어 줄 수 없어요. 우리가 만든 키여야 해요.',
+      after: 'S3 실습 「집에서는 안 열려야 해요」로 이어져요. 이번에는 너무 잘 열려서 생긴 일이에요.',
+      board: () => '', link: ['/labs/saa-05-road', '다음 실습으로'],
+    });
+    const init0 = o.init, act0 = o.act, view0 = o.view;
+    return Object.assign(o, {
+      init: () => Object.assign(init0(), { who: 'cin', lock: 1, r: { s3: 1, bkt: 1, kms: 1, key: 0 } }),
+      act: (s, a, v) => { act0(s, a, v); if (a === 'who') s.who = v; if (a === 'lock') s.lock = +v; if (a === 'f') s.r[v] = s.r[v] ? 0 : 1; },
+      view: (s) => {
+        const v = view0(s), cin = s.who === 'cin', r = Object.assign({ same: !cin }, s.r), who = cin ? '상영관' : '우리 서버', sw = (k, t) => `<button type="button" class="sw" role="switch" data-act="f" data-val="${k}" aria-checked="${!!s.r[k]}"><span>${t}</span><i></i></button>`;
+        v.board = `<p class="cap">마음대로 바꿔 보기</p>${ui.seg('who', s.who, [['cin', '상영관 (다른 계정)'], ['srv', '우리 서버 (같은 계정)']], '요청하는 쪽')}${ui.seg('lock', String(s.lock), [['0', '암호화: S3가 관리하는 키'], ['1', '암호화: 우리 KMS 키']], '영상의 암호화')}`
+          + lanes([lane(cin ? 'cinema' : 'server', who, cin ? '상영관 계정에서 온 요청' : '우리 계정에서 온 요청', open(r, s.lock))])
+          + `<div class="two">${(cin ? them : us)(`<div class="doc"><b>${who} 역할의 IAM 정책</b>${sw('s3', 'S3 읽기')}${sw('kms', '키로 잠금 풀기')}</div>`)}<div class="acc us"><header>버킷과 키의 주인</header><div class="doc">${sw('bkt', `버킷 정책에 ${who}`)}</div><div class="doc key">${sw('key', `키 정책에 ${who}`)}</div></div></div>`;
+        return v;
+      },
+    });
+  })(),
+];
+
+const WORDS = {
+  account: ['AWS 계정', 'AWS를 쓰는 회사나 팀마다 따로 갖는 공간이에요. 버킷, 키, 역할은 모두 어느 한 계정의 것이고, 처음에는 다른 계정이 손댈 수 없어요.'],
+  s3: ['S3와 버킷', 'S3는 파일을 통째로 올리고 내려받는 AWS의 저장소예요. 파일을 담는 통을 버킷이라고 불러요. 우리 버킷의 이름은 <code>stage-film</code>이에요.'],
+  role: ['역할(Role)', '프로그램에 맡기는 AWS의 신분이에요. 이 신분으로 무엇을 해도 되는지는 역할에 붙인 IAM 정책에 적어요.'],
+  iam: ['IAM 정책', '<b>요청하는 쪽</b>에 붙이는 문서예요. “이 역할은 무엇을 해도 된다”를 적어요. IAM은 AWS에서 신분과 허락을 관리하는 서비스예요.'],
+  bucketpolicy: ['버킷 정책', '<b>버킷</b>에 붙이는 문서예요. “누가 이 버킷에서 무엇을 해도 된다”를 버킷 주인이 적어요. 지금은 홈페이지의 예고편을 내주는 CloudFront만 적혀 있어요.'],
+  bpa: ['퍼블릭 액세스 차단', '버킷이 “누구나”에게 열리는 것을 막는 안전장치예요. 이름을 콕 집어 허락한 상대는 막지 않아요.'],
+  kms: ['KMS (Key Management Service)', '암호화에 쓰는 키를 만들고 지키는 AWS 서비스예요. 키 자체를 내주지 않고, 허락받은 요청만 잠그고 풀게 해 줘요. 여기서는 우리가 만든 키 <code>film-key</code>를 써요.'],
+  keypolicy: ['키 정책', '<b>KMS 키</b>에 붙이는 문서예요. “누가 이 키를 써도 된다”를 키 주인이 적어요. 키마다 꼭 하나 있어요.'],
+  presign: ['미리 서명된 URL', '권한을 가진 쪽이 자기 서명과 기한을 붙여 만든 주소예요. 이 주소로 온 요청은 만든 쪽, 여기서는 우리 서버의 권한으로 다뤄요.'],
+};
+const NOTES = [
+  { t: '허락이 적히는 두 쪽', b: '요청하는 쪽에는 IAM 정책, 주인 쪽에는 버킷 정책이나 키 정책이 있어요.' },
+  { on: 'both', t: '다른 계정이면 양쪽', b: '같은 계정이면 한쪽의 허락으로 충분하고, 다른 계정이면 양쪽이 모두 허락해야 해요. 어느 쪽에든 “거부”가 적혀 있으면 거부가 이겨요. 이 실습에는 거부 문장이 없어요.' },
+  { on: 'both', t: '우리 계정의 역할을 빌려주는 방법도 있어요', b: '우리 계정에 역할을 만들어 상영관이 그 역할을 맡게 해도 돼요. 다만 상영관 프로그램은 읽은 영상을 자기네 버킷에 곧바로 복사해요. 빌린 역할로 하면 상영관 버킷에 쓸 허락도 그 역할에 따로 줘야 해요.' },
+  { on: 'look', t: '암호화 설정은 새로 올린 것부터', b: '버킷의 기본 암호화를 바꿔도 이미 있던 파일은 그대로예요. 예전 파일도 바꾸려면 다시 복사해야 해요.' },
+  { on: 'key', t: '다른 계정과 KMS', b: '버킷 정책, 키 정책, 상대 역할의 IAM 정책(S3와 KMS)이 모두 있어야 해요. AWS가 만들어 둔 <code>aws/s3</code> 키는 키 정책을 고칠 수 없어 다른 계정과 함께 못 써요.' },
+  { on: 'ours', t: '키 정책의 첫 줄', b: '키를 만들면 보통 “우리 계정은 IAM 정책에 맡긴다”는 줄이 들어 있어요. 이 줄이 없으면 IAM 정책에만 적어서는 키를 쓸 수 없어요.' },
+  { t: '이 모형의 단순화', b: '회사, 이름, 숫자는 가상이에요. 목록을 볼 허락(<code>s3:ListBucket</code>)은 이미 있는 것으로 두고 읽기만 그렸어요. 목록은 버킷에, 읽기는 그 안의 파일(<code>/*</code>)에 허락해요. 예고편까지 우리 키로 암호화한다면 CloudFront에도 키를 쓸 허락이 필요해요.' },
+  { t: '근거', b: '<a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html" target="_blank" rel="noopener">다른 계정의 요청</a> · <a href="https://repost.aws/knowledge-center/cross-account-access-denied-error-s3" target="_blank" rel="noopener">다른 계정과 KMS로 암호화한 파일</a> · <a href="https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html" target="_blank" rel="noopener">기본 키 정책</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/default-bucket-encryption.html" target="_blank" rel="noopener">기본 암호화</a>' },
+];
+startLab({ key: 'saa-05-lock.v1', steps, words: WORDS, notes: NOTES });

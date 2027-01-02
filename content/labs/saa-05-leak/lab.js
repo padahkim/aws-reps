@@ -25,7 +25,7 @@ const sayStep = (o) => ({
     ask: s.open
       ? `${s.text.trim() ? `<div class="talk"><small>내가 쓴 답</small><p>${esc(s.text)}</p></div>` : ''}<p><b>들어 있던 줄을 눌러 표시해 보세요.</b></p><div class="marks">${o.marks.map((m, i) => `<button type="button" data-act="mark" data-val="${i}" aria-pressed="${!!s.marks[i]}"><i></i><span>${m}</span></button>`).join('')}</div>${ui.exam(o.exam)}${ui.fb('note', '다음에 할 것', o.after)}`
       : `<textarea class="say" data-act="text" aria-label="동료에게 할 답" placeholder="편하게 써 보세요. 소리 내어 말해도 좋아요.">${esc(s.text)}</textarea>${ui.go('open', '비교해 보기')}`,
-    ok: !!s.open, next: null,
+    ok: !!s.open, next: null, link: o.link,
   }),
 });
 
@@ -45,10 +45,11 @@ function startLab({ key, steps, words: W, notes }) {
       $('#tell').innerHTML = words(`${v.ctx ? `<p class="ctx">${v.ctx}</p>` : ''}<h2 tabindex="-1">${v.title}</h2>${v.text || ''}`);
       $('#board').innerHTML = words(v.board || ''); $('#ask').innerHTML = words(v.ask || '');
     }
-    sum();
+    sum(); place();
     const last = S.cur === steps.length - 1, pass = v.ok || S.done[d.id], skipped = steps.slice(0, S.cur).filter((x) => !S.done[x.id]).length;
     $('#skip').textContent = skipped ? `안 해 본 장면이 ${skipped}개 있어요.` : '';
     $('#again').hidden = JSON.stringify(s) === JSON.stringify(d.init());
+    $('#end').hidden = !(last && pass && v.link); if (v.link) { $('#end').href = v.link[0]; $('#end').textContent = v.link[1]; }
     $('#cta').hidden = last; $('#cta').disabled = !pass;
     $('#cta').textContent = pass ? v.next || '다음 장면으로' : v.wait || '위에서 직접 해 보세요';
     $('#dots').innerHTML = steps.map((x, i) => `<button type="button" data-i="${i}" class="${S.done[x.id] ? 'done' : ''}" ${i === S.cur ? 'aria-current="step"' : ''} aria-label="${i + 1}번째 장면: ${x.name}" title="${x.name}"></button>`).join('');
@@ -60,21 +61,31 @@ function startLab({ key, steps, words: W, notes }) {
   }
   /* 그림 속 줄마다 이름과 결과만 모아 결과 글 위에 붙인다(휴대폰에서만 보인다) */
   function sum() {
-    const fb = [...document.querySelectorAll('#ask .fb:not(.note)')].pop(), L = [...document.querySelectorAll('#board .lane')];
+    const fb = result(), L = [...document.querySelectorAll('#board .lane')];
     if (!fb || !L.length || fb.previousElementSibling?.className === 'sum') return;
     const name = (e) => e.querySelector('b').textContent, all = L.map(name), d = document.createElement('div');
     d.className = 'sum'; d.setAttribute('aria-hidden', 'true');
     d.innerHTML = L.map((e) => `<span class="${e.classList[1]}">${esc(name(e))}${all.filter((n) => n === name(e)).length > 1 ? ` · ${esc(e.querySelector('small').textContent)}` : ''}<b>${esc(e.querySelector('.r').textContent)}</b></span>`).join('');
     fb.before(d);
   }
+  const result = () => [...document.querySelectorAll('.page .fb:not(.note)')].pop();
+  /* 휴대폰: 그림 속 단추를 눌렀으면 결과 글을 그 자리 바로 아래로 옮긴다 */
+  let pressed = null;
+  function place() {
+    const fb = result(), b = pressed && innerWidth < 900 && [...document.querySelectorAll('#board [data-act]')].find((x) => x.dataset.act === pressed[0] && x.dataset.val === pressed[1]);
+    if (!fb || !b) return;
+    const host = b.closest('.doc,.shield') || b, chips = fb.previousElementSibling;
+    host.after(fb); if (chips && chips.className === 'sum') fb.before(chips);
+  }
   /* 결과가 화면 밖에 생기면 보이는 곳까지 올린다 */
   function reveal() {
-    const e = [...document.querySelectorAll('#ask .fb:not(.note)')].pop(), up = (x, at) => x.scrollIntoView({ block: at });
-    if (!e) return S.done.say && step().id === 'say' ? up($('#ask'), 'start') : undefined;
-    up($('#ask').lastElementChild, 'nearest'); up(e, e.offsetHeight > $('#scroll').clientHeight ? 'start' : 'nearest');
+    const e = result(), up = (x, at) => x.scrollIntoView({ block: at });
+    if (!e) return step().id === 'say' && st().open ? up($('#ask'), 'start') : undefined;
+    if ($('#ask').contains(e)) up($('#ask').lastElementChild, 'nearest');
+    up(e, e.offsetHeight > $('#scroll').clientHeight ? 'start' : 'nearest');
   }
-  function go(i) { if (!steps[i]) return; S.cur = i; hidePop(); render(); }
-  function act(name, val) { hidePop(); const before = $('#ask .fb'); step().act(st(), name, val); render(); if (!before || name === 'run') reveal(); }
+  function go(i) { if (!steps[i]) return; S.cur = i; pressed = null; hidePop(); render(); }
+  function act(name, val, el) { hidePop(); pressed = el && $('#board').contains(el) ? [name, val] : null; step().act(st(), name, val); render(); if (name !== 'mark' && name !== 'text') reveal(); }
 
   const pop = $('#pop'); let popFor = null;
   function showPop(b) {
@@ -100,7 +111,7 @@ function startLab({ key, steps, words: W, notes }) {
     const w = e.target.closest('[data-w]'), b = e.target.closest('[data-act]'), i = e.target.closest('[data-i]');
     if (w) { if (popFor === w && !pop.hidden && w.dataset.stuck) { w.dataset.stuck = ''; hidePop(); } else { showPop(w); w.dataset.stuck = '1'; } return; }
     if (!e.target.closest('#pop')) hidePop();
-    if (b && b.tagName === 'BUTTON' && !b.disabled) return act(b.dataset.act, b.dataset.val);
+    if (b && b.tagName === 'BUTTON' && !b.disabled) return act(b.dataset.act, b.dataset.val, b);
     if (i) return go(+i.dataset.i);
     if (e.target === sheet) closeNotes();
   });

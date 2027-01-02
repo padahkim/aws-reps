@@ -157,7 +157,7 @@ const steps = [
       marks: ['끄면 주소를 아는 <b>누구나</b> 유료 영상을 다시 받는다', '산 손님에게는 서버가 결제를 확인하고 <b>잠깐만 통하는 주소</b>를 준다', '예고편은 <b>누구나 계속</b> 봐야 해서, CloudFront만 그 폴더를 꺼내게 한다'],
       exam: '“AWS 계정이 없는 사람에게 잠깐”이면 미리 서명된 URL, “버킷을 공개하지 않고 전 세계에 계속”이면 CloudFront와 OAC를 떠올리면 돼요.',
       after: 'S3 실습 「허락했다는데 안 열려요」로 이어져요. 이번에는 상영관 회사가 이 영상을 가지러 와요.',
-      board: () => '',
+      board: () => '', link: ['/labs/saa-05-lock', '다음 실습으로'],
     });
     const init0 = o.init, act0 = o.act, view0 = o.view;
     return Object.assign(o, {

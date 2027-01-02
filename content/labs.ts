@@ -96,6 +96,22 @@ export const labs: LabDef[] = [
     summary: "버킷을 공개하지 않고 여는 법. 산 사람에게는 잠깐 통하는 주소를, 모두에게 보일 것은 CloudFront로만 열어요.",
   },
   {
+    id: "saa-05-lock",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "visual",
+    title: "허락했다는데 안 열려요",
+    summary: "상영관의 요청이 왜 거부되는지 찾아요. 다른 계정이면 양쪽에, KMS 키로 잠근 파일이면 키에도 허락을 적어요.",
+  },
+  {
+    id: "saa-05-road",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "visual",
+    title: "집에서는 안 열려야 해요",
+    summary: "같은 역할인데 집에서도 원본이 열려요. 허용을 더하는 대신 거부를 적고, VPC 엔드포인트로 오는 길만 남겨요.",
+  },
+  {
     id: "saa-13-stack",
     trackId: "saa-c03",
     sectionId: "saa-13",

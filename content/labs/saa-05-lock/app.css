@@ -1,0 +1,35 @@
+/* 이 실습의 그림: 요청하는 쪽의 문서 → 우리 쪽의 문서 → 영상. 문서를 눌러 바로 고친다. */
+.lanes{display:grid;gap:8px}
+.lane{display:grid;grid-template-columns:38px minmax(0,1fr) 54px 84px;gap:8px;align-items:center;padding:9px 10px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-size:13px;line-height:1.4}
+.lane svg.p{width:36px;height:36px}.lane b{display:block;font-size:14px}.lane small{display:block;font-size:12.5px;color:var(--ink-2)}
+.lane .ln{width:54px;height:20px}.lane .ln path{fill:none;stroke-width:3;stroke-linecap:round}
+.lane .r{text-align:center;padding:4px 3px;border-radius:8px;font-size:12.5px;font-weight:700}
+.lane.yes .r{background:var(--ok-soft);color:var(--ok)}.lane.sad{border-color:var(--bad-line)}.lane.sad .r{background:var(--bad-soft);color:var(--bad)}
+.run .ln .m{stroke-dasharray:6 6;animation:run .7s linear 3}@keyframes run{to{stroke-dashoffset:-24}}
+.acc{display:grid;gap:9px;padding:11px 12px 12px;border-radius:14px;border:1.5px dashed var(--line-strong);background:rgba(255,255,255,.55)}
+.acc>header{display:flex;flex-wrap:wrap;gap:2px 9px;align-items:baseline;font-weight:700;font-size:14px}.acc>header small{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.acc.us{border:1.5px solid var(--aws-line);background:rgba(238,249,251,.9)}.acc.us>header{color:var(--aws-ink)}
+.acc.them{border:1.5px solid var(--key-line);background:#fffaf0}.acc.them>header{color:#7a5200}
+.doc{display:grid;gap:7px;padding:10px 12px;border-radius:11px;background:#fff;border:1.5px solid var(--pol-line)}
+.doc>b{font-size:13.5px;color:var(--pol-ink)}.doc>b small{margin-left:6px;font-size:12.5px;font-weight:600;color:var(--ink-3)}
+.doc.key{border-color:var(--key-line)}.doc.key>b{color:var(--key)}
+.ln1{display:grid;grid-template-columns:18px minmax(0,1fr);gap:7px;font-size:13.5px;line-height:1.5}
+.ln1::before{content:"✓";color:var(--ok);font-weight:800}.ln1 code{display:block;font-size:12px;color:var(--ink-3)}
+.ln1.new{margin:0 -6px;padding:4px 6px;border-radius:8px;background:var(--ok-soft)}.ln1.none{color:var(--ink-3)}.ln1.none::before{content:"–";color:var(--ink-3)}
+.fix{justify-self:start;min-height:42px;padding:5px 13px;border-radius:10px;border:1.5px dashed var(--cobalt);background:var(--cobalt-soft);color:var(--cobalt-ink);font-size:13.5px;font-weight:700;line-height:1.4}
+.fix:hover:not(:disabled){background:#e1e8fd}.fix[aria-pressed=true]{border-style:solid;background:#fff}.fix:disabled{border-color:var(--line-strong);background:var(--sunken);color:var(--ink-3);cursor:default}
+.shield{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-radius:11px;background:#fff;border:1.5px solid var(--ok-line);font-size:13.5px;font-weight:700}
+.shield svg{width:24px;height:26px;flex:none}.shield>span{flex:1;min-width:120px}.shield small{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2)}.shield.off{border-color:var(--line-strong)}
+.memo{display:grid;gap:3px;padding:11px 14px;border-radius:4px 14px 14px;background:#fff9dd;border:1px solid #ead98f;font-size:13.5px}
+.memo>b{font-size:12.5px;color:#6d5a10}.memo p{display:grid;grid-template-columns:19px minmax(0,1fr);gap:5px;color:#3f3a24}.memo small{display:block;font-size:12.5px;color:#6b643f}
+/* 세 영상의 정보 */
+.facts{display:grid;gap:7px}
+.facts .hd,.facts>button>span{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.facts .hd{padding:0 11px;font-size:13px;font-weight:700}.facts .hd em{display:block;font-style:normal;font-size:12.5px}.facts .hd .y em{color:var(--ok)}.facts .hd .n em{color:var(--bad)}
+.facts>button{display:grid;gap:3px;min-height:46px;padding:8px 11px;border-radius:11px;border:1.5px solid var(--line-strong);background:#fff}.facts>button:hover{border-color:var(--cobalt)}
+.facts>button>small{font-size:12.5px;font-weight:700;color:var(--ink-3)}.facts>button>span{font-size:13.5px;line-height:1.4}.facts>button i{font-style:normal}
+.facts>button[aria-pressed=true]{border-color:var(--cobalt);background:var(--cobalt-soft)}.facts .hit i:last-child{color:var(--key);font-weight:700}
+@media (max-width:400px){.lane{grid-template-columns:32px minmax(0,1fr) 30px 76px;gap:6px;padding:8px}.lane svg.p{width:31px;height:31px}.lane .ln{width:30px}}
+@media (min-width:900px){.lane{grid-template-columns:42px minmax(0,1fr) 110px 110px;padding:10px 14px}.lane .ln{width:110px}.lane .r{font-size:13.5px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}}
+.two{display:grid;gap:10px}
+@media (min-width:900px){.two{grid-template-columns:1fr 1fr}}
