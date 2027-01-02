@@ -64,7 +64,8 @@ textarea{width:100%;padding:12px 14px;border:1.5px solid var(--rule-2);border-ra
 .rules .no svg{background:var(--no);border-color:var(--no);color:#fff}.rules .no{color:var(--no)}
 .rules small{display:block;font-size:13px;font-weight:500;color:var(--ink-2)}
 .hint{padding:11px 14px;border-radius:10px;background:var(--note);color:var(--note-ink);font-size:14.5px}
-#bye:empty{display:none}#bye p{margin-top:12px;padding:9px 14px;border-radius:10px;background:var(--ground);font-size:14px;line-height:1.5}
+.end{display:grid;gap:8px}.end p{font-size:14.5px;line-height:1.5}a.cta{display:grid;place-items:center;text-decoration:none}
+@media(max-width:1179px){a.cta.big{display:none}}@media(min-width:1180px){a.cta.small{display:none}}
 .how{font-size:13.5px;color:var(--ink-3)}
 .foot{display:grid;gap:4px}
 .cta{min-height:48px;padding:8px 18px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;text-align:center}
