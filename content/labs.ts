@@ -47,6 +47,14 @@ export const labs: LabDef[] = [
     summary: "공부를 시작한 섹션에서 복습 날이 된 문제를 섞어 풀어요.",
   },
   {
+    id: "saa-01-overview",
+    trackId: "saa-c03",
+    sectionId: "saa-01",
+    kind: "visual",
+    title: "VPC 한눈에",
+    summary: "서브넷부터 전산실 연결까지, 시험에 나오는 VPC를 그림 카드와 짝 고르기로 훑어요.",
+  },
+  {
     id: "saa-01-open",
     trackId: "saa-c03",
     sectionId: "saa-01",
