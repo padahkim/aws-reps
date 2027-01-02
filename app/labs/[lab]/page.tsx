@@ -1,3 +1,4 @@
+import { languageLinks } from "@/lib/language-links";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,7 +18,7 @@ type Props = { params: Promise<{ lab: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lab: id } = await params;
   const lab = labs.find((l) => l.id === id);
-  return lab ? { title: `${lab.title} — AWS 자격증 학습`, description: lab.summary } : {};
+  return lab ? { ...languageLinks(`/labs/${id}`), title: `${lab.title} — AWS 자격증 학습`, description: lab.summary } : {};
 }
 
 /** 실습 화면은 앱바 아래 남은 영역 전체를 독립 HTML 실습이 쓰고, 복습은 앱 화면이다. */

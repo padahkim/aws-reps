@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { availableHere } from "@/lib/language-links";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { GlossaryTerm } from "@/lib/content";
 import { markGlossaryTerm, useGlossaryMarks } from "@/lib/progress/glossary";
@@ -386,7 +387,7 @@ export function GlossaryView({ terms }: { terms: GlossaryTerm[] }) {
             {/* chapterId 실존은 검증기가 빌드에서 보장한다 (GLOSSARY 검증) */}
             {t.chapterId && (
               <p style={{ marginTop: "0.5rem", fontSize: "0.85rem" }}>
-                <Link href={`/chapters/${t.chapterId}`}>
+                <Link href={`/chapters/${t.chapterId}`} prefetch={availableHere(`/chapters/${t.chapterId}`) ? null : false}>
                   {t.chapterId} 챕터에서 자세히 →
                 </Link>
               </p>

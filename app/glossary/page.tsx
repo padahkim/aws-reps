@@ -1,8 +1,10 @@
+import { languageLinks } from "@/lib/language-links";
 import type { Metadata } from "next";
 import { glossary } from "@/lib/content";
 import { GlossaryView } from "./glossary-view";
 
 export const metadata: Metadata = {
+  ...languageLinks("/glossary"),
   title: "용어집 — AWS 자격증 학습",
   description: "본문에 등장하는 AWS 고유 용어·약어 사전",
 };

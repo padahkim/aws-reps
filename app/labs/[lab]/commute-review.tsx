@@ -68,7 +68,9 @@ export function CommuteReview({ deckId }: { deckId?: string }) {
   const root = useRef<HTMLDivElement>(null);
 
   const run = data.run;
-  const view = !ready ? "loading" : running && run ? run.phase : "intro";
+  // 같은 브라우저에서 한국어로 풀던 다른 섹션이 ?go=1로 열리지 않도록 한다.
+  const canResume = process.env.SITE_LANG !== "ja" || !deck || run?.ids.every((id) => deckOf[id] === deck);
+  const view = !ready ? "loading" : running && run && canResume ? run.phase : "intro";
   const screen = `${view}:${run?.i ?? 0}`;
 
   function commit(next: Saved) {

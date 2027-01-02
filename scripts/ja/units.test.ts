@@ -88,6 +88,17 @@ check("draft 는 프리뷰에서 빠진 글이 있어도 열린다", at("draft",
 check("live 는 번역이 다 차면 열린다", at("live", done, false), true);
 check("live 라도 원문이 바뀌어 번역이 비면 닫힌다", at("live", gap, false), false);
 check("모르는 주소는 저절로 열리지 않는다", "/play" in openRoutes(["/play"], all, true), false);
+// 공통 글과 한 섹션만 여는 첫 공개 구성. 미번역 섹션이나 통합 복습이 딸려 나오면 안 된다.
+for (const u of Object.keys(status)) status[u] = "draft";
+status["saa-02"] = "live";
+const sample = ["/", "/glossary", "/labs/saa-02-gate", "/labs/saa-02-commute", "/labs/saa-review", "/chapters/ch0-1"];
+check("app 초안이면 완성된 섹션도 열리지 않는다", openRoutes(sample, all, false), {});
+status.app = "live";
+check("홈, 용어집과 번역한 섹션만 열린다", Object.keys(openRoutes(sample, all, false)), sample.slice(0, 4));
+const missing = [...all, ...gap];
+check("실습의 한 문장이 바뀌어도 복습은 계속 열린다", Object.keys(openRoutes(sample, missing, false)), [
+  "/", "/glossary", "/labs/saa-02-commute",
+]);
 Object.assign(status, before);
 
 if (failures) {

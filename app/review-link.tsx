@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { availableHere } from "@/lib/language-links";
 import { useNow, useReview } from "@/lib/progress/review";
 import { dueCount } from "@/lib/progress/review-core";
 
@@ -24,7 +25,7 @@ export function ReviewLink({ knownKeys }: { knownKeys: string[] }) {
   const due = now === null ? 0 : dueCount(review, now, new Set(knownKeys));
 
   return (
-    <Link href="/review">
+    <Link href="/review" prefetch={availableHere("/review") ? null : false}>
       오답 노트
       {due > 0 && (
         <span

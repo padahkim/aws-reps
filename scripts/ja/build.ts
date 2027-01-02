@@ -6,7 +6,7 @@
 // 한국어 소스와 빌드는 이 스크립트를 모른다. 열린 주소가 없으면(지금의 프로덕션) 아무것도 만들지 않는다.
 // 프리뷰와 JA_DRAFT=1 에서는 draft 단위도 연다.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { payloadPath, siteRoutes } from "../../lib/chapter-routes.ts";
 import { ASSETS, buildSw, sourceHash } from "../gen-sw.ts";
@@ -86,6 +86,8 @@ for (const route of routes) {
   if (route !== "/") cpSync(join(out, name), to, { recursive: true, filter: (p) => !p.endsWith(".html") && !/\/\d+\.txt$/.test(p) });
 }
 for (const f of ["_next", "manifest.webmanifest"]) cpSync(join(out, f), join(pub, "ja", f), { recursive: true });
+// 홈으로 돌아가는 Next 링크가 요청하는 라우트 조각도 /ja 아래에 둔다.
+for (const f of globSync("__next.*.txt", { cwd: out })) cpSync(join(out, f), join(pub, "ja", f));
 // 홈의 주소는 /ja 다 — 한국어판의 /chapters/ch0-1 처럼 폴더 옆 파일로도 둔다
 for (const ext of [".html", ".txt"]) cpSync(join(pub, "ja", "index" + ext), join(pub, "ja" + ext));
 
