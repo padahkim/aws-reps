@@ -23,14 +23,14 @@
 
   function meter(photo, pay, note) {
     const sum = photo + pay, w = x => Math.max(x ? 14 : 0, x / 9 - (x > 800 ? 10 : 0));
-    return `<div class="meter"><p>이번 달 NAT 게이트웨이를 지나는 양 <b>${sum}GB</b></p><div class="bar2">${photo ? `<i class="p" style="width:${w(photo)}%">${photo === 860 ? "사진 860GB" : ""}</i>` : ""}${pay ? `<i class="q" style="width:${w(pay)}%">40GB</i>` : ""}</div><small>${note || "주황은 사진, 보라는 결제사 내역. 이야기를 위해 지어낸 숫자예요."}</small></div>`;
+    return `<div class="meter"><p>한 달 동안 NAT 게이트웨이를 지나는 양 <b>${sum}GB</b></p><div class="bar2">${photo ? `<i class="p" style="width:${w(photo)}%">${photo === 860 ? "사진 860GB" : ""}</i>` : ""}${pay ? `<i class="q" style="width:${w(pay)}%">40GB</i>` : ""}</div><small>${note || "주황은 사진, 보라는 결제사 내역. 이야기를 위해 지어낸 숫자예요."}</small></div>`;
   }
   /** o = { s3, pay, sm, out, r1, r2, r3, nat, gwOn, itf, pick, stop, drop } */
   function map(o, v) {
     const here = v.busy ? null : o.stop, n = (k, name, sub, x) => who(k, name, sub, v.busy || !x ? "" : x[0], v.busy || !x ? "" : x[1]);
     const pick = (k, w) => o.pick === undefined ? "" : `<button type="button" class="pick" data-act="guess" data-arg="${k}" aria-pressed="${o.pick === k}">${w}</button>`;
     const tb = (k, rows, name) => `<div class="tbl">${table(k, name || "라우팅 테이블", rows, here)}${o.drop && o.drop !== k ? `<div class="slot" data-drop="${k}">이 표에 연결</div>` : ""}</div>`;
-    return `<div class="map down"><div class="net"><b>VPC 밖</b>${n("pay", "결제사", "인터넷", o.pay)}${n("s3", "S3", "사진 버킷", o.s3)}${n("sm", "Secrets Manager", "비밀번호", o.sm)}${o.out ? n("out", "모르는 주소", "198.51.100.66", o.out) : ""}</div>
+    return `<div class="map down"><div class="net"><b>VPC 밖</b>${n("pay", "결제사", "인터넷", o.pay)}${n("s3", "S3", "사진 버킷", o.s3)}${o.sm === undefined ? "" : n("sm", "Secrets Manager", "비밀번호", o.sm)}${o.out ? n("out", "모르는 주소", "198.51.100.66", o.out) : ""}</div>
       <div class="vpc"><span class="name">한끼 VPC</span><div class="gate on"${at("igw")}>인터넷 게이트웨이</div>${o.gwOn ? `<div class="ep"${at("gw")}>게이트웨이형 엔드포인트<code>S3로 가는 전용 길</code></div>` : ""}<div class="cols">
       ${subnet("pub", "퍼블릭 서브넷", "", tb("rt1", o.r1 || [LOCAL, [ANY, "인터넷 게이트웨이"]]) + (o.nat === false ? `<div class="nat gone">NAT 게이트웨이</div>` : `<div class="nat"${at("nat")}>NAT 게이트웨이<code>시간 + GB 요금</code></div>`) + pick("nat", "NAT를 지나서 가요"))}
       ${subnet("pri", "프라이빗 서브넷", "", tb("rt2", o.r2 || [LOCAL, [ANY, "NAT 게이트웨이"]]) + `<div class="srv"${at("photo")}>사진 서버<code>10.0.11.60</code></div><div class="srv"${at("acct")}>정산 서버<code>10.0.11.40</code></div>` + pick("in", "VPC 안에서 바로 가요"))}
@@ -41,15 +41,15 @@
 
   const S1 = {
     id: "where", nav: "새는 요금",
-    ctx: "NAT 게이트웨이를 둔 다음 달 1일",
+    ctx: "NAT 게이트웨이를 AZ마다 둔 다음 달 1일",
     title: "NAT 요금이 서버 값을 넘었어요",
     text: () => Lab.says("도윤", "운영", "청구서에 NAT 게이트웨이가 서버보다 위에 있어요. 정산은 하루에 한 번 잠깐 도는데요?") +
-      `<p>지난달부터 배달 완료 사진을 모아 두고 있어요. 사진 서버가 사진을 줄여서 ${t("s3", "S3")}에 넣어요. 손님이 부를 일이 없어 프라이빗 서브넷에 두었고요.</p><p><b>사진은 어느 길로 S3에 갈까요?</b> 지도에서 짚어 보세요.</p>`,
+      `<p>지난달부터 배달 완료 사진을 모아 두고 있어요. 앱이 올린 사진을 웹 서버가 받으면, 사진 서버가 집 주소를 가리고 크기를 줄여 ${t("s3", "S3")}에 넣어요. 손님이 부를 일이 없어 프라이빗 서브넷에 두었고요. 지도에는 AZ 한쪽만 그렸어요. 다른 쪽도 똑같아요.</p><p><b>사진은 어느 길로 S3에 갈까요?</b> 지도에서 짚어 보세요.</p>`,
     init: () => ({ pick: null }),
     act: { guess: (s, k) => { s.pick = k; return { fly: [{ path: ["photo", "rt2", "nat", "igw", "s3"], label: "사진" }] }; } },
     goals: s => [["사진이 가는 길 보기", s.pick !== null]],
     tell: s => !s.pick ? null : [s.pick === "nat" ? "ok" : "", s.pick === "nat" ? "맞아요. 사진도 NAT를 지나요" : "S3는 VPC 밖에 있어요", "같은 AWS라도 S3는 우리 VPC 안에 있지 않아요. 표에 S3로 가는 줄이 따로 없으니, 나머지 모두를 보내는 NAT로 가요. 지난 양의 거의 전부가 사진이었어요."],
-    board: (s, v) => (s.pick && !v.busy ? meter(860, 40) : `<div class="meter"><p>이번 달 NAT 게이트웨이를 지난 양 <b>900GB</b></p><small>무엇이 얼마나 지났는지는 길을 본 뒤에 나와요. 이야기를 위해 지어낸 숫자예요.</small></div>`) +
+    board: (s, v) => (s.pick && !v.busy ? meter(860, 40) : `<div class="meter"><p>지난달 NAT 게이트웨이를 지난 양 <b>900GB</b></p><small>무엇이 얼마나 지났는지는 길을 본 뒤에 나와요. 이야기를 위해 지어낸 숫자예요.</small></div>`) +
       map({ pick: s.pick, s3: s.pick && ["good", "사진 도착"] }, v),
     hint: ["S3는 지도의 어디에 있나요?", "사진 서버가 있는 서브넷의 표를 위에서부터 읽어 보세요."],
     next: "사진만 다른 길로 보내기"
@@ -59,7 +59,7 @@
     id: "attach", nav: "새 길",
     ctx: "",
     title: "사진에게 전용 길을 내 줘요",
-    text: () => `<p>사진은 꼭 모아야 해요. 그래서 양을 줄이는 대신 길을 바꾸기로 했어요. S3에는 NAT를 거치지 않는 길, ${t("gw", "게이트웨이형 엔드포인트")}가 있어요. 라우팅 테이블에 연결하면 그 표에 S3로 가는 줄이 저절로 생겨요.</p>
+    text: () => `<p>사진은 꼭 모아야 해요. 그래서 양을 줄이는 대신 길을 바꾸기로 했어요. S3에는 NAT를 거치지 않는 길, ${t("gw", "게이트웨이형 엔드포인트")}가 있어요. 엔드포인트는 여기서 VPC와 AWS 서비스를 잇는 통로를 말해요. 라우팅 테이블에 연결하면 그 표에 S3로 가는 줄이 저절로 생겨요.</p>
       <p><b>엔드포인트를 끌어서 연결할 표에 놓아 보세요.</b> 아예 NAT를 지우는 길도 눌러 볼 수 있어요. 고르면 사진과 오늘 밤 정산을 미리 돌려요.</p>`,
     init: () => ({ on: null }),
     act: {
@@ -71,7 +71,7 @@
       kill: ["no", "요금은 사라졌는데 일도 다 멈췄어요", "사진도, 결제사 내역도 나갈 길이 없어졌어요."],
       rt1: ["no", "요금이 그대로예요", "퍼블릭 서브넷의 표에 줄이 생겼지만, 사진 서버는 그 표를 보지 않아요. 서버는 자기 서브넷의 표만 따라가요."],
       rt3: ["no", "요금이 그대로예요", "급여 서브넷의 표에 줄이 생겼어요. 사진 서버는 프라이빗 서브넷의 표를 따라가요."],
-      rt2: ["ok", "사진이 NAT를 비켜 갔어요", `사진 서버가 보는 표에 ${t("pl", "S3의 주소 목록")}으로 가는 줄이 생겼어요. 게이트웨이형 엔드포인트에는 추가 요금이 없어서, NAT에는 결제사 몫 40GB만 남아요.`]
+      rt2: ["ok", "사진이 NAT를 비켜 갔어요", `사진 서버가 보는 표에 ${t("pl", "S3의 주소 목록")}으로 가는 줄이 생겼어요. 이제 NAT에는 결제사 몫 40GB만 지나요. 게이트웨이형 엔드포인트에는 추가 요금도 없어요.`]
     })[s.on] || null,
     board: (s, v) => {
       const pl = ["S3의 주소 목록", "게이트웨이형 엔드포인트", "new"], kill = s.on === "kill", base = { rt1: [LOCAL, [ANY, "인터넷 게이트웨이"]], rt2: [LOCAL, kill ? [ANY, "지워진 NAT", "off"] : [ANY, "NAT 게이트웨이"]], rt3: [LOCAL] };
@@ -119,7 +119,7 @@
     act: { way: (s, k) => { s.w = k; return { fly: { nat: [["sal", "rt3", "nat", "igw", "sm"], { path: ["sal", "rt3", "nat", "igw", "out"], label: "계좌" }], gw: [["sal", "rt3"]], itf: [["sal", "itf", "sm"], { path: ["sm", "itf", "sal"], back: true }, { path: ["sal", "rt3"], label: "계좌" }] }[k] }; } },
     goals: s => [["비밀번호 읽어 오기", s.w === "nat" || s.w === "itf"], ["모르는 주소로는 못 내보내기", s.w === "itf"]],
     tell: s => ({
-      nat: ["no", "비밀번호는 읽었는데, 계좌도 나갈 수 있어요", "0.0.0.0/0은 모든 주소예요. Secrets Manager에 가는 길을 내면서 세상 모든 곳으로 가는 길도 같이 냈어요."],
+      nat: ["no", "비밀번호는 읽었는데, 계좌도 나갈 수 있어요", "0.0.0.0/0은 모든 주소예요. Secrets Manager에 가는 길을 내면서 세상 모든 곳으로 가는 길도 같이 냈어요. Secrets Manager의 주소만 적으려 해도, 그 주소는 바뀔 수 있어요."],
       gw: ["no", "게이트웨이형은 여기에 못 써요", `게이트웨이형으로 갈 수 있는 서비스는 S3와 ${t("dyn", "DynamoDB")} 둘뿐이에요. Secrets Manager는 목록에 없어요.`],
       itf: ["ok", "딱 그 서비스로 가는 문만 생겼어요", `${t("itf", "인터페이스형 엔드포인트")}는 서브넷 안의 주소(10.0.21.70) 하나로 보여요. local 줄로 닿으니 표는 그대로예요. 대신 시간과 지나간 양에 요금이 붙어요.`]
     })[s.w] || null,
