@@ -6,8 +6,10 @@
  * 않는 순수 TS 로 유지한다 (content/tracks.ts 와 같은 이유).
  */
 import { saa01Cards } from "./cards/saa-01-cards.ts";
+import { saa03Cards } from "./cards/saa-03-cards.ts";
 import { saa01 } from "./reviews/saa-01-commute.ts";
 import { saa02 } from "./reviews/saa-02-commute.ts";
+import { saa03 } from "./reviews/saa-03-commute.ts";
 import { saa13 } from "./reviews/saa-13-commute.ts";
 import type { TrackId } from "./tracks.ts";
 
@@ -15,6 +17,7 @@ import type { TrackId } from "./tracks.ts";
 export const LAB_SECTIONS = [
   { id: "saa-01", title: "섹션 1 · VPC" },
   { id: "saa-02", title: "섹션 2 · IAM과 다중 계정" },
+  { id: "saa-03", title: "섹션 3 · EC2와 요금 방식" },
   { id: "saa-13", title: "섹션 13 · CloudFormation" },
 ] as const;
 
@@ -85,6 +88,62 @@ export const labs: LabDef[] = [
     kind: "review",
     title: `출퇴근 복습 ${saa02.questions.length}문제`,
     summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
+  },
+  {
+    id: "saa-03-rent",
+    trackId: "saa-c03",
+    sectionId: "saa-03",
+    kind: "practice",
+    title: "밤에만 일하는 서버의 청구서",
+    summary: "서버가 켜진 시간과 요금 방식(온디맨드·스팟·약정)을 바꿔 보며, 일마다 어울리는 방식을 찾아요.",
+  },
+  {
+    id: "saa-03-follow",
+    trackId: "saa-c03",
+    sectionId: "saa-03",
+    kind: "visual",
+    title: "서버를 바꿨더니 할인이 사라졌다",
+    summary: "서버 사양과 약정서를 맞대어 보고, 앞으로 바뀔 것에 맞는 약정(Savings Plans·예약 인스턴스)을 골라요.",
+  },
+  {
+    id: "saa-03-seat",
+    trackId: "saa-c03",
+    sectionId: "saa-03",
+    kind: "practice",
+    title: "약정은 있는데 서버가 안 뜬다",
+    summary: "할인 약정과 용량 예약(서버 자리 잡아 두기)을 켜고 꺼 보며, 할인과 자리가 서로 다른 것임을 확인해요.",
+  },
+  {
+    id: "saa-03-rack",
+    trackId: "saa-c03",
+    sectionId: "saa-03",
+    kind: "practice",
+    title: "여덟 번째 서버가 뜨지 않는다",
+    summary: "서버를 늘리고 고장 내 보며, 서버를 모으거나 떼어 놓는 배치 그룹 셋(클러스터·파티션·분산)을 비교해요.",
+  },
+  {
+    id: "saa-03-sleep",
+    trackId: "saa-c03",
+    sectionId: "saa-03",
+    kind: "visual",
+    title: "아침마다 20분을 기다리는 서버",
+    summary: "밤에 서버를 중지하거나 최대 절전시키고 시간을 아침까지 끌어, 메모리와 요금이 어떻게 되는지 봐요.",
+  },
+  {
+    id: "saa-03-cards",
+    trackId: "saa-c03",
+    sectionId: "saa-03",
+    kind: "cards",
+    title: `EC2 카드 ${saa03Cards.cards.length}장`,
+    summary: "서버 용도와 이름 읽기, 약정 넷, 전용 호스트, 서버에 권한을 주는 IAM 역할(Role), Outposts처럼 실습에 없는 개념을 눌러 비교해요.",
+  },
+  {
+    id: "saa-03-commute",
+    trackId: "saa-c03",
+    sectionId: "saa-03",
+    kind: "review",
+    title: `출퇴근 복습 ${saa03.questions.length}문제`,
+    summary: "2주짜리 작업, 행사 날의 서버 자리, 밤에 끄는 서버 상황을 떠올리며 EC2를 되짚어요.",
   },
   {
     id: "saa-13-stack",

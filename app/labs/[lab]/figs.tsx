@@ -5,11 +5,13 @@ import type { ComponentType } from "react";
 import { deckOf, type Choice, type Cond, type ReviewQuestion } from "@/lib/review/commute-core";
 import { Saa01Figure } from "./figs-saa-01";
 import { Saa02Figure } from "./figs-saa-02";
+import { Saa03Figure } from "./figs-saa-03";
 import { Saa13Figure } from "./figs-saa-13";
 
 const FIGURES: Record<string, ComponentType<any>> = {
   "saa-01-commute": Saa01Figure,
   "saa-02-commute": Saa02Figure,
+  "saa-03-commute": Saa03Figure,
   "saa-13-commute": Saa13Figure,
 };
 
