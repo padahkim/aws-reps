@@ -50,7 +50,8 @@ function Lab(def) {
     const s = S(), k = id(), fk = !busy && back || held(); if (!busy) back = null;
     const ok = !busy && def.reached(k, s); if (ok && !done[k]) done[k] = true;
     save();
-    const v = def.view(k, s), pass = ok || done[k], end = cur === N.length - 1;
+    // 통과한 뒤 틀리게 바꾸면 단추도 다시 잠근다. 해 본 장면에 돌아와 아직 안 건드렸을 때는 열어 둔다
+    const v = def.view(k, s), pass = ok || (done[k] && H().length < 2), end = cur === N.length - 1;
     $('#ctx').textContent = v.ctx || ''; $('#ttl').textContent = v.title; $('#txt').innerHTML = v.text || '';
     $('#more').innerHTML = (v.picks ? `<div class="picks" role="group" aria-label="예상 고르기">${v.picks.map(p => `<button type="button" data-do="${p[0]}" data-v="${p[1]}" data-fk="p-${p[1]}" aria-pressed="${!!p[3]}">${p[2]}</button>`).join('')}</div>` : '') + (v.more || '') +
       (v.goals ? `<div class="goals"><b>이번에 할 일</b>${v.goals.map(g => `<div>${mk(g[1] ? true : null)}<span>${g[0]}</span></div>`).join('')}</div>` : '');

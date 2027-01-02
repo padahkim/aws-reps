@@ -60,7 +60,7 @@ const RES = {
 };
 const note = (s, a, b, c, k) => ({ ...s, log: [...s.log, [a, b, c, k]] });
 const morning = s => {
-  const n = { ...s, m: END }; if (n.did) n.did = { ...s.did, [s.how]: true };
+  const n = { ...s, m: END, woke: true }; if (n.did) n.did = { ...s.did, [s.how]: true };
   const b = nightBill(s.how, END), L = { on: [['밤사이', '청구서', `서버 요금 ${won(b.srv)}`, 'bad'], ['아침 9시', '분석팀', '바로 이어서 씀', 'good']], stop: [['밤 10시', 'EC2', '중지 · 메모리는 지워지고 디스크는 남음'], ['아침 9시', '분석팀', '어제 분석을 다시 펼치느라 20분 기다림', 'bad']], hib: [['밤 10시', 'EC2', '메모리 내용을 디스크에 적고 꺼짐'], ['아침 9시', '분석팀', '메모리 내용이 돌아와 바로 이어서 씀', 'good']] }[s.how];
   return { ...n, log: [...s.log, ...L] };
 };
@@ -77,7 +77,7 @@ Lab({
     flip: { how: 'hib', d: 0, did: {}, log: [['오늘', '정산팀', '“분석팀처럼 최대 절전으로 해 주세요”']] },
     order: { slot: [null, null, null, null, null], free: false, how: 'hib', m: 0, log: [] }
   }[id]),
-  reached: (id, s) => ({ wait: () => s.locked && s.m === END, save: () => !!s.did.hib, late: () => s.old && s.res === 'ok', flip: () => !!s.did.stop, order: () => s.free || right(s) }[id]()),
+  reached: (id, s) => ({ wait: () => !!s.woke, save: () => !!s.did.hib, late: () => s.old && s.res === 'ok', flip: () => !!s.did.stop, order: () => s.free || right(s) }[id]()),
   board: (id, s) => BOARD[id](s),
   act: {
     guess: (s, k) => ({ ...s, guess: { ...s.guess, [k]: !s.guess[k] } }),

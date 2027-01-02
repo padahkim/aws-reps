@@ -81,7 +81,7 @@ Lab({
     few: { need: 'pay', st: 'cluster', n: 3, az: 1, hit: null, log: [] },
     fix: { sh: SHEET0, free: false, st: 'part', n: 30, az: 3, hit: null, log: [] }
   }[id]),
-  reached: (id, s) => ({ eight: () => s.saw.eight && s.saw.all, part: () => s.st === 'part' && s.fired, close: () => passed(s) && s.refused, few: () => passed(s) && !!s.hit, fix: () => s.free || allFixed(s) }[id]()),
+  reached: (id, s) => ({ eight: () => s.saw.eight && s.saw.all, part: () => s.st === 'part' && s.fired, close: () => passed(s) && s.refused, few: () => passed(s) && s.tried === s.st, fix: () => s.free || allFixed(s) }[id]()),
   board: (id, s) => BOARD[id](s),
   act: {
     st(s, st) {
@@ -96,7 +96,7 @@ Lab({
     },
     guess: (s, k) => ({ ...s, guess: k }),
     fire: s => note({ ...s, fired: true, hit: 'p10', right: s.guess === 'g2' }, '새벽 3시', '랙 3', '고장 나서 파티션 2의 서버 5대가 꺼짐', 'bad'),
-    hit: (s, k) => { const n = { ...s, hit: s.hit === k ? null : k }; return n.hit ? note(n, '랙 고장', ST[s.st], `떠 있던 ${up(n)}대 가운데 ${alive(n)}대가 살아 있음`, '') : n; },
+    hit: (s, k) => { const n = { ...s, hit: s.hit === k ? null : k, tried: s.st }; return n.hit ? note(n, '랙 고장', ST[s.st], `떠 있던 ${up(n)}대 가운데 ${alive(n)}대가 살아 있음`, '') : n; },
     free: s => ({ ...s, free: true })
   },
   slide: { n: (s, n) => ({ ...s, n, hit: null }) },
@@ -126,10 +126,10 @@ Lab({
         goals: [['지연이 가장 낮은 방식 찾기', passed(s)], ...(passed(s) ? [['두 가용 영역에 나눌 수 있는지 확인하기', s.refused]] : [])], wait: passed(s) ? '가용 영역을 2개로 바꿔 보세요' : '배치 방식을 바꿔 보세요', hint: '떨어뜨릴수록 고장에는 강하고, 주고받는 길은 멀어져요.', tips: passed(s) ? ['그림 위쪽의 가용 영역에서 “2개”를 눌러 보세요.'] : ['남은 두 방식을 눌러 보고 공의 빠르기를 견줘 보세요.', '“클러스터”를 눌러 보세요.'] };
     },
     few() {
-      const ok = passed(s) && s.hit;
+      const ok = passed(s) && s.tried === s.st;
       return { ctx: '이번에는 결제팀이 물어보러 왔어요.', title: ok ? '30대에는 틀렸던 답이 여기서는 맞아요' : '결제 서버는 3대뿐이에요',
         text: ok ? coach('<b>분산</b>은 한 대마다 다른 랙에 놓는다고 약속해요. 7대 한도도 3대에는 문제가 안 돼요.', 'good') + coach('시험에서는 “지연이 가장 낮게”는 클러스터, “큰 DB를 랙 묶음으로 분리”는 파티션, “소수의 중요한 서버를 하나씩 분리”는 분산이에요.', 'exam') : quote('결제팀: “결제 서버를 3대로 늘렸어요. 카드사와 잇는 선이 가용 영역 a에만 있어서 셋 다 a에 둬야 해요. 랙 하나가 고장 나도 두 대는 꼭 살아 있어야 하고요. 서버를 자주 새로 띄우니, 매번 챙기지 않아도 저절로 떨어져 있으면 좋겠어요.”') + coach(s.st === 'part' ? '파티션 번호를 직접 정하면 떨어뜨릴 수 있어요. 대신 서버를 띄울 때마다 번호를 챙겨야 해요.' : '방식을 고르고, 서버가 있는 랙을 눌러 고장 내 보세요.'),
-        goals: [['결제팀의 조건을 지키는 방식 찾기', passed(s)], ['그 방식에서 랙 하나 고장 내 보기', !!ok]], wait: '방식을 고르고 랙을 눌러 보세요', hint: '30대일 때와 조건이 어떻게 다른지 보세요.', tips: ['파티션은 묶음끼리만 떼어 놓아요. 한 묶음 안의 서버는 같은 랙에 놓일 수 있어요.', '“분산”을 고르고 서버가 있는 랙을 누르세요.'] };
+        goals: [['결제팀의 조건을 지키는 방식 찾기', passed(s)], ['그 방식에서 랙 하나 고장 내 보기', ok]], wait: '방식을 고르고 랙을 눌러 보세요', hint: '30대일 때와 조건이 어떻게 다른지 보세요.', tips: ['파티션은 묶음끼리만 떼어 놓아요. 한 묶음 안의 서버는 같은 랙에 놓일 수 있어요.', '“분산”을 고르고 서버가 있는 랙을 누르세요.'] };
     },
     fix() {
       const n = Object.keys(SHEET).filter(k => fixed(s, k)).length, after = [['saa-03-sleep', '다음 실습: 아침마다 20분을 기다리는 서버']], go = coach('서버를 어디에 둘지는 이제 정할 수 있어요. 이번에는 분석팀이 “아침마다 20분을 기다린다”며 찾아왔어요.');
