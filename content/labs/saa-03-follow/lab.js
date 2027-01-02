@@ -1,8 +1,8 @@
-/* 실습 ② 어느 약정을 살까. 요금은 가상 값: 1시간에 온디맨드 100원, EC2 Instance 와 표준 RI 약정 60원, Compute 약정 70원. 최대 할인율(72%, 66%)은 공식 값이다. */
+/* 실습 ② 어느 약정을 살까. 요금은 가상 값: 1시간에 온디맨드 100원, EC2 Instance 와 표준 RI 3년 약정 50원, Compute 3년 약정 60원(앞 실습의 1년 약정은 60원). 최대 할인율(72%, 66%)은 공식 값이다. */
 const P = {
-  ec2sp: { name: 'EC2 Instance Savings Plans', max: 72, fee: 60, line: b => `${b.fam} 패밀리를 서울에서 쓰면 깎아 준다` },
-  csp: { name: 'Compute Savings Plans', max: 66, fee: 70, line: () => '어떤 서버든, 어디서든 쓰면 깎아 준다' },
-  ri: { name: '표준 예약 인스턴스', max: 72, fee: 60, line: b => `${b.fam} · 서울 · Linux 서버를 쓰면 깎아 준다` }
+  ec2sp: { name: 'EC2 Instance Savings Plans', max: 72, fee: 50, line: b => `${b.fam} 패밀리를 서울에서 쓰면 깎아 준다` },
+  csp: { name: 'Compute Savings Plans', max: 66, fee: 60, line: () => '어떤 서버든, 어디서든 쓰면 깎아 준다' },
+  ri: { name: '표준 예약 인스턴스', max: 72, fee: 50, line: b => `${b.fam} · 서울 · Linux 서버를 쓰면 깎아 준다` }
 };
 const BASE = { reg: '서울', fam: 'm5', size: 'xlarge 1대', os: 'Linux' }, ALT = { reg: '도쿄', fam: 'c5', size: 'large 2대', os: 'Windows' };
 /** 추천팀의 새 서버. 이 서버에 맞춰 약정을 살 때는 c5 가 처음 값이다. */
@@ -44,7 +44,7 @@ function nameTag(s, mode) {
   <div class="cells">${Object.keys(CELL).map(k => { const ch = t[k] !== base[k], off = t.fargate || mode === 'look' || (mode === 'guess' && k in s.know); return `<button type="button" data-do="${mode === 'why' ? 'why' : mode === 'guess' ? 'pick' : 'turn'}" data-v="${k}" data-fk="c-${k}" aria-pressed="${pick ? !!s.pick[k] : mode === 'look' ? false : ch}" class="${pick ? 'g' : ''}" ${off ? 'disabled' : ''}><small>${CELL[k]}</small><b>${t.fargate ? '—' : t[k]}</b></button>`; }).join('')}</div></div>`;
 }
 const cover = on => `<div class="cover ${on ? 'on' : 'off'}" role="status"><b>${on ? '할인이 붙어 있어요' : '할인이 떨어졌어요'}</b><small>${on ? '약정서에 적힌 사용이에요' : '약정서에 적힌 사용이 아니에요'}</small></div>`;
-const bill = (s, on) => { const fee = P[s.paper].fee; return `<div class="box bill"><h3>${s.month ? s.month === 'now' ? '이번 달 청구서' : '지난달 청구서' : '청구서'} <small>1시간 값 · 가상</small></h3>${line('약정 요금 (무조건 냄)', fee, 170, '#5733a6')}${line(on ? '온디맨드 요금' : '약정에 없는 서버의 온디맨드 요금', on ? 0 : 100, 170, '#b3261e', !on)}<div class="sum"><span>합계</span><b class="${on ? 'grn' : 'red'}">${won(on ? fee : fee + 100)}</b></div></div>`; };
+const bill = (s, on) => { const fee = P[s.paper].fee; return `<div class="box bill"><h3>${s.month ? s.month === 'now' ? '이번 달 청구서' : '지난달 청구서' : '청구서'} <small>1시간 값 · 가상</small></h3>${line('약정 요금 (무조건 냄)', fee, 160, '#5733a6')}${line(on ? '온디맨드 요금' : '약정에 없는 서버의 온디맨드 요금', on ? 0 : 100, 160, '#b3261e', !on)}<div class="sum"><span>합계</span><b class="${on ? 'grn' : 'red'}">${won(on ? fee : fee + 100)}</b></div></div>`; };
 
 const match = (s, o) => { const on = fits(s.paper, s.tag, s.base); return `<div class="match"><div class="lay">${nameTag(s, o.mode)}${o.mode === 'guess' ? '' : cover(on)}${paper(s.paper, { ...o, base: s.base })}</div>${bill(s, on)}</div>`; };
 const tabs = (s, list, where) => `<div class="box ctl"><small>${where ? '살 약정' : '이 약정을 샀다면'}</small>${seg(['paper', '약정'], Object.fromEntries(list.map(k => [k, P[k].name])), s.paper)}${where ? `<small>도는 곳</small>${seg(['where', '서비스가 도는 곳'], { ec2: 'EC2 서버', fargate: 'Fargate' }, s.tag.fargate ? 'fargate' : 'ec2')}` : ''}</div>`;
@@ -58,7 +58,7 @@ const BOARD = {
     return tabs(s, ['ec2sp', 'csp', 'ri']) + `<div class="box"><h3>3년 약정을 샀는데 1년 뒤에 학교가 그만두면 <small>${P[s.paper].name}</small></h3>
       <div class="term" data-live="term"><div class="tb"><u class="use" style="width:${e / 36 * 100}%">사이트가 쓰는 중</u><u class="${s.sold ? 'sold' : 'waste'}" style="width:${left / 36 * 100}%">${s.sold ? '다른 회사가 이어받음' : '서버는 없는데 약정 요금'}</u></div><div class="yrs"><span>시작</span><span>1년</span><span>2년</span><span>3년</span></div></div>
       <div class="ctl">${ri ? `<button type="button" class="btn${s.sold ? '' : ' go'}" data-do="sell" data-fk="sell" ${s.sold ? 'disabled' : ''}>${s.sold ? '되팔았어요' : '남은 2년 되팔기'}</button><small>예약 인스턴스 마켓플레이스라는 장터에 내놓아요.</small>` : `<button type="button" class="btn" data-do="cancel" data-fk="cancel">남은 2년 취소하기</button>${s.tried ? '<small class="red" role="status">취소할 수 없어요. 기간이 끝날 때까지 요금이 나와요.</small>' : ''}`}</div></div>
-      <div class="box bill" data-live="qb"><h3>학교가 그만둔 뒤에 내는 돈 <small>가상 요금</small></h3>${line(s.sold ? '남은 약정 요금 (이어받은 회사가 냄)' : `남은 ${left}개월의 약정 요금`, waste * 730 * 60, 30 * 730 * 60, '#b3261e', waste > 0)}</div>`;
+      <div class="box bill" data-live="qb"><h3>학교가 그만둔 뒤에 내는 돈 <small>가상 요금</small></h3>${line(s.sold ? '남은 약정 요금 (이어받은 회사가 냄)' : `남은 ${left}개월의 약정 요금`, waste * 730 * P[s.paper].fee, 30 * 730 * 60, '#b3261e', waste > 0)}</div>`;
   },
   teams(s) {
     const BAR = { on: ['use', '할인 이어짐'], off: ['waste', '할인 떨어짐'], waste: ['waste', '서버 없이 요금만'], sold: ['sold', '되팖'] }, SAY = { on: '할인이 붙어 있어요', off: '떨어졌어요 · 온디맨드 값도 냄', waste: '붙을 서버가 없어요 · 요금은 나감', sold: '다른 회사가 이어받았어요' };
@@ -117,7 +117,7 @@ Lab({
     gone() {
       const both = s.seen.last && s.seen.now, ok = !!s.pick.fam;
       return { ctx: '약정을 먼저 산 추천팀의 이야기를 들어요.', title: ok ? '약정서에 c5는 없었어요' : '서버를 바꿨더니 요금이 두 줄이 됐어요',
-        text: ok ? coach('약정은 서버 한 대를 사 둔 것이 아니에요. <b>“3년 내내 1시간에 60원씩 낼게요”</b>라고 약속하고, 약정서에 적힌 사용을 할인받는 거예요. 약정서에는 <code>m5</code>만 있어서 <code>c5</code>에는 온디맨드 값이 따로 나왔어요.', 'good') + coach('그래도 산 약정은 남아 있고, 조건이 맞는 다른 서버에 저절로 붙어요. 할인 없이 돌던 m5 서버인 <b>강의 검색 서버</b>가 이어받기로 했어요.') :
+        text: ok ? coach('약정은 서버 한 대를 사 둔 것이 아니에요. <b>“3년 내내 1시간에 50원씩 낼게요”</b>라고 약속하고, 약정서에 적힌 사용을 할인받는 거예요. 약정서에는 <code>m5</code>만 있어서 <code>c5</code>에는 온디맨드 값이 따로 나왔어요.', 'good') + coach('추천팀에는 CPU가 더 빠른 c5가 필요했어요. m5는 크기를 키워도 CPU 수가 늘 뿐, 하나하나가 빨라지지는 않아요.', 'sunk') + coach('그래도 산 약정은 남아 있고, 조건이 맞는 다른 서버에 저절로 붙어요. 할인 없이 돌던 m5 서버인 <b>강의 검색 서버</b>가 이어받았어요.') :
           quote('추천팀: “석 달 전에 3년 약정을 사서 할인받고 있었어요. 지난주에 계산이 밀려서 더 빠른 서버로 바꿨더니, 이번 달에는 약정 요금에 온디맨드 요금까지 나왔어요. 왜죠?”') + coach(both ? '두 달의 서버 사양에서 <b>달라진 칸</b>을 눌러 주세요.' : '지난달 청구서도 눌러서 이번 달과 견줘 보세요.') + coach('<code>m5</code>, <code>c5</code>는 서버 사양의 묶음 이름이에요. 이 묶음을 <b>패밀리</b>라고 해요.', 'sunk') + (s.miss ? fb(false, `${{ reg: '리전은', size: '크기는', os: '운영 체제는' }[s.miss]} 두 달이 똑같아요.`) : ''),
         goals: [['지난달 청구서와 견줘 보기', both], ['달라진 칸 찾기', ok]], hint: '위쪽의 지난달과 이번 달을 번갈아 눌러 보세요.', wait: both ? '달라진 칸을 눌러 주세요' : '지난달 청구서를 눌러 보세요', tips: ['그림 위쪽의 “지난달”을 누르세요.', '지난달에는 m5, 이번 달에는 c5라고 적힌 칸을 누르세요.'] };
     },
@@ -129,13 +129,13 @@ Lab({
     wide() {
       const c = s.paper === 'csp', g = [['패밀리를 바꿔도 할인이 이어지는 약정 찾기', s.saw['csp-fam']], ['Fargate로 옮겨도 할인이 이어지는 약정 찾기', s.saw['csp-fargate']]], ok = g.every(x => x[1]);
       return { ctx: '이제 약정이 없는 추천팀의 c5 서버 차례예요.', title: ok ? '무엇을 바꿔도 이어져요. 대신…' : '이번에는 안 떨어지는 약정으로요',
-        text: ok ? coach('추천팀에는 <b>Compute Savings Plans</b>가 맞아요. 패밀리도 리전도 가리지 않고, Fargate와 Lambda(코드만 올려 실행하는 서비스)에도 붙어요.', 'good') + coach('대신 <b>최대 할인</b>이 72%에서 66%로 내려갔죠? 넓게 이어지는 만큼 조금 덜 깎아 줘요. 그래서 청구서의 약정 요금도 60원이 아니라 70원이에요. 요금은 견주기 쉽게 정한 가상 값이에요.', 'sunk') : quote('추천팀: “c5에도 약정을 새로 사려고요. 계산이 더 늘면 패밀리를 또 바꿀 거고, 언젠가 Fargate로 옮길 수도 있어요. 이번에는 그래도 할인이 안 떨어지면 좋겠어요.”') + coach('아직 사기 전이에요. 살 수 있는 약정 둘을 번갈아 놓고, 패밀리와 도는 곳을 바꿔 보세요.') + coach('<b>Fargate</b>는 서버를 직접 두지 않고 컨테이너(앱을 담은 꾸러미)를 돌리는 서비스예요.', 'sunk'),
+        text: ok ? coach('추천팀에는 <b>Compute Savings Plans</b>가 맞아요. 패밀리도 리전도 가리지 않고, Fargate와 Lambda(코드만 올려 실행하는 서비스)에도 붙어요.', 'good') + coach('대신 <b>최대 할인</b>이 72%에서 66%로 내려갔죠? 넓게 이어지는 만큼 조금 덜 깎아 줘요. 그래서 청구서의 약정 요금도 50원이 아니라 60원이에요. 요금은 견주기 쉽게 정한 가상 값이에요.', 'sunk') : quote('추천팀: “c5에도 약정을 새로 사려고요. 계산이 더 늘면 패밀리를 또 바꿀 거고, 언젠가 Fargate로 옮길 수도 있어요. 이번에는 그래도 할인이 안 떨어지면 좋겠어요.”') + coach('아직 사기 전이에요. 살 수 있는 약정 둘을 번갈아 놓고, 패밀리와 도는 곳을 바꿔 보세요.') + coach('<b>Fargate</b>는 서버를 직접 두지 않고 컨테이너(앱을 담은 꾸러미)를 돌리는 서비스예요.', 'sunk'),
         goals: g, wait: '할인이 이어지는 약정을 찾아보세요', hint: '살 약정은 그림 위쪽에서 바꿔요.', tips: [c ? '이 약정을 둔 채로 패밀리 칸을 눌러 보세요.' : '그림 위쪽에서 Compute Savings Plans를 눌러 보세요.', 'Compute Savings Plans를 둔 채로 패밀리 칸과 위쪽의 “Fargate”를 차례로 누르세요.'] };
     },
     quit() {
       const g = [['Savings Plans를 취소할 수 있는지 보기', s.sawSp], ['남은 2년을 넘길 수 있는 약정 찾기', s.sold]], ok = s.sawSp && s.sold;
       return { ctx: '이번에는 서버가 아예 없어지는 경우예요.', title: ok ? '되팔 수 있는 것은 하나뿐이었어요' : s.tried ? '취소가 안 돼요' : '학교가 일찍 그만두면 어쩌죠?',
-        text: ok ? coach('학교팀에는 <b>표준 예약 인스턴스</b>가 맞아요. 남은 기간을 예약 인스턴스 마켓플레이스라는 장터에서 다른 회사에 팔 수 있어요. 사려는 곳이 있어야 하고, 판매자 등록 같은 조건도 있어요.', 'good') + coach('대신 패밀리, 리전에 운영 체제까지 정해 두고 받는 할인이라, 바뀌면 저절로 이어지지 않아요.', 'sunk') : quote('학교팀: “학교 한 곳의 전용 사이트를 3년 동안 맡아요. 1년씩 사는 것보다 훨씬 싼 3년 약정을 사고 싶은데, 학교가 1년 만에 그만둘 수도 있대요. 그때는 남은 약정을 이어받을 서버가 회사에 없어요.”') + (s.tried ? coach('Savings Plans는 기간 중에 취소할 수 없어요. 다른 약정도 놓아 보세요.', 'warn') : coach('약정을 하나씩 놓고, 남은 2년을 어떻게 할 수 있는지 눌러 보세요. 아직 사기 전이에요.')) + coach('<b>표준 예약 인스턴스</b>는 서버 사양을 정해 1년이나 3년을 약속하는 할인이에요. 줄여서 RI라고 해요.', 'sunk'),
+        text: ok ? coach('학교팀에는 <b>표준 예약 인스턴스</b>가 맞아요. 남은 기간을 예약 인스턴스 마켓플레이스라는 장터에서 다른 회사에 팔 수 있어요. 사려는 곳이 있어야 하고, 판매자 등록 같은 조건도 있어요.', 'good') + coach('대신 패밀리, 리전에 운영 체제까지 정해 두고 받는 할인이라, 바뀌면 저절로 이어지지 않아요.', 'sunk') : quote('학교팀: “학교 한 곳의 전용 사이트를 3년 동안 맡아요. 1년씩 사는 것보다 싼 3년 약정을 사고 싶은데, 1년 만에 끝날 수도 있대요. 다른 서버에는 이미 약정이 다 붙어 있어서, 남은 약정을 이어받을 서버가 없어요.”') + (s.tried ? coach('Savings Plans는 기간 중에 취소할 수 없어요. 다른 약정도 놓아 보세요.', 'warn') : coach('약정을 하나씩 놓고, 남은 2년을 어떻게 할 수 있는지 눌러 보세요. 아직 사기 전이에요.')) + coach('<b>표준 예약 인스턴스</b>는 서버 사양을 정해 1년이나 3년을 약속하는 할인이에요. 줄여서 RI라고 해요.', 'sunk'),
         goals: g, wait: '남은 2년을 처리해 보세요', hint: '약정을 바꾸면 되판 것은 처음으로 돌아가요.', tips: ['두 Savings Plans에서 “남은 2년 취소하기”를 눌러 보고, 다른 약정도 눌러 보세요.', '표준 예약 인스턴스를 고르고 “남은 2년 되팔기”를 누르세요.'] };
     },
     teams() {
