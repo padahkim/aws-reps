@@ -140,7 +140,7 @@
       to.focus({ preventScroll: true });
     }
     function draw() {
-      const S = sc(), s = top(), G = goals(), met = G.every(g => g[1]), open = met || P.done[S.id], tell = S.say ? null : busy ? null : S.tell(s), last = cur === scenes.length - 1,
+      const S = sc(), s = top(), G = goals(), met = G.every(g => g[1]), open = met || (P.done[S.id] && (S.say || H().length < 2)), tell = S.say ? null : busy ? null : S.tell(s), last = cur === scenes.length - 1,
         end = last && open ? `<div class="end"><p>${L.bye}</p>${L.after.map(([id, t, only]) => `<a class="cta ${only || ""}" href="/labs/${id}" target="_top">${t}</a>`).join("")}</div>` : "";
       const skipped = scenes.slice(0, cur).filter(x => !P.done[x.id]).length;
       paint($("#steps"), `<button type="button" class="ar" data-go="${cur - 1}" ${cur ? "" : "disabled"} aria-label="앞 장면">${svg("M10 3.5 5.5 8l4.5 4.5")}</button>
