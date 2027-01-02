@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>SQS와 SNS 한눈에</title>
+<style>
+/* 색과 글꼴은 app/globals.css 의 토큰을 그대로 옮겼다. */
+:root{
+  color-scheme:light dark;
+  --bg:#ffffff;--fg:#1a1a1a;--muted:#6b7280;--border:#e5e7eb;--accent:#2563eb;--accent-fg:#ffffff;
+  --card-bg:#ffffff;--card-fg:#171e26;--card-muted:#3d4b5c;--card-border:#e2dfd8;
+  --exam-bg:#fdebd3;--exam-border:#e8830c;--exam-title:#9a5b06;
+  --fold-bg:#e3edf6;--fold-title:#2e5e8c;
+  --ink:#171e26;--ink-soft:#3d4b5c;--blue:#2e5e8c;--blue-soft:#e3edf6;--teal:#0e7c7b;--teal-soft:#dcf0ef;
+  --amber:#e8830c;--amber-soft:#fdebd3;--amber-text:#9a5b06;--red:#b9432c;--red-soft:#f8e4df;--line:#e2dfd8;
+  --code-bg:#171e26;--code-fg:#ffd9a0;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,"Apple SD Gothic Neo",monospace;
+  --page:color-mix(in srgb,var(--ink) 4%,var(--bg));
+  --ink-wash:color-mix(in srgb,var(--ink) 7%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--border:#2e3238;--accent:#58a6ff;--accent-fg:#0d1117;
+    --card-bg:#161b22;--card-fg:#e6edf3;--card-muted:#8b949e;--card-border:#2e3238;
+    --exam-bg:rgba(232,131,12,.14);--exam-border:#e8830c;--exam-title:#f59e0b;
+    --fold-bg:rgba(46,94,140,.18);--fold-title:#58a6ff;
+    --ink:#e6edf3;--ink-soft:#8b949e;--blue:#58a6ff;--blue-soft:rgba(56,139,253,.15);--teal:#2dd4bf;--teal-soft:rgba(45,212,191,.15);
+    --amber:#f59e0b;--amber-soft:rgba(232,131,12,.18);--amber-text:#f59e0b;--red:#f85149;--red-soft:rgba(248,81,73,.15);--line:#2e3238;
+    --code-bg:#21262d;--code-fg:#ffd9a0;
+    --page:#0d1117;
+  }
+}
+/* 단계 색: 담기 ink · 열어 주기 teal · 지키기 blue · 아끼기 amber · 이어 쓰기 violet */
+:root{--violet:#6a4c9c;--violet-soft:#ece5f6}
+@media (prefers-color-scheme:dark){:root{--violet:#b79cf5;--violet-soft:rgba(183,156,245,.16)}}
+[data-st=mid]{--st:var(--ink-soft);--st-ink:var(--ink);--st-soft:var(--ink-wash)}
+[data-st=sure]{--st:var(--teal);--st-ink:var(--teal);--st-soft:var(--teal-soft)}
+[data-st=tell]{--st:var(--blue);--st-ink:var(--blue);--st-soft:var(--blue-soft)}
+[data-st=turn]{--st:var(--amber);--st-ink:var(--amber-text);--st-soft:var(--amber-soft)}
+[data-st=link]{--st:var(--violet);--st-ink:var(--violet);--st-soft:var(--violet-soft)}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--fg);font:16px/1.6 var(--sans);word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;overflow:hidden}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+code{font-family:var(--mono);font-size:.88em;padding:.05em .32em;border-radius:5px;background:var(--ink-wash)}
+code.nb{white-space:nowrap}
+.ctx{margin:-3px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+mark{background:var(--exam-bg);color:var(--exam-title);font-weight:700;padding:0 .12em;border-radius:4px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+h1:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;margin:0 auto;max-width:720px}
+#app[data-view=home]{max-width:1080px}
+#app[data-view=exam],#app[data-view=chapters]{max-width:980px}
+main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 16px;display:flex;flex-direction:column}
+
+/* 위 띠 */
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px 6px;min-height:48px;flex:none}
+.top .home{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px 0 8px;border-radius:99px;border:1px solid var(--card-border);background:var(--card-bg);font-size:14px;font-weight:700;color:var(--card-muted);flex:none}
+.top .where{font-size:13.5px;color:var(--muted);min-width:0;line-height:1.35}
+.top .where b{color:var(--st-ink,var(--fg));font-weight:800}
+.dots{display:flex;gap:4px;padding:2px 16px 8px;flex:none}
+.dots i{flex:1;height:4px;border-radius:2px;background:var(--ink-wash)}
+.dots i.seen{background:color-mix(in srgb,var(--st) 45%,transparent)}
+.dots i.now{background:var(--st)}
+.dots i.end{flex:.5}
+
+/* 카드 */
+.card{margin:auto 0;background:var(--card-bg);color:var(--card-fg);border:1px solid var(--card-border);border-radius:18px;padding:18px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.kicker{font-size:12.5px;font-weight:800;color:var(--st-ink,var(--muted));letter-spacing:.02em;display:flex;align-items:center;gap:6px}
+.kicker:has(.ex){white-space:nowrap}
+.kicker .ex{margin-left:auto;color:var(--muted);font-weight:500;letter-spacing:0;text-align:right}
+.kicker .ex b{font-weight:700;color:var(--ink-soft)}
+.crow b i{font-style:normal;font-weight:500;color:var(--muted)}
+.kicker .tick{width:8px;height:8px;border-radius:99px;background:var(--st)}
+.card h1{font-size:22px;line-height:1.32;font-weight:800;letter-spacing:-.01em}
+.card h1 code{font-size:.86em}
+.one{font-size:17px;line-height:1.62}
+.more{font-size:14.5px;line-height:1.6;color:var(--card-muted);padding-left:10px;border-left:3px solid var(--st-soft)}
+.fig{width:100%;max-width:420px;margin:0 auto;border-radius:14px;background:color-mix(in srgb,var(--st-soft) 55%,transparent)}
+.fig svg{display:block;width:100%;height:auto}
+.card.concept{gap:10px}
+@media (min-width:860px) and (max-height:820px){.fig{max-width:356px}}
+@media (max-width:859px) and (max-height:790px){.card.concept{gap:8px;padding:10px 16px}}
+@media (min-width:860px) and (max-height:740px){.fig{max-width:330px}.card.concept{gap:8px;padding-top:12px;padding-bottom:12px}} /* 사이트의 위쪽 막대만큼 낮아진 화면 */
+.seg{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.seg button{min-height:40px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--card-border);font-size:14px;font-weight:700;color:var(--card-muted);background:var(--card-bg)}
+.seg button[aria-pressed=true]{border-color:var(--st);background:var(--st-soft);color:var(--st-ink)}
+.term{border-bottom:1.5px dotted var(--muted);line-height:1.2;cursor:help}
+.term[aria-expanded=true]{border-bottom-style:solid;border-color:var(--st)}
+.termnote{font-size:14px;line-height:1.55;padding:8px 12px;border-radius:10px;background:var(--fold-bg);color:var(--card-fg)}
+.termnote b{color:var(--fold-title);margin-right:6px}
+.term code{padding:0;background:none}
+/* 그림 글자의 뜻: 자리를 미리 잡아 두어 카드 높이가 흔들리지 않는다 */
+.tiphint{font-size:13px;line-height:1.4;color:var(--muted);text-align:center;margin-top:-4px}
+.tips{display:grid}
+.tips>p{grid-area:1/1;visibility:hidden}
+.tips>p.on{visibility:visible}
+.termnote .ex{display:block;margin-top:6px;padding:6px 9px;border-radius:8px;background:var(--ink-wash);font:11px/1.55 var(--mono);white-space:pre-wrap}
+.egbtn{align-self:flex-start;min-height:40px;padding:6px 14px;border-radius:99px;border:1.5px dashed var(--muted);font-size:14px;font-weight:700;color:var(--card-muted)}
+.egbtn::before{content:"+ "}
+.egbtn[aria-expanded=true]{border-style:solid;border-color:var(--st);color:var(--st-ink);background:var(--st-soft)}
+.egbtn[aria-expanded=true]::before{content:"– "}
+.eg{font-size:14.5px;line-height:1.6;color:var(--card-fg);padding:8px 12px;border-radius:10px;background:var(--st-soft)}
+@keyframes in-next{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes in-prev{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@keyframes in-fade{from{opacity:0}to{opacity:1}}
+.in-next{animation:in-next .2s ease-out}.in-prev{animation:in-prev .2s ease-out}.in-fade{animation:in-fade .18s ease-out}
+@media (prefers-reduced-motion:reduce){.in-next,.in-prev,.in-fade{animation:none}}
+
+/* 아래 넘기기 */
+.nav{display:flex;gap:10px;padding:10px 16px 14px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 18px;border-radius:14px;border:1.5px solid var(--card-border);background:var(--card-bg);font-weight:800;font-size:16px;color:var(--card-muted)}
+.btn.primary{flex:1;background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-size:17px}
+.btn[aria-disabled=true]{opacity:.35;pointer-events:none}
+
+/* 짝 */
+.names{display:flex;gap:8px}
+.nm{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 6px;border-radius:12px;border:1.5px solid var(--card-border);font-weight:800;font-size:15px;line-height:1.3;transition:opacity .15s}
+.names:has(.nm:nth-child(3)) .nm{font-size:13px;padding:8px 3px}
+.nm{word-break:keep-all}
+.nm code{font-size:.84em;padding:0;background:none}
+.nm code.nb{white-space:normal}
+.nm.hit{border-color:var(--teal);background:var(--teal-soft);color:var(--teal)}
+.nm.miss{opacity:.42}
+.hint{font-size:14px;color:var(--muted)}
+.conds{display:flex;flex-direction:column;gap:8px}
+.cond{min-height:46px;padding:9px 14px;border-radius:12px;border:1.5px solid var(--card-border);font-size:15.5px;font-weight:600;line-height:1.4;display:flex;align-items:center;gap:8px}
+.cond::before{content:"";flex:none;width:9px;height:9px;border-radius:99px;border:2px solid var(--muted)}
+.cond[aria-pressed=true]{border-color:var(--st);background:var(--st-soft)}
+.cond[aria-pressed=true]::before{background:var(--st);border-color:var(--st)}
+.why{font-size:15.5px;line-height:1.6;min-height:3.2em}
+.why b{color:var(--teal)}
+
+/* 떠올리기 */
+.recall h1{font-size:20px;line-height:1.45}
+.reveal{min-height:52px;border-radius:14px;border:1.5px dashed var(--st);color:var(--st-ink);font-weight:800;text-align:center;background:var(--st-soft)}
+.ans{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:var(--st-soft)}
+.ans li{font-size:15.5px;line-height:1.58;padding-left:14px;position:relative}
+.ans li::before{content:"";position:absolute;left:0;top:.72em;width:5px;height:5px;border-radius:99px;background:var(--st)}
+.rate{display:flex;gap:8px}
+.rate button{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--card-border);text-align:center;font-weight:700;font-size:15px;color:var(--card-muted)}
+.rate button[aria-pressed=true]{border-color:var(--st);background:var(--st-soft);color:var(--st-ink)}
+.note{font-size:14px;color:var(--card-muted);line-height:1.55}
+.note a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* 묶음 마무리 · 단계 · 끝 */
+.did{display:flex;flex-wrap:wrap;gap:6px}
+.did li{font-size:13.5px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--ink-wash);color:var(--card-muted)}
+.did li.seen{background:var(--st-soft);color:var(--st-ink)}
+.did li.seen::before{content:"✓ "}
+.labcard{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--st);background:var(--st-soft)}
+.labcard small{font-size:12.5px;font-weight:800;color:var(--st-ink)}
+.labcard b{font-size:16.5px;line-height:1.35}
+/* 낱말 풀이와 예를 연 뒤 카드가 넘쳐도, 연 글은 언제나 화면 안에 보인다 */
+.card>.termnote,.card>.eg{position:sticky;bottom:6px;z-index:2;box-shadow:0 0 0 4px var(--card-bg)}
+.labcard em{font-style:normal;font-size:14.5px;line-height:1.55;color:var(--card-fg)}
+.labcard span{font-size:13px;color:var(--card-muted)}
+.upnext{font-size:14.5px;color:var(--card-muted)}
+.upnext b{color:var(--card-fg)}
+.stageq{font-size:19px;font-weight:800;line-height:1.45}
+.blist{display:flex;flex-direction:column;gap:8px}
+.blist a{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:10px 12px;border-radius:12px;border:1.5px solid var(--card-border)}
+.blist .no{grid-row:span 2;width:28px;height:28px;border-radius:99px;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--st-soft);color:var(--st-ink)}
+.blist b{font-size:15.5px;line-height:1.3}
+.blist .meta{grid-column:2;font-size:12.5px;color:var(--muted)}
+.blist .pg{grid-row:1/span 2;grid-column:3;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.blist a.all .pg{color:var(--st-ink)}
+.sum{font-size:15px;color:var(--card-muted)}
+.links{display:flex;flex-direction:column;gap:8px}
+.links a{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--card-border);font-weight:700}
+.links a span{color:var(--muted);font-weight:500;font-size:13.5px}
+
+/* 첫 화면 */
+.homewrap{margin:auto 0;padding:14px 0;display:flex;flex-direction:column;gap:14px}
+.badge{padding:1px 8px;border-radius:99px;background:var(--fold-title);color:var(--bg);font-size:11.5px;font-weight:800}
+.homewrap h1{font-size:27px;line-height:1.25;font-weight:800;letter-spacing:-.02em}
+.lead{font-size:15.5px;color:var(--muted);line-height:1.5}
+.map{display:flex;flex-direction:column;gap:6px;position:relative}
+.map a{display:grid;grid-template-columns:auto 1fr auto;gap:0 12px;align-items:center;padding:9px 12px;border-radius:14px;background:var(--card-bg);border:1px solid var(--card-border);color:var(--card-fg);min-height:58px}
+.map .no{grid-row:span 2;width:32px;height:32px;border-radius:99px;display:grid;place-items:center;font-weight:800;background:var(--st-soft);color:var(--st-ink);border:1.5px solid var(--st)}
+.map b{font-size:16.5px;line-height:1.3}
+.map .q{grid-column:2;font-size:12.5px;color:var(--card-muted);line-height:1.35}
+.map .bd{grid-row:1/span 2;grid-column:3;display:flex;gap:4px}
+.bd i{width:9px;height:9px;border-radius:99px;border:1.5px solid var(--st)}
+.bd i.part{background:linear-gradient(90deg,var(--st) 50%,transparent 50%)}
+.bd i.all{background:var(--st)}
+.cta{display:flex;flex-direction:column;gap:6px}
+.cta .btn{min-height:56px;font-size:18px}
+.cta .resume{font-size:13px;color:var(--muted);text-align:center}
+.mini{display:flex;gap:8px;position:relative}
+.mini>a,.mini>button{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--card-border);background:var(--card-bg);font-size:14.5px;font-weight:700;color:var(--card-muted)}
+.menu{position:absolute;right:0;bottom:calc(100% + 6px);min-width:220px;padding:6px;border-radius:14px;background:var(--card-bg);border:1px solid var(--card-border);box-shadow:0 8px 28px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px;z-index:3}
+.menu a,.menu button{min-height:44px;padding:0 12px;display:flex;align-items:center;border-radius:10px;font-size:15px;font-weight:600;color:var(--card-fg)}
+.menu .ask{padding:8px 12px;font-size:14px;color:var(--card-muted)}
+.menu .row{display:flex;gap:6px;padding:0 6px 6px}
+.menu .row button{flex:1;justify-content:center;border:1px solid var(--card-border)}
+.menu .row .danger{color:var(--red);border-color:var(--red)}
+.warnline{font-size:12.5px;color:var(--amber-text);text-align:center}
+@media (min-width:860px){
+  .homewrap{gap:22px;align-items:center;text-align:center}
+  .homewrap .kicker{justify-content:center}
+  .homewrap h1{font-size:36px}
+  .lead{font-size:17px}
+  .map{flex-direction:row;gap:26px;align-self:stretch}
+  .map li{flex:1;position:relative}
+  .map li+li::before{content:"→";position:absolute;left:-21px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:800}
+  .map a{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:18px 10px;height:100%;min-height:178px}
+  .map .no{width:40px;height:40px;font-size:17px}
+  .map b{font-size:18px}
+  .map .q{font-size:13.5px}
+  .map .bd{margin-top:auto}
+  .cta{min-width:360px}
+  .mini{min-width:360px}
+  .card{padding:26px 28px}
+  .card h1{font-size:26px}
+  .recall h1{font-size:22px}
+  .one{font-size:18px}
+  .nav{padding:12px 16px 20px}
+}
+
+/* 시험 직전 · 강의 챕터 표 */
+.tools{display:flex;flex-direction:column;gap:8px;padding:2px 16px 10px;flex:none}
+.tabs{display:flex;gap:6px}
+.tabs a{flex:1;min-height:42px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:center;border-radius:12px;border:1.5px solid var(--card-border);background:var(--card-bg);font-size:14px;font-weight:700;color:var(--card-muted);line-height:1.2;padding:4px 6px}
+.tabs a[aria-selected=true]{border-color:var(--accent);color:var(--accent)}
+.tabs i{white-space:nowrap;font-style:normal;font-size:12px;font-weight:700;padding:0 6px;border-radius:99px;background:var(--ink-wash)}
+.find{min-height:44px;width:100%;border-radius:12px;border:1.5px solid var(--card-border);background:var(--card-bg);color:var(--card-fg);font:inherit;font-size:16px;padding:0 14px}
+.rows{display:flex;flex-direction:column;gap:8px;padding-bottom:20px}
+.rows>li,.tbl{background:var(--card-bg);color:var(--card-fg);border:1px solid var(--card-border);border-radius:14px;padding:12px 14px}
+.rows h2{font-size:13px;font-weight:800;color:var(--st-ink);margin:10px 2px 0}
+.rows>li.head{background:none;border:0;padding:0}
+.need{font-size:15.5px;line-height:1.5}
+.pick{font-weight:800;font-size:15.5px;margin-top:4px}
+.pick::before{content:"→ ";color:var(--muted)}
+.whyx{font-size:14px;color:var(--card-muted);line-height:1.55;margin-top:2px}
+.rows h3{font-size:16px;line-height:1.4}
+.rows dl{margin-top:6px;display:flex;flex-direction:column;gap:6px}
+.rows dt{font-size:14.5px;font-weight:700}
+.rows dd{font-size:14px;color:var(--card-muted);line-height:1.55}
+.rows dd b{color:var(--teal)}
+.crow b{display:block;font-size:15.5px;line-height:1.4}
+.crow span{display:block;font-size:14px;color:var(--card-muted);line-height:1.55;margin-top:2px}
+.empty{padding:28px 0;text-align:center;color:var(--muted)}
+.tbl{padding:4px 14px;margin-bottom:12px}
+.tbl h2{font-size:15px;padding:10px 0 6px}
+.tbl table{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-size:12px;color:var(--muted);text-align:left;font-weight:700;padding:6px 8px 6px 0;border-bottom:1px solid var(--card-border)}
+.tbl td{padding:9px 8px 9px 0;border-bottom:1px solid var(--card-border);vertical-align:top;line-height:1.5}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.tbl .id{display:block;font:12px var(--mono);color:var(--muted)}
+.ch{display:inline-block;font:700 12.5px var(--mono);padding:1px 7px;border-radius:6px;background:var(--ink-wash);margin:0 3px 3px 0;white-space:nowrap}
+.est{display:inline-block;font-size:11.5px;font-weight:800;padding:0 7px;border-radius:99px;background:var(--exam-bg);color:var(--exam-title);border:1px solid var(--exam-border);white-space:nowrap}
+.nonev{color:var(--muted);font-size:13px}
+.foot{font-size:13px;color:var(--muted);padding:0 2px 24px;display:flex;flex-direction:column;gap:4px}
+@media (max-width:719px){
+  .tbl table,.tbl tbody,.tbl tr,.tbl td{display:block}
+  .tbl thead{display:none}
+  .tbl tr{padding:10px 0;border-bottom:1px solid var(--card-border)}
+  .tbl tr:last-child{border-bottom:0}
+  .tbl td{border:0;padding:2px 0}
+  .tbl td[data-th]{display:flex;align-items:baseline}
+  .tbl td[data-th]>div{min-width:0}
+  .tbl td[data-th]::before{content:attr(data-th);display:inline-block;min-width:78px;font-size:12px;color:var(--muted);font-weight:700}
+}
+
+/* 그림 */
+.fig text{font-family:var(--sans);fill:var(--ink)}
+.fig .sh{fill:var(--card-bg);stroke:var(--ink);stroke-width:1.7;stroke-linejoin:round}
+.fig .ln{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fig .thin{stroke-width:1.2;opacity:.45}
+.fig .dot{fill:var(--ink)}
+.fig .dash{stroke-dasharray:4 3}
+.fig .l{font-size:11.5px;font-weight:700;text-anchor:middle}
+.fig .s{font-size:10.5px;fill:var(--muted);text-anchor:middle}
+.fig .m{font-family:var(--mono)}
+.fig .n-gone{opacity:.45}
+.fig .n-gone .sh,.fig .n-gone .ln{stroke-dasharray:3 3}
+.fig .n-none{opacity:.3}
+.fig .n-none .sh,.fig .n-none .ln{stroke-dasharray:3 3}
+.fig .n-keep .sh{stroke:var(--teal);fill:var(--teal-soft)}
+.fig .n-keep .ln{stroke:var(--teal)}
+.fig .n-fail .sh{stroke:var(--red);fill:var(--red-soft)}
+.fig .n-fail .ln{stroke:var(--red)}
+.fig .n-new .sh{stroke:var(--blue);fill:var(--blue-soft)}
+.fig .n-new .ln{stroke:var(--blue)}
+.fig .x{stroke:var(--red);stroke-width:2.4;stroke-linecap:round;fill:none}
+.fig .bdg circle{stroke:var(--card-bg);stroke-width:1.5}
+.fig .bdg.ok circle{fill:var(--teal)}.fig .bdg.bad circle{fill:var(--red)}
+.fig .bdg path{stroke:var(--card-bg);stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fig .frame{fill:color-mix(in srgb,var(--card-bg) 70%,transparent);stroke:var(--ink-soft);stroke-width:1.5;stroke-dasharray:6 4}
+.fig .frame.gone{stroke:var(--red);opacity:.45}
+.fig .frame.keep{stroke:var(--teal);stroke-dasharray:none;stroke-width:2.2}
+.fig .fl{font-size:11px;font-weight:800;fill:var(--ink-soft)}
+.fig .ff{font-size:10.5px;fill:var(--muted);text-anchor:end}
+.fig .ar{stroke:var(--ink);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fig .ar.ok{stroke:var(--teal)}.fig .ar.bad{stroke:var(--red)}.fig .ar.warn{stroke:var(--amber)}
+.fig .ar.hide{stroke:var(--muted);stroke-dasharray:3 4;opacity:.6}
+.fig .ar.dashed{stroke-dasharray:4 3}
+.fig .al{font-size:10.5px;font-weight:700;text-anchor:middle;fill:var(--ink-soft)}
+.fig .al.ok{fill:var(--teal)}.fig .al.bad{fill:var(--red)}.fig .al.warn{fill:var(--amber-text)}
+.fig .pill rect{fill:var(--card-bg);stroke:var(--ink-soft);stroke-width:1.2}
+.fig .pill text{font-weight:700;fill:var(--ink)}
+.fig .pill.ok rect{fill:var(--teal-soft);stroke:var(--teal)}.fig .pill.ok text{fill:var(--teal)}
+.fig .pill.bad rect{fill:var(--red-soft);stroke:var(--red)}.fig .pill.bad text{fill:var(--red)}
+.fig .pill.warn rect{fill:var(--amber-soft);stroke:var(--amber)}.fig .pill.warn text{fill:var(--amber-text)}
+.fig .pill.dim{opacity:.5}
+.fig .pill.mono text{font-family:var(--mono)}
+.fig .codebox rect{fill:var(--code-bg)}.fig .codebox text{fill:var(--code-fg);font-family:var(--mono);font-size:11px}
+.fig .panel{fill:var(--card-bg);stroke:var(--ink);stroke-width:1.5}
+.fig .pt{font-size:10.5px;font-weight:800}
+.fig .pr{font-size:10px}
+.fig .pr.no{fill:var(--red);text-decoration:line-through}
+.fig .pr.yes{fill:var(--teal);font-weight:800}
+.fig .hl{fill:var(--st-soft);stroke:var(--st);stroke-width:1.5}
+.fig .bar{fill:var(--st);opacity:.85}
+.fig .bar.wait{fill:var(--amber)}
+.fig .track{fill:var(--ink-wash)}
+.fig .bt{font-size:10px;font-weight:700;fill:var(--card-bg);text-anchor:middle}
+.fig .rl{font-size:11.5px;font-weight:700;text-anchor:end}
+.fig .zone{fill:color-mix(in srgb,var(--card-bg) 60%,transparent);stroke:var(--muted);stroke-width:1.2;stroke-dasharray:3 3}
+.fig .wire{stroke:var(--teal);stroke-width:4.5;fill:none;stroke-linecap:round}
+.fig .wire.thin{stroke:var(--amber);stroke-width:1.8;stroke-dasharray:4 3;opacity:1}
+.fig .tip{cursor:pointer;outline:none}
+.fig .tip .hit{fill:transparent;stroke:none}
+.fig .tip:focus-visible .hit{stroke:var(--accent);stroke-width:2}
+.fig .tipline{stroke:var(--muted);stroke-width:1.3;stroke-dasharray:2 2.5;fill:none}
+.fig .tip[aria-pressed=true] .tipline{stroke:var(--accent);stroke-dasharray:none;stroke-width:2}
+.fig .prow{fill:color-mix(in srgb,var(--card-bg) 40%,transparent);stroke:var(--card-border);stroke-width:1.2}
+.fig .prow.req{fill:var(--st-soft);stroke:var(--st);stroke-width:1.5}
+.fig .tip[aria-pressed=true] .prow{stroke:var(--accent);stroke-width:2.2}
+.fig .prt{font-family:var(--mono);font-size:10.5px;font-weight:500;opacity:.72}
+.fig .prt.req,.fig .tip[aria-pressed=true] .prt{font-weight:800;opacity:1}
+.fig .tip[aria-pressed=true] .sh{stroke:var(--accent);stroke-width:2.2}
+.fig .codebox .nm2{fill:color-mix(in srgb,var(--code-fg) 22%,transparent);stroke:var(--code-fg);stroke-width:1}
+.fig .codebox .nmt{font-weight:800;fill:#fff}
+.fig .codebox .dimc{opacity:.62}
+.fig .cwire{fill:none;stroke:var(--code-fg);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.fig .lead{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:2 3}
+</style>
+</head>
+<body>
+<div id="app" data-view="home"></div>
+<script>
+'use strict';
+const D = {"intro":{"lead":"꽃집의 카드 요청을 따라가며, 서버 사이에 무엇을 둘지 SAA 시험 범위를 처음부터 끝까지 봐요."},"stages":[{"id":"mid","name":"사이에 두기","q":"요청이 몰리면 어디에 둘까요?","line":"받는 서버가 바빠도 요청을 잃지 않게 사이에 큐를 둬요. 꺼내 가는 방법과 서버를 늘리는 기준도 봐요."},{"id":"sure","name":"끝까지 처리","q":"처리하다 멈추면 어떡하죠?","line":"꺼낸 일을 두 번 하지 않게 숨기고, 계속 실패하는 것은 따로 빼 둬요."},{"id":"tell","name":"여럿에게 알리기","q":"한 소식을 여러 곳이 받으려면?","line":"한 번만 보내고 여러 곳이 받게 해요. 못 받은 소식이 어떻게 되는지도 봐요."},{"id":"turn","name":"차례 지키기","q":"순서가 바뀌면 안 될 때는요?","line":"꼭 차례를 지켜야 하는 것끼리만 줄을 세워요. 대신 무엇이 줄어드는지도 봐요."},{"id":"link","name":"그 밖의 연결","q":"큐와 주제로 안 되는 일은요?","line":"내용을 보고 골라 보내고, 여러 단계를 끝까지 챙기고, 쓰던 프로그램을 그대로 옮겨요."}],"bundles":[{"id":"mid1","s":"mid","name":"큐를 두는 까닭","lab":"saa-10-rush","see":"2장면에서 큐를 두고, 3장면에서 서버를 몇 대로 늘릴지 정해요.","items":[["c",0],["c",1],["c",2],["p",0],["r",0]]},{"id":"mid2","s":"mid","name":"꺼내 가는 방법","items":[["c",3],["c",4],["c",5],["c",6],["p",1],["r",1]]},{"id":"sure1","s":"sure","name":"처리하는 동안 숨기기","lab":"saa-10-twice","see":"2장면에서 언제 지울지, 3장면에서 얼마나 숨길지 정해요.","items":[["c",7],["c",8],["c",9],["p",2],["r",2]]},{"id":"sure2","s":"sure","name":"실패한 것 빼 두기","lab":"saa-10-twice","see":"4장면에서 따로 빼 두고, 5장면에서 고친 뒤 되돌려요.","items":[["c",10],["c",11],["c",12],["p",3],["r",3]]},{"id":"tell1","s":"tell","name":"한 번 보내 모두에게","lab":"saa-10-fan","see":"2장면과 3장면에서 주제와 큐로 길을 만들어요.","items":[["c",13],["c",14],["c",15],["p",4],["r",4]]},{"id":"tell2","s":"tell","name":"못 받았을 때와 지키기","items":[["c",16],["c",17],["c",18],["p",5],["r",5]]},{"id":"turn1","s":"turn","name":"FIFO 큐","lab":"saa-10-order","see":"2장면에서 무엇끼리 줄을 세울지 정해요.","items":[["c",19],["c",20],["c",21],["p",6],["r",6]]},{"id":"turn2","s":"turn","name":"FIFO를 쓸 때 알 것","lab":"saa-10-order","see":"3장면에서 FIFO가 필요 없는 일을 가려요.","items":[["c",22],["c",23],["c",24],["p",7],["r",7]]},{"id":"link1","s":"link","name":"골라 보내기","items":[["c",25],["c",26],["c",27],["p",8],["r",8]]},{"id":"link2","s":"link","name":"여러 단계 챙기기","items":[["c",28],["c",29],["c",30],["c",31],["p",9],["p",10],["r",9]]},{"id":"link3","s":"link","name":"비슷해 보이는 서비스","items":[["c",32],["c",33],["c",34],["p",11],["r",10]]}],"concepts":[{"t":"서버가 서버를 직접 부르면","ctx":"꽃집 홈페이지에서 주문하면 웹 서버가 카드 서버에 카드를 만들어 달라고 해요. 방송에 나온 날, 주문이 세 배로 몰렸어요.","fig":{"st":[{"b":"평소","k":"row","n":[{"i":"user","l":"손님"},{"i":"web","l":"웹 서버"},{"i":"srv","l":"카드 서버"}],"a":[{"l":"주문","st":"ok"},{"l":"카드 요청","st":"ok"}],"m":"웹 서버는 카드 서버가 받아 줘야 다음으로 가요. 평소에는 아무 문제가 없어요."},{"b":"몰린 날","k":"row","n":[{"i":"user","l":"손님"},{"i":"web","l":"웹 서버"},{"i":"srv","l":"카드 서버","s":"더 못 받음"}],"a":[{"l":"주문","st":"ok"},{"l":"거절","st":"bad"}],"m":"주문은 데이터베이스에 저장돼도, 거절된 카드 요청은 누가 다시 보내 줘야 해요."}]},"one":"직접 부르면 받는 서버가 바쁘거나 꺼진 동안 보낸 요청이 실패해요.","nou":[],"x":"직접 부르면 받는 서버가 바쁘거나 꺼진 동안 보낸 요청이 실패해요. 웹 서버는 카드 서버가 받아 줘야 다음으로 가요. 평소에는 아무 문제가 없어요. 주문은 데이터베이스에 저장돼도, 거절된 카드 요청은 누가 다시 보내 줘야 해요.","s":"mid","b":"mid1","lab":"saa-10-rush"},{"t":"SQS 큐","nou":["SQS"],"ctx":"카드 서버가 못 받는 동안 요청을 맡아 줄 곳이 있으면 어떨까요?","fig":{"k":"row","n":[{"i":"web","l":"웹 서버","s":"넣고 끝"},{"i":"q","l":"SQS 큐","s":"쌓아 둠"},{"i":"srv","l":"카드 서버","s":"되는 만큼"}],"a":[{"l":"메시지","st":"ok"},{"l":"꺼내 감","st":"ok"}]},"tips":[["SQS 큐",{"l":"SQS","d":"Simple Queue Service. 할 일을 쌓아 두는 줄(큐)을 만들어 주는 서비스예요."}],["메시지",{"d":"큐에 넣는 쪽지 하나예요. 여기서는 카드 요청 한 건이에요."}],["꺼내 감",{"d":"큐가 보내 주지 않아요. 카드 서버가 준비됐을 때 가지러 와요."}]],"tip0":"SQS 큐","one":"큐에 넣은 요청은 카드 서버가 꺼내 갈 때까지 기다려요. 몰려도 거절되지 않아요.","more":"이렇게 한쪽이 멈춰도 다른 쪽이 계속 일하게 사이를 떼어 놓는 것을 느슨한 결합(Loose coupling)이라고 해요.","ex":"Decoupling","x":"큐에 넣은 요청은 카드 서버가 꺼내 갈 때까지 기다려요. 몰려도 거절되지 않아요. 이렇게 한쪽이 멈춰도 다른 쪽이 계속 일하게 사이를 떼어 놓는 것을 느슨한 결합(Loose coupling)이라고 해요.","s":"mid","b":"mid1","lab":"saa-10-rush"},{"t":"밀린 만큼 서버 늘리기","ctx":"요청을 잃지는 않는데 큐가 길어져 배송 차를 놓쳐요. 카드 서버는 답을 기다리는 시간이 길어서 CPU는 한가해 보여요. 무엇을 보고 늘릴까요?","fig":{"st":[{"b":"1대","k":"row","n":[{"i":"q","l":"SQS 큐","s":"밀린 것 300건"},{"i":"list","t":"서버 1대","rows":["한 대에 300건"]}],"a":[{}],"m":"한 건에 10초면 300건에 50분이 걸려요."},{"b":"5대","k":"row","n":[{"i":"q","l":"SQS 큐","s":"밀린 것 300건"},{"i":"list","t":"서버 5대","rows":["한 대에 60건"]}],"a":[{"st":"ok"}],"m":"한 대에 60건이면 10분이면 끝나요. 이 숫자를 목표로 정하면 밀릴 때 늘고 빠지면 줄어요."}]},"one":"큐에 쌓인 수를 서버 수로 나눈 값, 곧 서버 한 대에 밀린 수를 기준으로 늘려요.","terms":["CPU"],"eg":{"b":"목표는 어떻게 정하나요?","t":"기다려도 되는 시간을 한 건에 걸리는 시간으로 나눠요. 10분 ÷ 10초 = 60건이에요. 저절로 늘리는 기능은 Auto Scaling이에요."},"nou":[],"x":"큐에 쌓인 수를 서버 수로 나눈 값, 곧 서버 한 대에 밀린 수를 기준으로 늘려요. 한 건에 10초면 300건에 50분이 걸려요. 한 대에 60건이면 10분이면 끝나요. 이 숫자를 목표로 정하면 밀릴 때 늘고 빠지면 줄어요.","s":"mid","b":"mid1","lab":"saa-10-rush"},{"t":"받는 쪽이 꺼내 가요","ctx":"카드 서버는 큐에 일이 있는지 어떻게 알까요? 큐는 먼저 알려 주지 않아요.","fig":{"k":"row","n":[{"i":"srv","l":"카드 서버"},{"i":"q","l":"SQS 큐"}],"a":[{"l":"있나요?"}]},"tips":[["있나요?",{"l":"폴링(Polling)","d":"받는 쪽이 되풀이해서 물어보는 것이에요. 큐는 물어볼 때마다 답해요."}],["SQS 큐",{"d":"한 번 물으면 메시지를 열 개까지 묶어서 받아 갈 수 있어요."}]],"tip0":"있나요?","one":"카드 서버가 큐에 되풀이해서 물어보고, 있으면 꺼내 가요.","more":"그래서 한 번에 얼마나 가져갈지를 받는 쪽이 정해요. 몰려도 서버가 넘치지 않는 까닭이에요.","nou":[],"x":"카드 서버가 큐에 되풀이해서 물어보고, 있으면 꺼내 가요. 그래서 한 번에 얼마나 가져갈지를 받는 쪽이 정해요. 몰려도 서버가 넘치지 않는 까닭이에요.","s":"mid","b":"mid2"},{"t":"롱 폴링","ctx":"새벽에는 주문이 거의 없어요. 그래도 카드 서버는 쉬지 않고 물어보고, 물어볼 때마다 요금이 붙어요.","fig":{"st":[{"b":"짧게 묻기","k":"row","n":[{"i":"srv","l":"카드 서버"},{"i":"q","l":"SQS 큐","s":"비어 있음"}],"a":[{"l":"없어요 · 없어요 · 없어요","st":"left"}],"m":"처음 설정은 바로 답하는 짧은 폴링이에요. 비어 있어도 물은 만큼 요금이 나와요."},{"b":"기다렸다 받기","k":"row","n":[{"i":"srv","l":"카드 서버"},{"i":"q","l":"SQS 큐","s":"올 때까지"}],"a":[{"l":"하나 왔어요","st":"left"}],"m":"한 번 물으면 최대 20초까지 기다려요. 메시지가 들어오면 바로 답해요."}]},"one":"메시지가 올 때까지 잠깐 기다렸다 답하게 하면, 빈 답이 줄어 요금도 줄어요.","ex":"Long Polling","nou":[],"x":"메시지가 올 때까지 잠깐 기다렸다 답하게 하면, 빈 답이 줄어 요금도 줄어요. 처음 설정은 바로 답하는 짧은 폴링이에요. 비어 있어도 물은 만큼 요금이 나와요. 한 번 물으면 최대 20초까지 기다려요. 메시지가 들어오면 바로 답해요.","s":"mid","b":"mid2"},{"t":"Lambda 앞에도 큐","nou":["Lambda"],"ctx":"카드 서버 대신, 서버 없이 코드만 올려 돌리는 Lambda를 쓰면 몰려도 괜찮을까요?","fig":{"st":[{"b":"바로 부르기","k":"row","n":[{"i":"web","l":"웹 서버"},{"i":"fn","l":"Lambda","s":"한도를 넘음"}],"a":[{"l":"429 거절","st":"bad"}],"m":"동시에 돌 수 있는 수에 한도가 있어요. 처음에는 계정에서 리전마다 1,000개예요. 넘으면 거절해요."},{"b":"사이에 큐","k":"row","n":[{"i":"web","l":"웹 서버"},{"i":"q","l":"SQS 큐"},{"i":"fn","l":"Lambda","s":"되는 만큼"}],"a":[{"l":"넣기","st":"ok"},{"l":"묶어서","st":"ok"}],"m":"Lambda가 큐를 대신 살펴보고 묶음으로 꺼내요. 성공하면 메시지도 지워 줘요."}]},"one":"Lambda도 한꺼번에 몰리면 거절해요. 사이에 큐를 두면 쌓아 두고 차례로 처리해요.","terms":["리전"],"x":"Lambda도 한꺼번에 몰리면 거절해요. 사이에 큐를 두면 쌓아 두고 차례로 처리해요. 동시에 돌 수 있는 수에 한도가 있어요. 처음에는 계정에서 리전마다 1,000개예요. 넘으면 거절해요. Lambda가 큐를 대신 살펴보고 묶음으로 꺼내요. 성공하면 메시지도 지워 줘요.","s":"mid","b":"mid2"},{"t":"큐에 두는 기간과 크기","ctx":"카드 서버가 며칠 꺼져 있어도 요청은 큐에 남을까요? 카드에 넣을 큰 사진도 큐에 담을 수 있을까요?","fig":{"st":[{"b":"기간","k":"time","rows":[{"l":"기본","f":0,"t":0.29,"tag":"4일"},{"l":"최대","f":0,"t":1,"tag":"14일","st":"ok"}],"m":"정한 기간이 지나면 처리하지 않은 메시지도 사라져요."},{"b":"큰 사진","k":"row","n":[{"i":"web","l":"웹 서버"},{"i":"q","l":"SQS 큐","s":"사진의 주소"},{"i":"srv","l":"카드 서버"}],"a":[{"l":"주소만","st":"ok"},{"st":"ok"}],"under":{"l":"사진은 S3에","chips":["파일 보관 서비스 S3"]},"m":"큰 것은 S3에 두고 큐에는 어디 있는지만 넣어요. 지금 공식 한도는 메시지 하나에 1MiB예요."}]},"one":"큐는 메시지를 처음에 4일 동안 두고, 길게는 14일까지 둬요.","nou":[],"x":"큐는 메시지를 처음에 4일 동안 두고, 길게는 14일까지 둬요. 정한 기간이 지나면 처리하지 않은 메시지도 사라져요. 큰 것은 S3에 두고 큐에는 어디 있는지만 넣어요. 지금 공식 한도는 메시지 하나에 1MiB예요.","s":"mid","b":"mid2"},{"t":"처리하고 나서 지우기","ctx":"카드 서버가 요청을 꺼냈어요. 꺼내면 큐에서 사라질까요? 카드를 만들다가 서버가 꺼지면요?","fig":{"st":[{"b":"먼저 지우기","k":"time","rows":[{"l":"서버","f":0,"t":0.45,"tag":"만드는 중"},{"l":"큐","f":0,"t":0.1,"st":"wait"}],"mark":{"x":0.45,"l":"서버가 꺼짐","st":"bad"},"m":"이미 지웠으니 다시 꺼낼 수 없어요. 카드가 영영 안 나와요."},{"b":"다 만들고 지우기","k":"time","rows":[{"l":"서버","f":0,"t":0.45,"tag":"만드는 중"},{"l":"큐","f":0,"t":1,"tag":"남아 있음","st":"ok"}],"mark":{"x":0.45,"l":"서버가 꺼짐","st":"bad"},"m":"큐에 남아 있으니 다른 서버가 다시 꺼내 만들어요."}]},"one":"꺼내도 메시지는 큐에 남아요. 일을 마친 서버가 직접 지워야 끝나요.","nou":[],"x":"꺼내도 메시지는 큐에 남아요. 일을 마친 서버가 직접 지워야 끝나요. 이미 지웠으니 다시 꺼낼 수 없어요. 카드가 영영 안 나와요. 큐에 남아 있으니 다른 서버가 다시 꺼내 만들어요.","s":"sure","b":"sure1","lab":"saa-10-twice"},{"t":"가시성 타임아웃","ctx":"큐에 남아 있다면, 만드는 사이에 다른 서버가 또 꺼내 가지 않을까요?","fig":{"st":[{"b":"너무 짧으면","k":"time","rows":[{"l":"서버 A","f":0,"t":0.7,"tag":"50초 걸림"},{"l":"서버 B","f":0.42,"t":1,"tag":"같은 카드","st":"bad"}],"mark":{"x":0.42,"l":"30초: 다시 보임","st":"warn"},"m":"아직 만드는 중인데 다시 보여서 B가 또 꺼냈어요. 카드가 두 장 나와요."},{"b":"넉넉하면","k":"time","rows":[{"l":"서버 A","f":0,"t":0.5,"tag":"50초 걸림","st":"ok"},{"l":"숨김","f":0,"t":0.9,"tag":"90초"}],"mark":{"x":0.5,"l":"다 만들고 지움","st":"ok"},"m":"숨겨진 동안 끝내고 지우니 다른 서버가 볼 일이 없어요."}]},"one":"꺼낸 메시지는 잠시 다른 서버에게 안 보여요. 이 시간을 처리 시간보다 길게 잡아요.","eg":{"b":"얼마나 걸릴지 모르면요?","t":"일하는 도중에 더 늘릴 수 있어요. 처음 설정은 30초이고, 꺼낸 때부터 12시간까지 돼요."},"ex":"Visibility Timeout","nou":["가시성 타임아웃"],"x":"꺼낸 메시지는 잠시 다른 서버에게 안 보여요. 이 시간을 처리 시간보다 길게 잡아요. 아직 만드는 중인데 다시 보여서 B가 또 꺼냈어요. 카드가 두 장 나와요. 숨겨진 동안 끝내고 지우니 다른 서버가 볼 일이 없어요.","s":"sure","b":"sure1","lab":"saa-10-twice"},{"t":"두 번 와도 한 번만","ctx":"숨기는 시간을 넉넉히 잡아도, 표준 큐는 아주 드물게 같은 메시지를 두 번 줘요. 서버가 카드를 만들고 지우기 직전에 꺼져도 다시 와요.","fig":{"k":"row","n":[{"i":"q","l":"SQS 큐","s":"1207번 또 옴"},{"i":"srv","l":"카드 서버","s":"확인"},{"i":"db","l":"만든 기록","s":"1207번 있음"}],"a":[{},{"l":"이미?"}]},"one":"같은 메시지가 두 번 와도 결과가 한 번과 같게, 번호를 보고 이미 한 일은 건너뛰게 만들어요.","more":"이런 성질을 멱등성(Idempotency)이라고 해요. 표준 큐를 쓰는 프로그램은 이렇게 만들라고 AWS도 권해요.","nou":["표준 큐"],"ex":"Idempotent","x":"같은 메시지가 두 번 와도 결과가 한 번과 같게, 번호를 보고 이미 한 일은 건너뛰게 만들어요. 이런 성질을 멱등성(Idempotency)이라고 해요. 표준 큐를 쓰는 프로그램은 이렇게 만들라고 AWS도 권해요.","s":"sure","b":"sure1","lab":"saa-10-twice"},{"t":"DLQ에 따로 빼 두기","nou":["DLQ"],"ctx":"이번에는 주소가 깨진 요청이 왔어요. 몇 번을 꺼내도 실패하고, 숨긴 시간이 지나면 또 나타나요.","fig":{"st":[{"b":"그냥 두면","k":"row","n":[{"i":"q","l":"SQS 큐","s":"또 나타남"},{"i":"srv","l":"카드 서버","s":"계속 실패"}],"a":[{"l":"다시, 다시"}],"m":"보존 기간이 끝날 때까지 되풀이해요. 그동안 서버가 헛일을 해요."},{"b":"DLQ를 두면","k":"row","n":[{"i":"q","l":"SQS 큐","s":"3번까지"},{"i":"srv","l":"카드 서버","s":"실패"},{"i":"q","l":"DLQ","s":"따로 보관"}],"a":[{},{"l":"넘으면","st":"warn"}],"m":"정한 횟수를 넘겨 꺼낸 메시지는 SQS가 DLQ로 옮겨요. 나머지 요청은 그대로 처리돼요."}]},"one":"정한 횟수만큼 꺼내도 안 끝나는 메시지는 배달 못한 편지 대기열(DLQ)로 빼서 원인을 봐요.","eg":{"b":"DLQ는 무엇의 줄임말인가요?","t":"Dead-Letter Queue예요. 우리가 만든 또 하나의 큐를 이 용도로 정해요. 횟수의 이름은 `maxReceiveCount`예요."},"ex":"Dead-Letter Queue","x":"정한 횟수만큼 꺼내도 안 끝나는 메시지는 배달 못한 편지 대기열(DLQ)로 빼서 원인을 봐요. 보존 기간이 끝날 때까지 되풀이해요. 그동안 서버가 헛일을 해요. 정한 횟수를 넘겨 꺼낸 메시지는 SQS가 DLQ로 옮겨요. 나머지 요청은 그대로 처리돼요.","s":"sure","b":"sure2","lab":"saa-10-twice"},{"t":"DLQ는 더 오래 두기","ctx":"카드 큐의 보존 기간이 4일이에요. 3일째에 DLQ로 옮겨진 메시지는 거기에서 며칠을 더 있을까요?","fig":{"st":[{"b":"DLQ도 4일","k":"time","rows":[{"l":"원래 큐","f":0,"t":0.21,"tag":"3일"},{"l":"DLQ","f":0.21,"t":0.29,"st":"bad"}],"mark":{"x":0.29,"l":"하루 만에 사라짐","st":"bad"},"m":"표준 큐는 처음 넣은 때부터 세요. 옮겨도 날짜가 새로 시작되지 않아요."},{"b":"DLQ는 14일","k":"time","rows":[{"l":"원래 큐","f":0,"t":0.21,"tag":"3일"},{"l":"DLQ","f":0.21,"t":1,"tag":"11일 남음","st":"ok"}],"m":"원래 큐보다 길게 잡아야 원인을 볼 시간이 생겨요."}]},"one":"DLQ의 보존 기간은 원래 큐보다 길게 잡아요.","nou":["DLQ"],"x":"DLQ의 보존 기간은 원래 큐보다 길게 잡아요. 표준 큐는 처음 넣은 때부터 세요. 옮겨도 날짜가 새로 시작되지 않아요. 원래 큐보다 길게 잡아야 원인을 볼 시간이 생겨요.","s":"sure","b":"sure2","lab":"saa-10-twice"},{"t":"고친 뒤 되돌리기","ctx":"원인은 카드 서버 프로그램의 버그였어요. 고치고 나니 DLQ에 쌓인 요청 40건이 남았어요. 하나씩 다시 넣어야 할까요?","fig":{"k":"row","n":[{"i":"q","l":"DLQ","s":"40건"},{"i":"q","l":"SQS 큐","s":"다시 처리"}],"a":[{"l":"되돌리기","st":"ok"}]},"one":"DLQ에 쌓인 것을 원래 큐로 한꺼번에 되돌릴 수 있어요. 재처리(Redrive)라고 해요.","more":"고치지 않고 되돌리면 또 실패해서 DLQ로 돌아와요. 원인을 먼저 고쳐요.","ex":"Redrive","nou":[],"x":"DLQ에 쌓인 것을 원래 큐로 한꺼번에 되돌릴 수 있어요. 재처리(Redrive)라고 해요. 고치지 않고 되돌리면 또 실패해서 DLQ로 돌아와요. 원인을 먼저 고쳐요.","s":"sure","b":"sure2","lab":"saa-10-twice"},{"t":"SNS 주제","nou":["SNS","SNS 주제"],"ctx":"카드는 잘 나와요. 이제 포인트 서버도 주문을 받고 싶대요. 카드 큐를 같이 꺼내 쓰면 한 주문을 둘 중 한 곳만 받아요.","fig":{"k":"fan","top":[{"i":"bell","l":"SNS 주제"}],"bottom":[{"i":"box","l":"카드"},{"i":"box","l":"포인트"},{"i":"box","l":"배송"}]},"tips":[["카드",{"l":"구독(Subscription)","d":"이 주제의 소식을 받겠다고 등록하는 것이에요."}],["포인트",{"d":"카드 쪽과 똑같은 소식을 받아요. 나눠 갖지 않아요."}],["배송",{"d":"받을 곳이 늘어도 구독만 더하면 돼요. 보내는 쪽은 안 고쳐요."}]],"tip0":"카드","one":"SNS(Simple Notification Service)의 주제에 한 번 보내면, 구독한 모두가 같은 소식을 받아요.","more":"SQS 큐는 꺼내 갈 때까지 쌓아 두고, SNS 주제는 바로 보내 줘요. 소셜 미디어와는 다른 말이에요.","terms":[],"x":"SNS(Simple Notification Service)의 주제에 한 번 보내면, 구독한 모두가 같은 소식을 받아요. SQS 큐는 꺼내 갈 때까지 쌓아 두고, SNS 주제는 바로 보내 줘요. 소셜 미디어와는 다른 말이에요.","s":"tell","b":"tell1","lab":"saa-10-fan"},{"t":"주제 뒤에 큐 두기","ctx":"포인트 서버를 이틀 꺼 둬야 해요. 주제가 포인트 서버를 바로 부르면 그동안의 소식은 어떻게 될까요?","fig":{"st":[{"b":"서버로 바로","k":"row","n":[{"i":"bell","l":"SNS 주제"},{"i":"srv","l":"포인트 서버","s":"꺼져 있음","st":"gone"}],"a":[{"l":"못 받음","st":"bad"}],"m":"몇 번 다시 보내 보다가 그만둬요. 이틀은 못 버텨요."},{"b":"큐를 거쳐","k":"row","n":[{"i":"bell","l":"SNS 주제"},{"i":"q","l":"SQS 큐","s":"이틀 치"},{"i":"srv","l":"포인트 서버","s":"켜진 뒤에"}],"a":[{"st":"ok"},{"l":"꺼내 감","st":"ok"}],"m":"큐가 쌓아 둬요. 카드 쪽에도 큐를 두면 서로 느려져도 영향을 안 줘요."}]},"one":"주제 하나 뒤에 받는 팀마다 큐를 하나씩 둬요. 이 모양을 팬아웃(Fanout)이라고 해요.","ex":"Fanout","nou":[],"x":"주제 하나 뒤에 받는 팀마다 큐를 하나씩 둬요. 이 모양을 팬아웃(Fanout)이라고 해요. 몇 번 다시 보내 보다가 그만둬요. 이틀은 못 버텨요. 큐가 쌓아 둬요. 카드 쪽에도 큐를 두면 서로 느려져도 영향을 안 줘요.","s":"tell","b":"tell1","lab":"saa-10-fan"},{"t":"필요한 것만 받기","ctx":"배송 팀은 배송 주문만 필요해요. 그런데 매장에서 찾아가는 주문까지 모두 와서 꺼내 보고 버려요.","fig":{"k":"row","n":[{"i":"bell","l":"SNS 주제","s":"모든 주문"},{"i":"fun","l":"구독 필터","s":"배송만"},{"i":"q","l":"SQS 큐","s":"배송 팀"}],"a":[{"st":"ok"},{"st":"ok"}]},"one":"구독에 조건(필터 정책)을 달면 맞는 소식만 받아요. 주제를 여럿으로 나누지 않아도 돼요.","nou":["SNS 주제"],"more":"조건은 주제가 아니라 구독마다 달아요. 달지 않은 구독은 계속 모두 받아요.","ex":"Filter Policy","x":"구독에 조건(필터 정책)을 달면 맞는 소식만 받아요. 주제를 여럿으로 나누지 않아도 돼요. 조건은 주제가 아니라 구독마다 달아요. 달지 않은 구독은 계속 모두 받아요.","s":"tell","b":"tell1","lab":"saa-10-fan"},{"t":"사람에게도 보내요","ctx":"주제를 구독하는 것이 꼭 서버여야 할까요? 카드 서버가 멈추면 담당자에게 알리고 싶어요.","fig":{"k":"fan","top":[{"i":"bell","l":"SNS 주제"}],"bottom":[{"i":"doc","l":"이메일"},{"i":"phone","l":"문자"},{"i":"phone","l":"앱 푸시"}]},"one":"SNS는 이메일, 문자(SMS), 휴대폰 앱 알림으로도 보내요.","nou":["SNS 주제"],"more":"큐는 사람에게 보내 주지 않아요. 문제에 이메일이나 문자로 알리라는 말이 있으면 SNS를 떠올려요.","x":"SNS는 이메일, 문자(SMS), 휴대폰 앱 알림으로도 보내요. 큐는 사람에게 보내 주지 않아요. 문제에 이메일이나 문자로 알리라는 말이 있으면 SNS를 떠올려요.","s":"tell","b":"tell2"},{"t":"다시 보내다 그만둬요","ctx":"주제가 보낸 소식을 받는 쪽이 못 받으면, SNS는 얼마나 다시 보낼까요?","fig":{"st":[{"b":"SQS · Lambda로","k":"row","n":[{"i":"bell","l":"SNS 주제"},{"i":"q","l":"SQS 큐"}],"a":[{"l":"23일 동안","st":"ok"}],"m":"AWS 안의 두 서비스에는 23일에 걸쳐 10만 번 넘게 다시 보내요."},{"b":"우리 서버로","k":"row","n":[{"i":"bell","l":"SNS 주제"},{"i":"srv","l":"우리 서버","s":"주소로 부름"},{"i":"q","l":"DLQ","s":"못 보낸 것"}],"a":[{"l":"몇 번"},{"l":"끝내 실패","st":"warn"}],"m":"우리 서버 주소(HTTP)로 보내면 훨씬 일찍 그만둬요. 늘려도 한 시간까지예요."}]},"one":"끝내 못 보낸 소식은 버려요. 구독마다 DLQ를 달면 거기에 남아요.","nou":["SNS 주제","DLQ"],"eg":{"b":"주제에는 안 남나요?","t":"표준 주제는 보낸 소식을 보관하지 않아요. 순서를 지키는 FIFO 주제는 보관을 켜면 1~365일 두고 다시 보낼 수 있어요."},"x":"끝내 못 보낸 소식은 버려요. 구독마다 DLQ를 달면 거기에 남아요. AWS 안의 두 서비스에는 23일에 걸쳐 10만 번 넘게 다시 보내요. 우리 서버 주소(HTTP)로 보내면 훨씬 일찍 그만둬요. 늘려도 한 시간까지예요.","s":"tell","b":"tell2"},{"t":"넣는 곳과 내용 지키기","ctx":"주문에는 이름과 주소가 들어 있어요. 아무나 큐에 넣거나 꺼내면 안 돼요. 주제가 큐에 넣는 것은 누가 허락할까요?","fig":{"k":"row","n":[{"i":"bell","l":"SNS 주제"},{"i":"gate","l":"큐 정책","s":"이 주제만"},{"i":"q","l":"SQS 큐","s":"암호화됨"}],"a":[{},{"st":"ok"}]},"tips":[["큐 정책",{"d":"큐에 붙이는 허락 글이에요. 이 주제가 메시지를 넣어도 된다고 적어요."}],["암호화됨",{"d":"SQS는 쌓아 둔 메시지를 암호화해요. 열쇠는 SQS에 맡기거나, 쓸 사람을 따로 정하려면 KMS 열쇠를 써요."}]],"tip0":"큐 정책","one":"주제가 큐에 넣게 하려면 큐 정책에 그 주제를 허락한다고 적어요.","terms":["KMS"],"more":"주제를 구독했는데 큐가 비어 있으면 이 허락부터 봐요. KMS 열쇠로 잠갔다면 열쇠를 쓸 허락도 필요해요.","nou":[],"x":"주제가 큐에 넣게 하려면 큐 정책에 그 주제를 허락한다고 적어요. 주제를 구독했는데 큐가 비어 있으면 이 허락부터 봐요. KMS 열쇠로 잠갔다면 열쇠를 쓸 허락도 필요해요.","s":"tell","b":"tell2"},{"t":"표준 큐의 순서","nou":["표준 큐"],"ctx":"손님이 주문하고 바로 취소했어요. 둘 다 큐에 넣었는데 취소가 먼저 끝나서 꽃이 나갔어요.","fig":{"k":"time","rows":[{"l":"서버 A","f":0,"t":0.75,"tag":"주문: 50초"},{"l":"서버 B","f":0.15,"t":0.24,"st":"bad"}],"mark":{"x":0.24,"l":"취소가 먼저 끝남","st":"bad"}},"one":"표준 큐는 먼저 온 것을 되도록 먼저 주지만 약속은 안 해요. 앞의 일이 끝나기를 기다리지도 않아요.","more":"대신 1초에 받는 수에 거의 한도가 없어요. 순서가 달라도 되는 일에는 표준 큐가 맞아요.","x":"표준 큐는 먼저 온 것을 되도록 먼저 주지만 약속은 안 해요. 앞의 일이 끝나기를 기다리지도 않아요. 대신 1초에 받는 수에 거의 한도가 없어요. 순서가 달라도 되는 일에는 표준 큐가 맞아요.","s":"turn","b":"turn1","lab":"saa-10-order"},{"t":"FIFO 큐","nou":["FIFO"],"ctx":"취소는 주문이 끝난 다음에 나와야 해요. 프로그램이 직접 순서를 확인할 수도 있지만, 큐에 맡기면 더 간단해요.","fig":{"k":"time","rows":[{"l":"서버 A","f":0,"t":0.6,"tag":"주문: 50초","st":"ok"},{"l":"서버 B","f":0.6,"t":0.74,"st":"ok"}],"mark":{"x":0.6,"l":"끝나야 취소를 줌","st":"ok"}},"one":"FIFO 큐는 앞의 메시지가 끝나기 전에는 같은 줄의 다음 것을 주지 않아요.","more":"First-In-First-Out, 먼저 들어온 것이 먼저 나간다는 뜻이에요. 꺼낸 것이 지워지거나 다시 보일 때까지 다음 것을 붙잡아 둬요.","x":"FIFO 큐는 앞의 메시지가 끝나기 전에는 같은 줄의 다음 것을 주지 않아요. First-In-First-Out, 먼저 들어온 것이 먼저 나간다는 뜻이에요. 꺼낸 것이 지워지거나 다시 보일 때까지 다음 것을 붙잡아 둬요.","s":"turn","b":"turn1","lab":"saa-10-order"},{"t":"메시지 그룹 ID","ctx":"모든 주문을 한 줄로 세우면, 앞 손님의 긴 카드 때문에 모두가 기다려요.","fig":{"st":[{"b":"모두 한 줄","k":"row","n":[{"i":"list","t":"한 그룹","rows":["2730 주문","2730 취소","2731 주문"]},{"i":"srv","l":"카드 서버","s":"한 대만 일함"}],"a":[{"l":"하나씩"}],"m":"서버를 늘려도 한 대만 일해요. 2731번은 기다릴 까닭이 없는데도 기다려요."},{"b":"주문마다 한 줄","k":"fan","top":[{"i":"box","l":"FIFO 큐"}],"bottom":[{"i":"box","l":"2730 줄"},{"i":"box","l":"2731 줄"},{"i":"box","l":"2732 줄"}],"m":"주문 번호를 그룹 ID로 쓰면, 같은 주문끼리만 차례를 지키고 나머지는 함께 처리해요."}]},"one":"같은 그룹 ID끼리만 차례를 지켜요. 서로 기다려야 하는 것만 같은 그룹에 넣어요.","nou":["FIFO"],"ex":"Message Group ID","x":"같은 그룹 ID끼리만 차례를 지켜요. 서로 기다려야 하는 것만 같은 그룹에 넣어요. 서버를 늘려도 한 대만 일해요. 2731번은 기다릴 까닭이 없는데도 기다려요. 주문 번호를 그룹 ID로 쓰면, 같은 주문끼리만 차례를 지키고 나머지는 함께 처리해요.","s":"turn","b":"turn1","lab":"saa-10-order"},{"t":"다시 보낸 것 걸러 주기","ctx":"웹 서버가 취소를 넣었는데 답이 안 와서 한 번 더 넣었어요. FIFO 큐에는 취소가 두 개 쌓일까요?","fig":{"st":[{"b":"5분 안에","k":"row","n":[{"i":"web","l":"웹 서버","s":"또 보냄"},{"i":"q","l":"FIFO 큐","s":"하나만"}],"a":[{"l":"같은 취소","st":"warn"}],"m":"5분 안에 다시 들어온 같은 메시지는 큐에 더하지 않아요."},{"b":"안 지웠을 때","k":"row","n":[{"i":"q","l":"FIFO 큐","s":"다시 보임"},{"i":"srv","l":"카드 서버","s":"지우지 않음"}],"a":[{"l":"또 줌","st":"warn"}],"m":"꺼내고 지우지 않은 메시지는 FIFO에서도 다시 나와요. 가시성 타임아웃은 똑같이 챙겨요."}]},"one":"FIFO 큐는 5분 안에 다시 보낸 같은 메시지를 걸러 줘요.","nou":["FIFO"],"ex":"Deduplication","x":"FIFO 큐는 5분 안에 다시 보낸 같은 메시지를 걸러 줘요. 5분 안에 다시 들어온 같은 메시지는 큐에 더하지 않아요. 꺼내고 지우지 않은 메시지는 FIFO에서도 다시 나와요. 가시성 타임아웃은 똑같이 챙겨요.","s":"turn","b":"turn2","lab":"saa-10-order"},{"t":"FIFO의 처리량","ctx":"FIFO가 좋으니 모든 큐를 FIFO로 만들면 어떨까요? 방송 날에는 꽃을 눌러 본 기록이 1초에 5,000건씩 들어와요.","fig":{"st":[{"b":"FIFO 기본","k":"row","n":[{"i":"docs","l":"5,000건","s":"1초에"},{"i":"q","l":"FIFO 큐","s":"3,000건까지"}],"a":[{"l":"넘침","st":"warn"}],"m":"1초에 300번 부를 수 있고, 한 번에 10개씩 묶으면 3,000건이에요. 더 높이는 설정(고처리량 모드)도 있어요."},{"b":"표준","k":"row","n":[{"i":"docs","l":"5,000건","s":"1초에"},{"i":"q","l":"표준 큐","s":"거의 한도 없음"}],"a":[{"st":"ok"}],"m":"몇 번 눌렀는지 세는 일은 순서가 바뀌어도 결과가 같아요. 줄을 세울 까닭이 없어요."}]},"one":"순서가 바뀌면 틀리는 일에만 FIFO를 써요. 나머지는 표준 큐가 맞아요.","nou":["FIFO","표준 큐"],"x":"순서가 바뀌면 틀리는 일에만 FIFO를 써요. 나머지는 표준 큐가 맞아요. 1초에 300번 부를 수 있고, 한 번에 10개씩 묶으면 3,000건이에요. 더 높이는 설정(고처리량 모드)도 있어요. 몇 번 눌렀는지 세는 일은 순서가 바뀌어도 결과가 같아요. 줄을 세울 까닭이 없어요.","s":"turn","b":"turn2","lab":"saa-10-order"},{"t":"주제도 FIFO로","ctx":"카드 큐 앞에 SNS 주제가 있어요. 큐만 FIFO로 바꾸면 순서가 끝까지 지켜질까요?","fig":{"k":"row","n":[{"i":"web","l":"웹 서버"},{"i":"bell","l":"FIFO 주제","s":"순서대로"},{"i":"q","l":"FIFO 큐","s":"순서대로"}],"a":[{"st":"ok"},{"st":"ok"}]},"one":"순서를 끝까지 지키려면 앞의 주제도 FIFO로 만들어요.","nou":["FIFO","SNS"],"more":"이미 만든 표준 큐를 FIFO로 바꿀 수는 없어요. 새로 만들고 옮겨야 해요.","x":"순서를 끝까지 지키려면 앞의 주제도 FIFO로 만들어요. 이미 만든 표준 큐를 FIFO로 바꿀 수는 없어요. 새로 만들고 옮겨야 해요.","s":"turn","b":"turn2","lab":"saa-10-order"},{"t":"EventBridge 규칙","nou":["EventBridge"],"ctx":"우리가 보낸 주문 말고, AWS에서 생긴 일에도 반응하고 싶어요. 서버가 멈추면 그것만 골라 담당자에게 알리려고요.","fig":{"k":"row","n":[{"i":"srv","l":"서버 상태","s":"멈춤"},{"i":"fun","l":"EventBridge","s":"규칙에 맞나"},{"i":"list","t":"보낼 곳","rows":["SNS · SQS","Lambda","그 밖의 여럿"]}],"a":[{"st":"ok"},{"st":"ok"}]},"tips":[["EventBridge",{"d":"생긴 일(이벤트)을 받아서 규칙에 맞는 것만 정한 곳으로 보내는 서비스예요."}],["규칙에 맞나",{"l":"규칙(Rule)","d":"어떤 이벤트를 어디로 보낼지 적은 것이에요. 내용을 보고 골라요."}]],"tip0":"EventBridge","one":"EventBridge는 생긴 일의 내용을 규칙과 견줘서, 맞는 것만 정한 곳으로 보내요.","more":"AWS 서비스에서 생긴 일은 계정마다 처음부터 있는 기본 이벤트 버스(통로)로 들어와요.","x":"EventBridge는 생긴 일의 내용을 규칙과 견줘서, 맞는 것만 정한 곳으로 보내요. AWS 서비스에서 생긴 일은 계정마다 처음부터 있는 기본 이벤트 버스(통로)로 들어와요.","s":"link","b":"link1"},{"t":"다른 회사 서비스의 이벤트","ctx":"꽃집은 상담을 다른 회사의 상담 서비스로 해요. 상담이 새로 들어올 때도 우리 쪽 일을 시작하고 싶어요.","fig":{"k":"row","n":[{"i":"web","l":"상담 서비스","s":"다른 회사"},{"i":"fun","l":"EventBridge","s":"규칙"},{"i":"fn","l":"Lambda","s":"할 일"}],"a":[{"st":"ok"},{"st":"ok"}]},"one":"다른 회사가 인터넷으로 파는 서비스(SaaS) 가운데 연결된 곳의 이벤트도 EventBridge로 받아요.","nou":["EventBridge"],"eg":{"b":"지난 이벤트를 다시 보낼 수 있나요?","t":"네. 이벤트를 모아 두는 아카이브를 만들어 두면, 고친 뒤에 그때의 이벤트를 다시 흘려보낼 수 있어요."},"x":"다른 회사가 인터넷으로 파는 서비스(SaaS) 가운데 연결된 곳의 이벤트도 EventBridge로 받아요.","s":"link","b":"link1"},{"t":"정한 시각에 시작하기","ctx":"이번에는 생긴 일이 없어요. 매일 아침 7시에 어제 주문을 정리하려고 서버를 하루 내내 켜 둬야 할까요?","fig":{"k":"row","n":[{"i":"run","l":"Scheduler","s":"매일 07:00"},{"i":"fn","l":"Lambda","s":"주문 정리"}],"a":[{"l":"시작","st":"ok"}]},"tips":[["Scheduler",{"l":"EventBridge Scheduler","d":"정한 시각이나 주기에 다른 서비스를 불러 주는 기능이에요."}],["매일 07:00",{"d":"되풀이할 수도 있고, 한 번만 할 수도 있어요."}]],"tip0":"Scheduler","one":"EventBridge Scheduler가 정한 시각이나 주기에 맞춰 일을 시작해 줘요.","nou":["EventBridge"],"more":"몇 분 뒤에 처리하면 될 때는 SQS의 지연 큐도 있어요. 메시지를 15분까지 늦춰서 보여 줘요.","x":"EventBridge Scheduler가 정한 시각이나 주기에 맞춰 일을 시작해 줘요. 몇 분 뒤에 처리하면 될 때는 SQS의 지연 큐도 있어요. 메시지를 15분까지 늦춰서 보여 줘요.","s":"link","b":"link1"},{"t":"Step Functions","nou":["Step Functions"],"ctx":"주문 하나에 할 일이 여럿이에요. 결제하고, 꽃을 확보하고, 배송을 잡아요. 어디까지 했는지 누가 기억할까요?","fig":{"k":"row","n":[{"i":"box","l":"결제"},{"i":"box","l":"꽃 확보"},{"i":"box","l":"배송"}],"a":[{"st":"ok"},{"st":"ok"}],"fr":{"f":0,"t":2,"l":"Step Functions","foot":"어디까지 했는지 기억"}},"one":"Step Functions는 여러 단계의 순서와 갈림길을 적어 두면, 지금 어디까지 했는지 챙기며 실행해요.","more":"큐로도 이을 수 있지만, 그러면 어느 주문이 어디까지 갔는지 기록하는 일을 우리가 만들어야 해요.","x":"Step Functions는 여러 단계의 순서와 갈림길을 적어 두면, 지금 어디까지 했는지 챙기며 실행해요. 큐로도 이을 수 있지만, 그러면 어느 주문이 어디까지 갔는지 기록하는 일을 우리가 만들어야 해요.","s":"link","b":"link2"},{"t":"실패하면 어디로 갈지","ctx":"결제는 됐는데 꽃이 다 떨어졌어요. 돈만 받고 멈추면 안 되죠.","fig":{"st":[{"b":"잠깐 안 될 때","k":"row","n":[{"i":"box","l":"꽃 확보"},{"i":"box","l":"꽃 확보"},{"i":"box","l":"배송"}],"a":[{"l":"다시","st":"warn"},{"st":"ok"}],"m":"잠깐의 오류면 정한 횟수만큼 같은 단계를 다시 해 봐요. 그래도 안 되면 옆 그림처럼 해요."},{"b":"끝내 안 될 때","k":"row","n":[{"i":"box","l":"결제"},{"i":"box","l":"꽃 확보","s":"실패","st":"fail"},{"i":"box","l":"결제 취소"}],"a":[{"st":"ok"},{"l":"실패하면","st":"warn"}],"m":"앞에서 한 일을 되돌리는 단계로 보내요. 이 방식을 사가(Saga) 패턴이라고 해요."}]},"one":"단계마다 다시 해 볼 횟수와, 끝내 실패했을 때 갈 곳을 정해요.","nou":[],"x":"단계마다 다시 해 볼 횟수와, 끝내 실패했을 때 갈 곳을 정해요. 잠깐의 오류면 정한 횟수만큼 같은 단계를 다시 해 봐요. 그래도 안 되면 옆 그림처럼 해요. 앞에서 한 일을 되돌리는 단계로 보내요. 이 방식을 사가(Saga) 패턴이라고 해요.","s":"link","b":"link2"},{"t":"사람의 승인 기다리기","ctx":"백만 원이 넘는 화환은 점장이 확인해야 해요. 점장이 내일 볼 수도 있어요.","fig":{"k":"row","n":[{"i":"box","l":"큰 주문"},{"i":"user","l":"점장","s":"승인 대기"},{"i":"box","l":"꽃 확보"}],"a":[{"st":"ok"},{"l":"승인","st":"ok"}]},"one":"Step Functions는 답이 올 때까지 그 단계에서 멈춰 기다릴 수 있어요.","nou":["Step Functions"],"more":"이 기다리기(콜백)는 다음 카드의 표준(Standard) 워크플로에서만 돼요. 기다리는 동안 서버를 켜 둘 필요가 없어요.","x":"Step Functions는 답이 올 때까지 그 단계에서 멈춰 기다릴 수 있어요. 이 기다리기(콜백)는 다음 카드의 표준(Standard) 워크플로에서만 돼요. 기다리는 동안 서버를 켜 둘 필요가 없어요.","s":"link","b":"link2"},{"t":"Standard와 Express","ctx":"Step Functions를 만들 때 두 종류 가운데 하나를 골라야 해요. 나중에 바꿀 수 없어요.","fig":{"st":[{"b":"Standard","k":"row","n":[{"i":"run","l":"주문 처리","s":"최대 1년"},{"i":"db","l":"진행 기록"}],"a":[{"l":"한 번씩","st":"ok"}],"m":"단계를 정확히 한 번씩 실행해요(다시 하도록 정한 것은 빼고요). 결제처럼 두 번 하면 안 되는 일에 맞아요."},{"b":"Express","k":"row","n":[{"i":"docs","l":"센서 기록","s":"아주 많이"},{"i":"run","l":"짧은 처리","s":"최대 5분"}],"a":[{"l":"빠르게","st":"ok"}],"m":"아주 많은 짧은 일에 맞아요. 두 번 실행될 수도 있으니 두 번 해도 괜찮은 일에 써요."}]},"one":"오래 걸리거나 두 번 하면 안 되면 Standard, 짧은 일이 아주 많으면 Express예요.","nou":["Step Functions"],"x":"오래 걸리거나 두 번 하면 안 되면 Standard, 짧은 일이 아주 많으면 Express예요. 단계를 정확히 한 번씩 실행해요(다시 하도록 정한 것은 빼고요). 결제처럼 두 번 하면 안 되는 일에 맞아요. 아주 많은 짧은 일에 맞아요. 두 번 실행될 수도 있으니 두 번 해도 괜찮은 일에 써요.","s":"link","b":"link2"},{"t":"Amazon MQ","nou":["Amazon MQ"],"ctx":"꽃집이 회사를 하나 샀어요. 그 회사 프로그램은 벌써 ActiveMQ라는 다른 큐 프로그램으로 메시지를 주고받아요. SQS로 바꾸려면 코드를 고쳐야 해요.","fig":{"st":[{"b":"SQS로","k":"row","n":[{"i":"scr","l":"쓰던 프로그램","s":"코드 고침"},{"i":"q","l":"SQS 큐"}],"a":[{"l":"다른 방식","st":"neq"}],"m":"SQS는 AWS의 방식으로 불러요. 새로 만드는 프로그램이면 SQS가 더 간단해요."},{"b":"Amazon MQ로","k":"row","n":[{"i":"scr","l":"쓰던 프로그램","s":"거의 그대로"},{"i":"q","l":"Amazon MQ","s":"AWS가 운영"}],"a":[{"l":"JMS · AMQP","st":"ok"}],"m":"JMS, AMQP, MQTT는 여러 프로그램이 함께 쓰는 표준 방식이에요. 연결할 주소만 바꾸면 돼요."}]},"one":"표준 방식으로 메시지를 주고받던 프로그램을 고치지 않고 옮길 때 Amazon MQ를 써요.","x":"표준 방식으로 메시지를 주고받던 프로그램을 고치지 않고 옮길 때 Amazon MQ를 써요. SQS는 AWS의 방식으로 불러요. 새로 만드는 프로그램이면 SQS가 더 간단해요. JMS, AMQP, MQTT는 여러 프로그램이 함께 쓰는 표준 방식이에요. 연결할 주소만 바꾸면 돼요.","s":"link","b":"link3"},{"t":"Kinesis Data Streams","ctx":"손님이 누른 기록을 추천 팀과 통계 팀이 저마다 처음부터 읽고 싶어 해요. 큐는 처리하면 지워서 다시 읽을 수 없어요.","fig":{"k":"fan","up":1,"top":[{"i":"box","l":"누른 기록 (남아 있음)"}],"bottom":[{"i":"box","l":"추천 팀"},{"i":"box","l":"통계 팀"}]},"one":"Kinesis Data Streams는 들어온 기록을 지우지 않고 기간 동안 둬요. 여러 곳이 저마다 읽고 또 읽어요.","more":"큐는 할 일을 나눠 맡을 때, Kinesis는 흘러오는 기록을 함께 볼 때예요. 섹션 20에서 배워요.","nou":[],"x":"Kinesis Data Streams는 들어온 기록을 지우지 않고 기간 동안 둬요. 여러 곳이 저마다 읽고 또 읽어요. 큐는 할 일을 나눠 맡을 때, Kinesis는 흘러오는 기록을 함께 볼 때예요. 섹션 20에서 배워요.","s":"link","b":"link3"},{"t":"Amazon AppFlow","ctx":"고객 관리 서비스(Salesforce)에 있는 손님 명단을 매일 S3로 가져오고 싶어요. 가져오는 프로그램을 만들어야 할까요?","fig":{"k":"row","n":[{"i":"web","l":"Salesforce","s":"다른 회사"},{"i":"edge","l":"AppFlow","s":"매일"},{"i":"bkt","l":"S3","full":1}],"a":[{"l":"명단","st":"ok"},{"st":"ok"}]},"one":"AppFlow는 다른 회사 서비스와 AWS 사이에서 데이터를 옮겨 줘요. 코드를 짜지 않아도 돼요.","more":"EventBridge는 생긴 일을 알리고, AppFlow는 데이터를 옮겨요.","nou":["EventBridge"],"x":"AppFlow는 다른 회사 서비스와 AWS 사이에서 데이터를 옮겨 줘요. 코드를 짜지 않아도 돼요. EventBridge는 생긴 일을 알리고, AppFlow는 데이터를 옮겨요.","s":"link","b":"link3"}],"pairs":[{"names":["서버 늘리기","SQS 큐"],"opts":[{"c":"몰린 10분 동안 거절된 요청이 없어야 해요","pick":[1],"why":"서버는 켜지는 데 시간이 걸려요. 큐가 그동안 받아 둬요."},{"c":"쌓인 요청을 더 빨리 끝내고 싶어요","pick":[0],"why":"큐는 쌓아 둘 뿐 처리를 빠르게 하지는 않아요. 서버 한 대에 밀린 수를 보고 늘려요."},{"c":"받는 서버를 점검하느라 한 시간 꺼요","pick":[1],"why":"큐에 남아 있다가, 서버가 켜지면 꺼내 가요."}],"s":"mid","lab":"saa-10-rush"},{"names":["롱 폴링","밀린 만큼 서버 늘리기","S3에 두고 주소만"],"opts":[{"c":"빈 답이 많아 SQS 요금이 나와요","pick":[0],"why":"메시지가 올 때까지 기다리니 묻는 횟수가 줄어요."},{"c":"메시지에 큰 사진을 담아야 해요","pick":[2],"why":"큐에는 사진이 있는 곳만 넣어요."},{"c":"낮에는 밀리고 밤에는 서버가 놀아요","pick":[1],"why":"서버 한 대에 밀린 수를 기준으로 늘리고 줄여요."}],"s":"mid"},{"names":["가시성 타임아웃","롱 폴링","두 번 와도 한 번만"],"opts":[{"c":"처리하는 도중에 다른 서버가 같은 것을 또 처리해요","pick":[0],"why":"숨기는 시간이 처리 시간보다 짧아요. 더 길게 잡아요."},{"c":"빈 큐에 자꾸 물어서 요금이 나와요","pick":[1],"why":"숨기는 시간이 아니라 기다렸다 받는 시간을 늘려요."},{"c":"표준 큐가 드물게 두 번 줘도 포인트는 한 번만 쌓아요","pick":[2],"why":"숨기는 시간을 늘려도 이런 중복은 남아요. 번호를 보고 건너뛰게 만들어요."}],"s":"sure","lab":"saa-10-twice"},{"names":["DLQ","가시성 타임아웃","DLQ에서 되돌리기"],"opts":[{"c":"깨진 요청 하나가 끝없이 되풀이돼요","pick":[0],"why":"정한 횟수를 넘으면 따로 빠져요. 나머지는 계속 처리돼요."},{"c":"멀쩡한 요청인데 오래 걸려서 DLQ로 빠져요","pick":[1],"why":"끝나기 전에 다시 보여서 꺼낸 횟수가 늘어요. 숨기는 시간을 늘려요."},{"c":"버그를 고쳤고, 빼 둔 것을 다시 처리해요","pick":[2],"why":"원래 큐로 한꺼번에 보내요."}],"s":"sure","lab":"saa-10-twice"},{"names":["SQS 큐","SNS 주제"],"opts":[{"c":"카드 서버 세 대가 일을 나눠 맡아요","pick":[0],"why":"메시지 하나를 한 대가 맡아요. 큐 하나를 세 대가 함께 써요."},{"c":"담당자에게 이메일로 알려요","pick":[1],"why":"큐는 사람에게 보내 주지 않아요."},{"c":"주문 하나를 세 팀이 저마다, 꺼져 있어도 빠짐없이 받아요","pick":[0,1],"why":"주제가 모두에게 보내고, 팀마다 둔 큐가 쌓아 둬요. 팬아웃이에요."}],"s":"tell","lab":"saa-10-fan"},{"names":["구독 필터","큐 정책","DLQ"],"opts":[{"c":"주제를 구독했는데 큐에 아무것도 안 들어와요","pick":[1],"why":"큐가 그 주제를 허락하지 않으면 못 넣어요."},{"c":"배송 팀이 배송 주문만 받고 싶어요","pick":[0],"why":"구독에 조건을 달아요. 보내는 쪽은 그대로예요."},{"c":"끝내 못 보낸 소식을 나중에 확인해요","pick":[2],"why":"구독에 DLQ를 달아 두지 않으면 버려져요."}],"s":"tell"},{"names":["표준 큐","FIFO 큐"],"opts":[{"c":"같은 계좌의 입금과 출금을 차례로 처리해요","pick":[1],"why":"계좌 번호를 그룹 ID로 쓰면 계좌마다 차례를 지켜요."},{"c":"사진을 작게 줄이는 일이 아주 많아요","pick":[0],"why":"어느 사진이 먼저여도 결과가 같아요. 처리량이 큰 쪽이 맞아요."},{"c":"가격을 여러 번 바꾸면 마지막 값이 남아야 해요","pick":[1],"why":"순서가 바뀌면 옛 가격이 남아요."}],"s":"turn","lab":"saa-10-order"},{"names":["메시지 그룹 ID","다시 보낸 것 걸러 주기","가시성 타임아웃"],"opts":[{"c":"FIFO인데 서버를 늘려도 한 대만 일해요","pick":[0],"why":"모두 한 그룹이라 그래요. 서로 기다릴 것만 같은 그룹에 넣어요."},{"c":"답이 안 와서 1분 뒤에 같은 것을 또 넣었어요","pick":[1],"why":"5분 안이면 FIFO 큐가 하나만 받아요."},{"c":"FIFO인데 긴 일이 두 번 처리돼요","pick":[2],"why":"지우기 전에 숨긴 시간이 끝나면 FIFO에서도 다시 나와요."}],"s":"turn","lab":"saa-10-order"},{"names":["SNS","EventBridge 규칙","EventBridge Scheduler"],"opts":[{"c":"서버가 멈췄다는 AWS의 이벤트만 골라 일을 시작해요","pick":[1],"why":"AWS 서비스에서 생긴 일을 받아 내용으로 골라요."},{"c":"한 소식을 수많은 사람의 휴대폰에 보내요","pick":[0],"why":"문자와 앱 알림을 보내 줘요."},{"c":"매달 1일 새벽에 정산을 시작해요","pick":[2],"why":"생긴 일이 아니라 시각이 시작이에요."},{"c":"서버가 멈추면 담당자에게 이메일을 보내요","pick":[1,0],"why":"EventBridge가 골라서 SNS로 넘기고, SNS가 이메일을 보내요."}],"s":"link"},{"names":["EventBridge","Step Functions"],"opts":[{"c":"주문이 생기면 알맞은 곳으로 넘기기만 해요","pick":[0],"why":"보내고 나면 끝이에요. 그 뒤에 어떻게 됐는지는 챙기지 않아요."},{"c":"결제, 꽃 확보, 배송을 잇고 실패하면 결제를 취소해요","pick":[1],"why":"어디까지 했는지 기억하고, 실패했을 때 갈 곳을 정해요."}],"s":"link"},{"names":["Standard","Express"],"opts":[{"c":"점장의 승인을 하루 넘게 기다려요","pick":[0],"why":"최대 1년까지 돌고, 답을 기다리는 콜백도 여기에서만 돼요."},{"c":"2초짜리 기록 처리가 1초에 수만 건이에요","pick":[1],"why":"짧은 일이 아주 많을 때 맞아요. 두 번 해도 괜찮아야 해요."},{"c":"두 번 하면 안 되는 결제 단계가 있어요","pick":[0],"why":"정확히 한 번씩 실행해요."}],"s":"link"},{"names":["SQS 큐","Amazon MQ","Kinesis Data Streams"],"opts":[{"c":"새로 만드는 프로그램에서 할 일을 쌓아 둬요","pick":[0],"why":"가장 간단하고, 서버를 챙길 일도 없어요."},{"c":"JMS로 만든 프로그램을 고치지 않고 옮겨요","pick":[1],"why":"쓰던 표준 방식을 그대로 받아 줘요."},{"c":"같은 기록을 두 팀이 저마다 읽고, 어제 것도 다시 읽어요","pick":[2],"why":"읽어도 지워지지 않고 기간 동안 남아요."}],"s":"link"}],"recall":[{"q":"주문이 몰린 날에도 카드 요청을 잃지 않게 하려면 무엇을 바꿀까요?","a":["웹 서버가 카드 서버를 직접 부르지 않고 SQS 큐에 넣게 해요.","카드 서버는 되는 만큼 꺼내 가요. 서버 수는 한 대에 밀린 수를 보고 늘려요."],"lab":"saa-10-rush"},{"q":"요청이 몰리자 Lambda가 429로 거절하기 시작했어요. 요청을 잃지 않으려면요?","a":["사이에 SQS 큐를 둬요. 쌓아 두고 되는 만큼 처리해요.","동시에 도는 수의 한도를 올려 달라고 할 수도 있지만, 더 몰리면 또 거절돼요."]},{"q":"카드 만들기가 50초 걸리는데 같은 카드가 두 장 나와요. 무엇부터 볼까요?","a":["가시성 타임아웃이 50초보다 짧은지 봐요. 처음 설정은 30초예요.","처리 시간보다 넉넉하게 늘려요."],"lab":"saa-10-twice"},{"q":"원래 큐도 DLQ도 보존 기간이 4일이에요. 3일째에 옮겨진 메시지는 언제 사라질까요?","a":["하루 뒤에 사라져요. 표준 큐는 처음 넣은 때부터 세요.","그래서 DLQ는 원래 큐보다 길게 잡아요."],"lab":"saa-10-twice"},{"q":"주문 하나를 카드 팀과 포인트 팀이 모두 받고, 포인트 서버가 이틀 꺼져도 안 빠지게 하려면요?","a":["SNS 주제를 두고, 팀마다 SQS 큐를 하나씩 구독시켜요.","큐 하나를 두 팀이 같이 쓰면 주문을 나눠 갖게 돼요."],"lab":"saa-10-fan"},{"q":"SNS가 우리 서버로 끝내 못 보낸 소식은 어디에 남을까요?","a":["아무 데도 안 남아요. 구독에 DLQ를 달아 둬야 거기에 남아요.","받는 서버가 오래 꺼질 수 있으면 사이에 SQS 큐를 둬요."]},{"q":"주문마다 차례를 지키면서 서버 여러 대가 함께 일하게 하려면요?","a":["FIFO 큐를 쓰고, 주문 번호를 메시지 그룹 ID로 넣어요.","모두 같은 그룹이면 한 대만 일해요."],"lab":"saa-10-order"},{"q":"FIFO 큐를 쓰면 가시성 타임아웃은 신경 쓰지 않아도 될까요?","a":["아니요. 꺼내고 지우지 않으면 FIFO에서도 다시 나와요.","5분 안에 걸러 주는 것은 다시 \"보낸\" 메시지예요."],"lab":"saa-10-order"},{"q":"매일 밤 2시에 10분짜리 정리를 시작하려고 서버를 켜 둘까요?","a":["EventBridge Scheduler로 그 시각에 Lambda 같은 것을 불러요.","하루 내내 서버를 켜 둘 필요가 없어요."]},{"q":"여러 단계 가운데 하나가 사람의 승인을 며칠 기다려요. 무엇으로 만들까요?","a":["Step Functions의 Standard로 만들어요.","Express는 5분까지만 돌고, 답을 기다리는 콜백도 안 돼요."]},{"q":"AMQP로 메시지를 주고받는 프로그램을 코드를 거의 안 고치고 AWS로 옮기려면요?","a":["Amazon MQ를 써요.","새로 만드는 프로그램이라면 SQS와 SNS가 더 간단해요."]}],"needs":[{"s":"mid","need":"요청이 {몰려도 잃지 않고} 받는 서버가 되는 만큼 처리","pick":"SQS 큐","why":"받는 쪽이 꺼내 갈 때까지 쌓아 둬요."},{"s":"mid","need":"{큐에 밀린 양}에 맞춰 서버를 늘리고 줄이기","pick":"서버 한 대에 밀린 수","why":"큐에 쌓인 수를 서버 수로 나눠요. 답을 기다리는 일이 많으면 CPU로는 몰린 것을 몰라요."},{"s":"mid","need":"몰린 요청을 {Lambda가 거절}하지 않게","pick":"SQS 큐","why":"Lambda가 큐에서 묶음으로 꺼내 가요."},{"s":"mid","need":"{빈 응답}이 많아 드는 SQS 요금 줄이기","pick":"롱 폴링","why":"최대 20초까지 기다렸다 답해요."},{"s":"mid","need":"메시지에 담기에는 {큰 파일}을 넘기기","pick":"S3","why":"파일은 S3에 두고, 큐에는 어디 있는지만 넣어요."},{"s":"sure","need":"{처리 도중에} 같은 메시지가 또 처리됨","pick":"가시성 타임아웃","why":"처리 시간보다 길게 잡아요. 기본 30초, 최대 12시간이에요."},{"s":"sure","need":"{계속 실패하는} 메시지를 떼어 내 원인 보기","pick":"DLQ","why":"정한 횟수를 넘으면 옮겨져요. 보존 기간은 원래 큐보다 길게 잡아요."},{"s":"sure","need":"고친 뒤 {실패했던 것을 다시} 처리","pick":"재처리(Redrive)","why":"DLQ에서 원래 큐로 한꺼번에 보내요."},{"s":"sure","need":"드물게 {두 번 와도} 결과는 한 번","pick":"멱등성","why":"번호를 보고 이미 한 일은 건너뛰어요."},{"s":"tell","need":"메시지 하나를 {여러 시스템이 저마다} 처리","pick":"SNS 주제 + SQS 큐","why":"주제 뒤에 시스템마다 큐를 하나씩 둬요(팬아웃)."},{"s":"tell","need":"{이메일, 문자, 앱 알림} 보내기","pick":"SNS","why":"큐는 사람에게 보내 주지 않아요."},{"s":"tell","need":"구독하는 곳마다 {필요한 것만} 받기","pick":"필터 정책","why":"구독에 조건을 달아요. 보내는 쪽은 그대로예요."},{"s":"tell","need":"주제가 {큐에 넣도록 허락}하기","pick":"큐 정책","why":"큐에 그 주제를 허락한다고 적어요."},{"s":"turn","need":"같은 주문이나 계좌의 {순서를 지키기}","pick":"FIFO 큐 + 메시지 그룹 ID","why":"같은 그룹끼리만 차례를 지키고, 다른 그룹은 함께 처리해요."},{"s":"turn","need":"{다시 보낸} 같은 메시지를 큐가 걸러 내기","pick":"FIFO 큐","why":"5분 안에 다시 보낸 것을 걸러요."},{"s":"turn","need":"순서는 상관없고 {처리량이 아주 많음}","pick":"표준 큐","why":"거의 한도가 없어요. FIFO는 기본이 1초에 300번, 묶으면 3,000건이에요."},{"s":"link","need":"{AWS에서 생긴 일이나 SaaS 이벤트}를 내용으로 골라 보내기","pick":"EventBridge 규칙","why":"맞는 것만 정한 곳으로 보내요."},{"s":"link","need":"{정한 시각이나 주기}에 시작","pick":"EventBridge Scheduler","why":"한 번만 할 수도, 되풀이할 수도 있어요."},{"s":"link","need":"{여러 단계}를 잇고, 실패하면 되돌리고, {승인을 기다림}","pick":"Step Functions(Standard)","why":"최대 1년, 정확히 한 번씩 실행해요."},{"s":"link","need":"{5분 안에 끝나는} 일을 아주 많이","pick":"Step Functions(Express)","why":"두 번 실행돼도 괜찮은 일이어야 해요."},{"s":"link","need":"{JMS, AMQP, MQTT}를 쓰는 프로그램을 고치지 않고 옮기기","pick":"Amazon MQ","why":"ActiveMQ와 RabbitMQ를 AWS가 운영해 줘요."},{"s":"link","need":"같은 기록을 여러 곳이 {저마다, 다시} 읽기","pick":"Kinesis Data Streams","why":"읽어도 지워지지 않아요. 섹션 20에서 배워요."},{"s":"link","need":"{SaaS의 데이터}를 AWS로 옮기기","pick":"Amazon AppFlow","why":"코드 없이 정한 때마다 옮겨요."}],"labs":[{"id":"saa-10-rush","title":"새벽 두 시까지 다시 보낸 카드","kind":"실습"},{"id":"saa-10-twice","title":"꽃다발이 두 개 왔어요","kind":"실습"},{"id":"saa-10-fan","title":"카드가 안 나온 주문","kind":"실습"},{"id":"saa-10-order","title":"취소했는데 꽃이 왔어요","kind":"실습"},{"id":"saa-10-commute","title":"출퇴근 복습 13문제","kind":"복습"}],"labsLive":true,"terms":[{"t":"리전","d":"AWS 데이터 센터가 모여 있는 지역이에요. 서울, 도쿄처럼 지역마다 따로예요."},{"t":"SQS","d":"Simple Queue Service. 할 일을 쌓아 두고 꺼내 가게 하는 서비스예요."},{"t":"SNS","d":"Simple Notification Service. 한 소식을 등록한 모두에게 보내는 서비스예요."},{"t":"Lambda","d":"서버 없이 코드만 올려 돌리는 서비스예요. 섹션 14에서 배워요."},{"t":"EventBridge","d":"생긴 일을 받아서 규칙에 맞는 것만 정한 곳으로 보내는 서비스예요."},{"t":"Step Functions","d":"여러 단계의 일을 순서대로 챙기며 실행하는 서비스예요. 마지막 단계에서 봐요."},{"t":"DLQ","d":"배달 못한 편지 대기열(Dead-Letter Queue). 계속 실패한 메시지를 따로 모으는 큐예요."},{"t":"FIFO","d":"First-In-First-Out. 먼저 들어온 것이 먼저 나간다는 뜻이에요. 차례를 지키는 큐와 주제에 붙어요."},{"t":"표준 큐","d":"처음에 만들어지는 보통 큐예요. 아주 많이 받지만 순서와 한 번만 주는 것은 약속하지 않아요."},{"t":"가시성 타임아웃","d":"꺼낸 메시지를 다른 서버에게 숨겨 두는 시간이에요."},{"t":"S3","d":"Simple Storage Service. 파일을 맡아 주는 서비스예요. 섹션 5에서 배워요."},{"t":"KMS","d":"Key Management Service. 암호 열쇠를 만들고, 누가 쓸 수 있는지 정하는 서비스예요."},{"t":"CPU","d":"서버가 계산하는 데 얼마나 바쁜지 볼 때 쓰는 숫자예요. 답을 기다리는 동안에는 낮아요.","on":1},{"t":"SaaS","d":"Software as a Service. 다른 회사가 만들어 인터넷으로 쓰게 해 주는 프로그램이에요."}]};
+D.concepts.forEach(c => { if (c.tips) c.tips = Object.fromEntries(c.tips); });
+const LAB = 'https://aws-reps.vercel.app/labs/';
+const KEY = 'sqs-overview-1';
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 짧은 코드 낱말은 가운데에서 줄이 바뀌지 않게 한다 (cfn-signal 같은 것)
+const codeEl = x => `<code${x.length <= 22 ? ' class="nb"' : ''}>${esc(x)}</code>`;
+const code = s => String(s).split(/(`[^`]+`)/).map(seg => seg.startsWith('`') && seg.length > 2 ? codeEl(seg.slice(1, -1)) : esc(seg)).join('');
+const mark = s => code(s).replace(/\{([^}]+)\}/g, '<mark>$1</mark>');
+const plain = s => s.replace(/[`{}]/g, '');
+const labOf = id => D.labs.find(l => l.id === id);
+const labA = (id, inner, cls) => !D.labsLive ? `<div ${cls ? `class="${cls}" ` : ''}data-lab="${id}">${inner}</div>` : `<a ${cls ? `class="${cls}" ` : ''}href="${LAB}${id}" target="_blank" rel="noopener" data-lab="${id}">${inner}</a>`;
+
+/* ── 저장. 막히면 메모리만 쓴다. */
+const fresh = () => ({ v: 1, seen: {}, again: {}, pos: '' });
+let storeOK = true;
+let S = (() => {
+  try {
+    const t = localStorage.getItem(KEY);
+    localStorage.setItem(KEY + ':probe', '1'); localStorage.removeItem(KEY + ':probe');
+    const o = t && JSON.parse(t);
+    if (o && o.v === 1 && o.seen && typeof o.seen === 'object' && o.again && typeof o.again === 'object') return { v: 1, seen: o.seen, again: o.again, pos: typeof o.pos === 'string' ? o.pos : '' };
+  } catch (e) { storeOK = false; }
+  return fresh();
+})();
+function save() { if (!storeOK) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storeOK = false; } }
+
+/* ── 화면 순서 */
+const stageOf = id => D.stages.find(s => s.id === id);
+const bundlesOf = st => D.bundles.filter(b => b.s === st);
+const SEQ = [];
+D.stages.forEach(st => { SEQ.push('s/' + st.id); bundlesOf(st.id).forEach(b => { b.items.forEach((_, i) => SEQ.push(`b/${b.id}/${i + 1}`)); SEQ.push(`b/${b.id}/end`); }); });
+SEQ.push('done');
+const key = it => it[0] + it[1];
+const stageRecalls = st => bundlesOf(st).flatMap(b => b.items.filter(i => i[0] === 'r').map(i => i[1]));
+const lastWrap = st => { const bs = bundlesOf(st); return `b/${bs[bs.length - 1].id}/end`; };
+const afterStage = st => { const i = D.stages.findIndex(s => s.id === st); return i < D.stages.length - 1 ? 's/' + D.stages[i + 1].id : 'done'; };
+function nextOf(r) {
+  const p = r.split('/');
+  if (p[0] === 'again') { const list = stageRecalls(p[1]), nx = list.slice(list.indexOf(+p[2]) + 1).find(i => S.again['r' + i]); return nx != null ? `again/${p[1]}/${nx}` : afterStage(p[1]); }
+  const i = SEQ.indexOf(r); if (i < 0 || i === SEQ.length - 1) return null;
+  if (p[0] === 'b' && p[2] === 'end') { const st = D.bundles.find(b => b.id === p[1]).s; if (r === lastWrap(st)) { const f = stageRecalls(st).find(i => S.again['r' + i]); if (f != null) return `again/${st}/${f}`; } }
+  return SEQ[i + 1];
+}
+function prevOf(r) {
+  const p = r.split('/');
+  if (p[0] === 'again') { const list = stageRecalls(p[1]), pv = list.slice(0, list.indexOf(+p[2])).reverse().find(i => S.again['r' + i]); return pv != null ? `again/${p[1]}/${pv}` : lastWrap(p[1]); }
+  const i = SEQ.indexOf(r); return i > 0 ? SEQ[i - 1] : null;
+}
+const orderOf = r => { const p = r.split('/'); if (p[0] === 'again') return SEQ.indexOf(lastWrap(p[1])) + .5; const i = SEQ.indexOf(r); return i; };
+const doneIn = b => b.items.filter(it => S.seen[key(it)]).length;
+const totals = () => { const t = { c: 0, p: 0, r: 0 }, d = { c: 0, p: 0, r: 0 }; D.bundles.forEach(b => b.items.forEach(it => { t[it[0]]++; if (S.seen[key(it)]) d[it[0]]++; })); return { t, d }; };
+
+/* ── 눌러서 뜻 보는 말. on 이 붙은 말은 카드가 고른 것(ct)만 밑줄을 긋는다. 코드 글자로 적힌 말도 된다. */
+const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const GTERMS = D.terms.filter(t => !t.on).map(t => t.t), RE_CACHE = {};
+function termRe(ct) {
+  const k = (ct || []).join('|');
+  if (!RE_CACHE[k]) { const list = GTERMS.concat((ct || []).filter(n => !D.terms.find(t => t.t === n).code)); RE_CACHE[k] = new RegExp(list.sort((a, b) => b.length - a.length).map(reEsc).join('|'), 'g'); }
+  return RE_CACHE[k];
+}
+// 단추(button)는 한 덩어리라 뒤의 조사가 다음 줄로 떨어진다. 그래서 글자처럼 흐르는 span 에 단추 구실을 준다.
+function rich(s, used, ct) {
+  const btn = (m, inner) => used.has(m) ? inner : (used.add(m), `<span class="term" role="button" tabindex="0" data-term="${esc(m)}" data-fk="t-${esc(m)}" aria-expanded="${ui.term === m}">${inner}</span>`);
+  const re = termRe(ct);
+  return s.split(/(`[^`]+`)/).map(seg => {
+    if (seg.startsWith('`') && seg.length > 2) { const x = seg.slice(1, -1); return ct && ct.includes(x) ? btn(x, codeEl(x)) : codeEl(x); }
+    return esc(seg).replace(re, m => btn(m, m));
+  }).join('');
+}
+const termNote = () => { const t = ui.term && D.terms.find(x => x.t === ui.term); return t ? `<p class="termnote xnote" role="note"><b>${esc(t.t)}</b>${code(t.d)}</p>` : ''; };
+
+/* ── 그림 글자의 뜻. 그림을 그리는 동안 TIPS 에 있는 글자를 만나면 누를 수 있게 감싼다. */
+let TIPS = null, TIPON = null, TIPN = 0, TIPSEEN = [];
+function tipWrap(k, inner, hit, ul) {
+  if (!TIPS || !TIPS[k]) return inner;
+  TIPSEEN.push(k);
+  return `<g class="tip" tabindex="0" role="button" data-tip="${esc(k)}" data-fk="tip-${TIPN++}" aria-pressed="${k === TIPON}" aria-label="${esc(k)} 설명 보기"><rect class="hit" x="${r1(hit[0])}" y="${r1(hit[1])}" width="${r1(hit[2])}" height="${r1(hit[3])}" rx="7"/>${inner}${ul ? `<path class="tipline" d="M${r1(ul[0])} ${r1(ul[2])}H${r1(ul[1])}"/>` : ''}</g>`;
+}
+function setTip(k) {
+  const x = app.querySelector('.tips>.xnote');
+  if (ui.tip === k && !x) return;
+  if (x) { x.remove(); ui.term = null; ui.eg = false; app.querySelectorAll('.term,.egbtn').forEach(el => el.setAttribute('aria-expanded', 'false')); }
+  ui.tip = k;
+  app.querySelectorAll('[data-tip]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.tip === k)));
+  app.querySelectorAll('.tips>[data-tn]').forEach(el => { const on = el.dataset.tn === k; el.classList.toggle('on', on); if (on) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true'); });
+}
+
+/* ── 그림 부품 */
+const W = 320, H = 170, r1 = n => Math.round(n * 10) / 10;
+const tw = (s, px, mono) => { let w = 0; for (const ch of String(s)) w += ch.codePointAt(0) > 0x2e7f ? px : ch === ' ' ? px * .32 : mono ? px * .6 : px * .57; return w; };
+function T(x, y, s, cls) {
+  const t = `<text x="${r1(x)}" y="${r1(y)}" class="${cls}">${esc(s)}</text>`;
+  if (!TIPS || !TIPS[s]) return t;
+  const c = cls.split(' '), px = c.includes('l') ? 11.5 : 10.5, w = tw(s, px, c.includes('m')), x0 = c.includes('pt') || c.includes('fl') ? x : c.includes('rl') ? x - w : x - w / 2;
+  return tipWrap(s, t, [x0 - 8, y - 17, w + 16, 26], [x0, x0 + w, y + 2.6]);
+}
+function pill(cx, cy, s, tone, mono) {
+  const px = mono ? 9.5 : 10.5, w = tw(s, px, mono) + 14;
+  const g = `<g class="pill ${tone || ''}${mono ? ' mono' : ''}"><rect x="${r1(cx - w / 2)}" y="${cy - 9}" width="${r1(w)}" height="18" rx="9"/><text x="${r1(cx)}" y="${cy + 3.6}" text-anchor="middle" style="font-size:${px}px">${esc(s)}</text></g>`;
+  return tipWrap(s, g, [cx - w / 2 - 4, cy - 15, w + 8, 30], [cx - w / 2 + 7, cx + w / 2 - 7, cy + 6.3]);
+}
+const IC = {
+  fun: () => '<path class="sh" d="M-16-14h32l-12 14v13l-8 4v-17z"/>',
+  mag: () => '<circle class="sh" cx="-3" cy="-3" r="11.5"/><path class="ln" d="M5.500 5.500l10 10" style="stroke-width:3"/><path class="ln thin" d="M-9-5h12M-9 0h8"/>',
+  door: () => '<path class="sh" d="M-12 16v-32h24v32z"/><path class="ln" d="M-17 16h34"/><circle class="dot" cx="6.500" cy="1" r="1.8"/>',
+  run: () => '<rect class="sh" x="-15" y="-16" width="30" height="32" rx="5"/><path class="ln" d="M-10-8l2.500 2.500 4-4.500M-10 1l2.500 2.500 4-4.500M-10 10l2.500 2.500 4-4.500"/><path class="ln thin" d="M1-7h9M1 2h9M1 11h9"/>',
+  out: () => '<path class="sh" d="M-16 2v13h32v-13"/><path class="ln" d="M0 8v-22M-7-7l7-8 7 8"/>',
+  vid: () => '<rect class="sh" x="-17" y="-13" width="34" height="26" rx="4"/><path class="ln" d="M-4-5.500l9 5.500-9 5.500z"/>',
+  docs: () => '<path class="sh" d="M-17-13h13l5 5v19h-18z"/><path class="sh" d="M-10-9h13l5 5v19h-18z"/><path class="sh" d="M-3-5h13l5 5v19h-18z"/>',
+  zip: () => '<path class="sh" d="M-12-17h15l9 9v25h-24z"/><path class="ln" d="M3-17v9h9"/><path class="ln dash" d="M-4-15v20"/><rect class="ln" x="-7" y="5" width="6" height="7" rx="1.5"/>',
+  disk: () => '<rect class="sh" x="-18" y="-9" width="36" height="20" rx="4"/><path class="ln" d="M-18 3h36"/><circle class="dot" cx="12" cy="7" r="1.6"/><path class="ln thin" d="M-13-3h26"/>',
+  edge: () => '<circle class="sh" cx="0" cy="0" r="16"/><ellipse class="ln" cx="0" cy="0" rx="7" ry="16"/><path class="ln" d="M-16 0h32"/>',
+  web: () => '<rect class="sh" x="-18" y="-14" width="36" height="28" rx="4"/><path class="ln" d="M-18-6h36"/><circle class="dot" cx="-13.500" cy="-10" r="1.3"/><circle class="dot" cx="-9" cy="-10" r="1.3"/><path class="ln thin" d="M-12 1h24M-12 7h15"/>',
+  key: () => '<circle class="sh" cx="-8" cy="0" r="8"/><path class="ln" d="M0 0h16M11 0v6M16 0v5"/><circle class="dot" cx="-9.500" cy="0" r="1.8"/>',
+  phone: () => '<rect class="sh" x="-9" y="-17" width="18" height="34" rx="4"/><path class="ln" d="M-3 12h6"/><path class="ln thin" d="M-5-8h10M-5-3h10"/>',
+  lock: () => '<path class="ln" d="M-7-3v-5a7 7 0 0 1 14 0v5"/><rect class="sh" x="-12" y="-3" width="24" height="18" rx="4"/><circle class="dot" cx="0" cy="6" r="2"/>',
+  bell: () => '<path class="sh" d="M-12 9c4-4 2-9 3-14a9 9 0 0 1 18 0c1 5-1 10 3 14z"/><path class="ln" d="M-3 13a3.200 3.200 0 0 0 6 0"/>',
+  q: () => '<rect class="sh" x="-18" y="-8" width="10" height="16" rx="2"/><rect class="sh" x="-5" y="-8" width="10" height="16" rx="2"/><rect class="sh" x="8" y="-8" width="10" height="16" rx="2"/>',
+  doc: () => '<path class="sh" d="M-12-17h15l9 9v25h-24z"/><path class="ln" d="M3-17v9h9"/><path class="ln thin" d="M-7-2h14M-7 4h14M-7 10h9"/>',
+  srv: n => `<g${n.big ? ' transform="scale(1.28)"' : ''}><rect class="sh" x="-17" y="-14" width="34" height="28" rx="5"/><path class="ln" d="M-17 0h34"/><circle class="dot" cx="-10.500" cy="-7" r="1.8"/><circle class="dot" cx="-10.500" cy="7" r="1.8"/><path class="ln thin" d="M-4-7h14M-4 7h14"/></g>`,
+  db: n => '<path class="sh" d="M-14-10v21c0 7.300 28 7.300 28 0v-21"/><ellipse class="sh" cx="0" cy="-10" rx="14" ry="5.5"/><path class="ln thin" d="M-14 1c0 7.300 28 7.300 28 0"/>' + (n.full ? '<circle class="dot" cx="-6" cy="4" r="1.7"/><circle class="dot" cx="0" cy="6" r="1.7"/><circle class="dot" cx="6" cy="4" r="1.7"/>' : ''),
+  snap: () => '<path class="sh dash" d="M-14-10v21c0 7.300 28 7.300 28 0v-21"/><ellipse class="sh dash" cx="0" cy="-10" rx="14" ry="5.5"/>',
+  bkt: n => (n.full ? '<rect class="sh" x="-9" y="-22" width="8" height="11" rx="1.5"/><rect class="sh" x="1" y="-20" width="8" height="10" rx="1.5"/>' : '') + '<path class="sh" d="M-15-11h30l-4 26h-22z"/><ellipse class="sh" cx="0" cy="-11" rx="15" ry="4.5"/>',
+  fn: () => '<rect class="sh" x="-15" y="-15" width="30" height="30" rx="7"/><path class="ln" d="M-5.500-8h3l7.500 16M-5.500 8l5-9.500"/>',
+  cfn: () => '<path class="sh" d="M0-16l17 7.500-17 7.500-17-7.500z"/><path class="ln" d="M-17-1l17 7.500 17-7.500M-17 6.500l17 7.500 17-7.500"/>',
+  user: () => '<circle class="sh" cx="0" cy="-8" r="7.5"/><path class="sh" d="M-14 16c0-9.500 6-13 14-13s14 3.500 14 13z"/>',
+  scr: () => '<rect class="sh" x="-17" y="-14" width="34" height="23" rx="4"/><path class="ln" d="M-7 15h14M0 9v6"/><path class="ln thin" d="M-10-6h12M-10-1h18"/>',
+  safe: () => '<rect class="sh" x="-15" y="-14" width="30" height="28" rx="5"/><circle class="ln" cx="2" cy="0" r="6"/><path class="ln" d="M2-3v3h3M-10-6v12"/>',
+  stk: () => '<rect class="sh dash" x="-18" y="-15" width="36" height="30" rx="7"/><rect class="ln" x="-11" y="-7" width="9" height="9" rx="2"/><rect class="ln" x="2" y="-1" width="9" height="9" rx="2"/>',
+  gate: () => '<path class="sh" d="M0-16l13 5v8c0 9-5.500 14.500-13 18-7.500-3.500-13-9-13-18v-8z"/>',
+};
+const ckBadge = (x, y) => `<g class="bdg ok" transform="translate(${x} ${y})"><circle r="7"/><path d="M-3.200 0l2.300 2.400 4.200-4.800"/></g>`;
+const noBadge = (x, y) => `<g class="bdg bad" transform="translate(${x} ${y})"><circle r="7"/><path d="M0-3.500v4M0 3.400v.2"/></g>`;
+const lockMark = (x, y) => `<g transform="translate(${x} ${y})"><path class="ln" d="M-3.500-1v-3a3.500 3.500 0 0 1 7 0v3"/><rect class="sh" x="-6" y="-1" width="12" height="9" rx="2.500" style="fill:var(--ink)"/></g>`;
+const listSize = n => ({ w: Math.max(tw(n.t || '', 10.5) + 18, ...n.rows.map(r => tw(typeof r === 'string' ? r : r.t, 10) + (typeof r === 'string' ? 18 : 30))), h: 24 + n.rows.length * 15 });
+const halfW = n => n.i === 'list' ? listSize(n).w / 2 : n.i === 'inp' ? Math.max(tw(n.v, 10.5, 1) + 36, 72) / 2 : n.i === 'box' ? (tw(n.l, 11.5) + (n.wide ? 44 : 22)) / 2 : n.big ? 23 : 19;
+const slotW = n => Math.max(halfW(n) * 2, n.i === 'box' || n.i === 'list' ? 0 : tw(n.l || '', 11.5), tw(n.s || '', 10.5), n.tag ? tw(n.tag, n.mono ? 9.5 : 10.5, n.mono) + 14 : 0);
+function node(n, cx, cy) {
+  if (n.st === 'hidden') return '';
+  let g = `<g class="n-${n.st || 'ok'}"><g transform="translate(${r1(cx)} ${cy})">`;
+  if (n.i === 'list') {
+    const { w, h } = listSize(n);
+    g += `<rect class="panel" x="${r1(-w / 2)}" y="${-h / 2}" width="${r1(w)}" height="${h}" rx="7"/>` + T(-w / 2 + 9, -h / 2 + 15, n.t, 'pt');
+    n.rows.forEach((r, i) => { const y = -h / 2 + 31 + i * 15; g += typeof r === 'string' ? T(-w / 2 + 9, y, r, 'pr m') : `<text x="${r1(-w / 2 + 9)}" y="${y}" class="pr ${r.no ? 'no' : 'yes'}">${r.no ? '' : '✓ '}${esc(r.t)}</text>`; });
+  } else if (n.i === 'inp') {
+    const w = halfW(n) * 2;
+    g += `<rect class="sh" x="${r1(-w / 2)}" y="-13" width="${r1(w)}" height="26" rx="6"/><path class="ln" d="M${r1(w / 2 - 9)}-4l-4 6-4-6" style="stroke-width:1.4"/>` + `<text x="${r1(-w / 2 + 8)}" y="3.800" class="m" style="font-size:10.500px;font-weight:700">${esc(n.v)}</text>`;
+  } else if (n.i === 'box') {
+    const w = halfW(n) * 2;
+    g += `<rect class="sh${n.wide ? ' hl' : ''}" x="${r1(-w / 2)}" y="-14" width="${r1(w)}" height="28" rx="8"/><text y="4" class="l">${esc(n.l)}</text>`;
+  } else g += IC[n.i](n);
+  if (n.st === 'gone') g += '<path class="x" d="M-11-11l22 22M11-11l-22 22"/>';
+  g += '</g>';
+  if (n.lock) g += lockMark(r1(cx + 17), cy - 14);
+  if (n.st === 'keep') g += ckBadge(r1(cx + 15), cy - 15);
+  if (n.st === 'fail') g += noBadge(r1(cx + 15), cy - 15);
+  g += '</g>';
+  if (n.i === 'box' && !n.s && !n.tag) { const w = halfW(n) * 2, lw = tw(n.l, 11.5); return tipWrap(n.l, g, [cx - w / 2 - 3, cy - 19, w + 6, 38], [cx - lw / 2, cx + lw / 2, cy + 8.5]); }
+  if (n.i !== 'box' && n.l) g += T(cx, cy + 34, n.l, 'l');
+  if (n.s) g += T(cx, cy + (n.i === 'box' ? 30 : 48), n.s, 's' + (/^[a-z0-9.]+$/i.test(n.s) ? ' m' : ''));
+  if (n.tag) g += pill(cx, cy - 34, n.tag, n.tt, n.mono);
+  return g;
+}
+function arrow(x1, x2, y, a) {
+  const st = a.st || '', mid = (x1 + x2) / 2;
+  if (st === 'none' || x2 - x1 < 8) return '';
+  const lab0 = a.l ? `<text x="${r1(mid)}" y="${y - (st === 'neq' ? 16 : 8)}" class="al ${st === 'badleft' ? 'bad' : st === 'neq' ? 'warn' : st}${a.mono ? ' m' : ''}"${a.mono ? ' style="font-size:9.500px"' : ''}>${esc(a.l)}</text>` : '';
+  const lw = a.l ? tw(a.l, a.mono ? 9.5 : 10.5, a.mono) : 0, lab = a.l ? tipWrap(a.l, lab0, [mid - lw / 2 - 7, y - 25, lw + 14, 26], [mid - lw / 2, mid + lw / 2, y - 5]) : '';
+  const hd = (x, d) => `M${r1(x - 6 * d)} ${y - 4.5}L${r1(x)} ${y}L${r1(x - 6 * d)} ${y + 4.5}`;
+  const X = x => `<path class="x" d="M${r1(x - 5)} ${y - 5}l10 10M${r1(x + 5)} ${y - 5}l-10 10"/>`;
+  if (st === 'hide') return `<path class="ar hide" d="M${r1(x1)} ${y}H${r1(x2)}"/>` + lab;
+  if (st === 'neq') return `<path class="ar warn dashed" d="M${r1(x1)} ${y}H${r1(x2)}"/><circle cx="${r1(mid)}" cy="${y}" r="10" style="fill:var(--amber-soft);stroke:var(--amber);stroke-width:1.5"/><text x="${r1(mid)}" y="${y + 4.5}" text-anchor="middle" style="font-size:14px;font-weight:800;fill:var(--amber-text)">≠</text>` + lab;
+  if (st === 'cmp') return `<path class="ar dashed" d="M${r1(x1)} ${y}H${r1(x2)}${hd(x2, 1)}${hd(x1, -1)}"/>` + lab;
+  if (st === 'bad') return `<path class="ar bad" d="M${r1(x1)} ${y}H${r1(mid - 2)}"/>${X(mid + 6)}` + lab;
+  if (st === 'badleft') return `<path class="ar bad" d="M${r1(x2)} ${y}H${r1(mid + 2)}"/>${X(mid - 6)}` + lab;
+  if (st === 'left') return `<path class="ar" d="M${r1(x2)} ${y}H${r1(x1)}${hd(x1, -1)}"/>` + lab;
+  return `<path class="ar ${st}" d="M${r1(x1)} ${y}H${r1(x2)}${hd(x2, 1)}"/>` + lab;
+}
+function spreadRow(ns, as, fr) {
+  const ws = ns.map(slotW), pad = fr ? 26 : 14;
+  let gs = ns.slice(1).map((_, i) => { const a = (as || [])[i] || {}; let g = a.st === 'none' ? 30 : a.l ? Math.max(tw(a.l, a.mono ? 9.5 : 10.5, a.mono) + 28, 54) : 46; if (fr && (i + 1 === fr.f || i === fr.t)) g += 16; return g; });
+  const sw = ws.reduce((a, b) => a + b, 0), avail = W - 2 * pad - sw, sg = gs.reduce((a, b) => a + b, 0) || 1;
+  const k = avail < sg ? avail / sg : Math.min(avail / sg, 1.55);
+  gs = gs.map(g => g * k);
+  let x = (W - sw - gs.reduce((a, b) => a + b, 0)) / 2;
+  return ns.map((n, i) => { const c = x + ws[i] / 2; x += ws[i] + (gs[i] || 0); return c; });
+}
+function spread(ns, pad) {
+  const ws = ns.map(slotW), total = ws.reduce((a, b) => a + b, 0), gap = ns.length > 1 ? (W - 2 * pad - total) / (ns.length - 1) : 0;
+  let x = ns.length > 1 ? pad : (W - total) / 2;
+  return ns.map((n, i) => { const c = x + ws[i] / 2; x += ws[i] + gap; return c; });
+}
+const FIG = {
+  row(f) {
+    const ns = f.n, cy = f.under ? 62 : 76, cx = spreadRow(ns, f.a, f.fr);
+    let g = '', fx1, fx2;
+    if (f.fr) {
+      fx1 = cx[f.fr.f] - slotW(ns[f.fr.f]) / 2 - 12; fx2 = cx[f.fr.t] + slotW(ns[f.fr.t]) / 2 + 12;
+      g += `<rect class="frame ${f.fr.st || ''}" x="${r1(fx1)}" y="26" width="${r1(fx2 - fx1)}" height="110" rx="12"/>` + T(fx1 + 4, 19, f.fr.l, 'fl') + (f.fr.foot ? T(fx2 - 4, 19, f.fr.foot, 'ff') : '');
+    }
+    (f.a || []).forEach((a, i) => {
+      let x1 = cx[i] + halfW(ns[i]) + 6, x2 = cx[i + 1] - halfW(ns[i + 1]) - 6;
+      if (f.fr && i + 1 === f.fr.f) x2 = fx1 - 4;
+      if (f.fr && i === f.fr.t) x1 = fx2 + 4;
+      if (ns[i + 1].st === 'hidden' || ns[i].st === 'hidden') return;
+      g += arrow(x1, x2, cy, a);
+    });
+    ns.forEach((n, i) => g += node(n, cx[i], cy));
+    if (f.chip) g += pill(W / 2, 155, f.chip, f.chipTone || '', /^[A-Z_]+$/.test(f.chip.split(' ')[0]));
+    if (f.back) { const a = cx[0], b = cx[ns.length - 1]; g += `<path class="ar warn" d="M${r1(b)} ${cy + 42}C${r1(b)} ${cy + 74} ${r1(a)} ${cy + 74} ${r1(a)} ${cy + 44}M${r1(a - 5)} ${cy + 50}L${r1(a)} ${cy + 43}L${r1(a + 5)} ${cy + 50}"/><text x="${W / 2}" y="${cy + 62}" class="al warn">${esc(f.back)}</text>`; }
+    if (f.under) { const ws = f.under.chips.map(c => tw(c, 10.5) + 14), tot = ws.reduce((a, b) => a + b, 0) + 8 * (ws.length - 1); let x = (W - tot) / 2; f.under.chips.forEach((c, i) => { g += pill(x + ws[i] / 2, 134, c, 'dim'); x += ws[i] + 8; }); g += T(W / 2, 160, f.under.l, 's'); }
+    return g;
+  },
+  paper(f) {
+    const x = 34, w = 150, rh = 25, y0 = 10;
+    let g = `<path class="sh" d="M${x} 3h${w - 14}l14 14v150h-${w}z"/><path class="ln" d="M${x + w - 14} 3v14h14"/>`;
+    f.rows.forEach((r, i) => {
+      const y = y0 + i * rh, on = r === f.hl;
+      const row = `<rect class="prow${on ? ' req' : ''}" x="${x + 8}" y="${y + 2}" width="${w - 16 - (i ? 0 : 12)}" height="${rh - 4}" rx="6"/><text x="${x + 17}" y="${y + 16}" class="prt${on ? ' req' : ''}">${esc(r)}</text>`;
+      g += tipWrap(r, row, [x + 6, y, w - 12, rh]);
+      if (on) g += `<path class="ar" d="M${x + w - 6} ${y + 12.5}H${x + w + 10}"/>` + pill(x + w + 12 + (tw(f.badge, 10.5) + 14) / 2, y + 12.5, f.badge, 'ok');
+    });
+    return g;
+  },
+  // 템플릿 몇 줄. 같은 이름(f.name)이 나오는 두 줄을 잇고, 오른쪽에 한마디씩 붙인다.
+  tpl(f) {
+    const bx = 6, bw = 196, lh = 22, y0 = 27, cw = 6, X = (ind, col) => bx + 18 + ind * 12 + col * cw;
+    let g = `<g class="codebox"><rect x="${bx}" y="8" width="${bw}" height="${lh * f.lines.length + 12}" rx="8"/>`, at = [];
+    f.lines.forEach(([ind, s], i) => {
+      const y = y0 + i * lh, k = s.indexOf(f.name), x = X(ind, 0);
+      if (k >= 0) { at.push([X(ind, k), y, x]); g += `<rect class="nm2" x="${X(ind, k) - 3}" y="${y - 11.5}" width="${f.name.length * cw + 6}" height="16" rx="4"/>`; }
+      const tk = TIPS && Object.keys(TIPS).find(t => s.includes(t)), tx = tk ? X(ind, s.indexOf(tk)) : 0; // 코드 줄 안의 낱말에 붙인 뜻
+      const line = `<text x="${x}" y="${y}" style="font-size:10px" textLength="${s.length * cw}"${k < 0 && !tk && !f.notes.some(n => n[0] === i) ? ' class="dimc"' : ''}>${k >= 0 ? esc(s.slice(0, k)) + `<tspan class="nmt">${esc(f.name)}</tspan>` + esc(s.slice(k + f.name.length)) : esc(s)}</text>`;
+      g += tk ? tipWrap(tk, line, [tx - 5, y - 16.5, tk.length * cw + 10, 26], [tx, tx + tk.length * cw, y + 3.4]) : line;
+    });
+    if (at.length === 2) { const [a, b] = at, lx = bx + 9; g += `<path class="cwire" d="M${b[2] - 4} ${b[1] - 3.5}H${lx}V${a[1] - 3.5}H${a[2] - 5}M${a[2] - 10} ${a[1] - 7.5}l5 4-5 4"/>`; }
+    g += '</g>';
+    f.notes.forEach(([i, t, tone, mono]) => {
+      const y = y0 + i * lh - 3.5, [ind, s] = f.lines[i], ex = X(ind, s.length) + 5, pw = tw(t, mono ? 9.5 : 10.5, mono) + 14, cx = Math.min(W - 4 - pw / 2, (bx + bw + W) / 2 + 2);
+      g += `<path class="lead" d="M${ex} ${y}H${r1(cx - pw / 2 - 2)}"/>` + pill(cx, y, t, tone, mono);
+    });
+    return g;
+  },
+  // 같은 리소스에 함수 둘을 나란히
+  fn2(f) {
+    const vx = 216, vw = 98, cw = 6;
+    let g = T(W / 2, 18, f.head, 'l');
+    f.rows.forEach((r, i) => {
+      const y = 50 + i * 60, full = r.code + (r.attr || ''), bw = full.length * cw + 16, x = 6;
+      g += `<g class="codebox"><rect x="${x}" y="${y - 14}" width="${bw}" height="28" rx="7"/><text x="${x + 8}" y="${y + 3.5}" style="font-size:10px" textLength="${full.length * cw}">${esc(r.code)}${r.attr ? `<tspan class="nmt">${esc(r.attr)}</tspan>` : ''}</text></g>`;
+      g += arrow(x + bw + 5, vx - 5, y, {});
+      g += `<rect class="hl" x="${vx}" y="${y - 14}" width="${vw}" height="28" rx="8"/><text x="${vx + vw / 2}" y="${y + 4}" text-anchor="middle" class="m" style="font-size:11px;font-weight:800">${esc(r.val)}</text>` + T(vx + vw / 2, y + 28, r.s, 's');
+      if (r.attr) { const ax = x + 8 + r.code.length * cw, aw = r.attr.length * cw; g += `<path class="ar" style="stroke-width:1.3" d="M${ax} ${y + 17}v4h${aw}v-4"/><text x="${ax + aw / 2}" y="${y + 34}" class="al">${esc(r.call)}</text>`; }
+    });
+    return g;
+  },
+  fn(f) {
+    const cw = tw(f.code, 11, 1) + 26, vw = Math.max(tw(f.val, 12, 1) + 28, 90);
+    return `<g class="codebox"><rect x="${r1(W / 2 - cw / 2)}" y="16" width="${r1(cw)}" height="30" rx="8"/><text x="${W / 2}" y="35" text-anchor="middle">${esc(f.code)}</text></g>`
+      + `<path class="ar" d="M${W / 2} 52V88M${W / 2 - 5} 82L${W / 2} 89L${W / 2 + 5} 82"/>` + `<text x="${W / 2 + 10}" y="73" class="al" style="text-anchor:start">${esc(f.al)}</text>`
+      + `<rect class="hl" x="${r1(W / 2 - vw / 2)}" y="94" width="${r1(vw)}" height="32" rx="9"/><text x="${W / 2}" y="114.500" text-anchor="middle" class="m" style="font-size:12px;font-weight:800">${esc(f.val)}</text>` + T(W / 2, 146, f.s, 's');
+  },
+  map(f) {
+    const [k, v] = f.rows[f.sel], tx = 112, twd = 112, ty = 34, rh = 26;
+    let g = pill(52, ty + 26 + f.sel * rh + 13, `${f.key} = ${k}`, '', 1);
+    g += `<rect class="panel" x="${tx}" y="${ty}" width="${twd}" height="${26 + f.rows.length * rh}" rx="8"/>` + T(tx + 10, ty + 17, f.name, 'pt m');
+    f.rows.forEach((r, i) => {
+      const y = ty + 26 + i * rh, on = i === f.sel;
+      if (on) g += `<rect class="hl" x="${tx + 5}" y="${y + 2}" width="${twd - 10}" height="${rh - 5}" rx="5"/>`;
+      g += `<text x="${tx + 12}" y="${y + 17}" class="m" style="font-size:10.500px;${on ? 'font-weight:800' : 'opacity:.55'}">${esc(r[0])}</text><text x="${tx + twd - 12}" y="${y + 17}" text-anchor="end" class="m" style="font-size:10.500px;${on ? 'font-weight:800' : 'opacity:.55'}">${esc(r[1])}</text>`;
+    });
+    const y = ty + 26 + f.sel * rh + 13;
+    g += arrow(90, tx - 4, y, {}) + arrow(tx + twd + 4, 252, y, {}) + pill(284, y, v, 'ok', 1);
+    g += T(tx + twd / 2, ty + 26 + f.rows.length * rh + 22, '', 's');
+    return g;
+  },
+  cond(f) {
+    const y = 72;
+    let g = pill(50, y, f.inp, '', 1) + arrow(92, 118, y, {});
+    g += `<path class="sh" d="M146 ${y - 26}l26 26-26 26-26-26z" style="fill:var(--st-soft);stroke:var(--st)"/><text x="146" y="${y + 5}" text-anchor="middle" style="font-size:15px;font-weight:800">?</text>` + T(146, y + 44, f.q, 'l m');
+    g += arrow(176, 236, y, { l: f.yes ? '네' : '아니요', st: f.yes ? 'ok' : 'hide' });
+    g += node(f.res, 266, y);
+    return g;
+  },
+  rows3(f) {
+    let g = '';
+    f.rows.forEach((r, i) => {
+      const y = 32 + i * 53, px = r.mono ? 9.5 : 10.5, w = tw(r.c, px, r.mono) + 14;
+      g += `<g transform="translate(30 ${y}) scale(.82)">${IC[r.i]({})}</g>` + `<text x="54" y="${y + 4}" class="l" style="text-anchor:start">${esc(r.l)}</text>` + pill(308 - w / 2, y, r.c, r.t, r.mono);
+      if (i) g += `<path class="ar hide" d="M12 ${y - 26}H308"/>`;
+    });
+    return g;
+  },
+  fan(f) {
+    const top = f.top, bot = f.bottom, ty = top[0].i === 'box' ? 30 : 32, by = bot[0].i === 'box' ? 124 : f.wrap ? 103 : 106;
+    const tx = top.length > 1 ? spread(top, 18) : [W / 2], bx = bot.length > 1 ? spread(bot, f.wrap ? 84 : 22) : [W / 2];
+    let g = '';
+    if (f.wrap) { const a = bx[0] - 44, b = bx[bx.length - 1] + 44; g += `<rect class="frame" x="${r1(a)}" y="72" width="${r1(b - a)}" height="80" rx="12"/>` + T(a + 4, 67, f.wrap.l, 'fl') + T(b - 4, 165, f.wrap.foot, 'ff'); } // 틀은 아래 이름표까지 감싼다
+    const y1 = ty + (top[0].i === 'box' ? 17 : 22), y2 = by - (bot[0].i === 'box' ? 18 : f.wrap ? 25 : 22);
+    const pairs = top.length === 1 ? bx.map(b => [tx[0], b]) : tx.map((t, i) => [t, bx[0] + (i - (tx.length - 1) / 2) * 34]);
+    pairs.forEach(([a, b]) => { if (f.up) { const an = Math.atan2(y1 - y2, a - b), e = a + (b - a) * .1, ey = y1 + (y2 - y1) * .1, c1 = 7 * Math.cos(an), s1 = 7 * Math.sin(an), n1 = 4 * Math.sin(an), n2 = -4 * Math.cos(an); g += `<path class="ar" d="M${r1(b)} ${y2}L${r1(e)} ${r1(ey)}M${r1(e - c1 + n1)} ${r1(ey - s1 + n2)}L${r1(e)} ${r1(ey)}L${r1(e - c1 - n1)} ${r1(ey - s1 - n2)}"/>`; return; } const ang = Math.atan2(y2 - y1, b - a), hx = b - 7 * Math.cos(ang), hy = y2 - 7 * Math.sin(ang), nx = 4 * Math.sin(ang), ny = -4 * Math.cos(ang); g += `<path class="ar" d="M${r1(a)} ${y1}L${r1(b)} ${y2}M${r1(hx + nx)} ${r1(hy + ny)}L${r1(b)} ${y2}L${r1(hx - nx)} ${r1(hy - ny)}"/>`; });
+    if (f.al) g += `<text x="${W / 2 + 34}" y="${(y1 + y2) / 2 - 4}" class="al" style="text-anchor:start">${esc(f.al)}</text>`;
+    top.forEach((n, i) => { if (n.i === 'box') g += node(n, tx[i], ty); else { g += node({ ...n, l: '', s: '' }, tx[i], ty) + `<text x="${r1(tx[i] + 22)}" y="${ty + 4}" class="l" style="text-anchor:start">${esc(n.l)}</text>`; } });
+    bot.forEach((n, i) => g += node(n, bx[i], by));
+    return g;
+  },
+  link(f) {
+    const ax = 84, bx = 236, y = 80;
+    let g = '';
+    if (f.one) g += `<rect class="zone" x="10" y="14" width="300" height="126" rx="12"/>` + T(W / 2, 157, f.one, 's');
+    if (f.zone) g += `<rect class="zone" x="10" y="14" width="144" height="126" rx="12"/><rect class="zone" x="166" y="14" width="144" height="126" rx="12"/>` + T(82, 157, f.zone[0], 's') + T(238, 157, f.zone[1], 's');
+    if (f.line === 'thick') g += `<path class="wire" d="M${ax + 24} ${y}H${bx - 24}"/>`;
+    if (f.line === 'copy') g += arrow(ax + 26, bx - 26, y, { st: 'ok' }) + (f.cl ? pill((ax + bx) / 2, y - 19, f.cl, 'ok') : '');
+    if (f.line === 'nocopy') g += arrow(ax + 26, bx - 26, y, { st: 'bad' }) + (f.cl ? pill((ax + bx) / 2, y - 19, f.cl, 'bad') : '');
+    if (f.line === 'thin') g += `<path class="wire thin" d="M${ax + 24} ${y}H${bx - 24}"/>`;
+    if (f.ll) g += `<text x="${W / 2}" y="${y - 9}" class="al ok">${esc(f.ll)}</text>`;
+    const mono = t => /^[A-Z][A-Za-z]+$/.test(t || '');
+    g += node({ i: f.lf.i || f.ic || 'stk', full: f.lf.full, st: f.lf.st, s: f.lf.s, l: f.lf.l, tag: f.lf.tag, tt: f.lf.tt, mono: mono(f.lf.tag) }, ax, y) + node({ i: f.rt.i || f.ic || 'stk', full: f.rt.full, st: f.rt.st, s: f.rt.s, l: f.rt.l, tag: f.rt.tag, tt: f.rt.tt, mono: mono(f.rt.tag) }, bx, y);
+    if (f.lf.lock) g += lockMark(ax + 19, y - 17);
+    return g;
+  },
+  // 버킷 하나와 그 안의 파일(키)
+  bkt(f) {
+    const x = 42, w = 236;
+    let g = `<path class="sh" d="M${x} 34h${w}l-12 122a8 8 0 0 1-8 7h${-(w - 40)}a8 8 0 0 1-8-7z"/><ellipse class="sh" cx="${W / 2}" cy="34" rx="${w / 2}" ry="9"/>` + pill(W / 2, 15, f.name, '', 1);
+    f.rows.forEach((r, i) => {
+      const y = 68 + i * 34, kw = tw(r.k, 11, 1), bw = kw + 52, bx = W / 2 - bw / 2;
+      const row = `<rect class="prow" x="${r1(bx)}" y="${y - 14}" width="${r1(bw)}" height="28" rx="8"/><g transform="translate(${r1(bx + 20)} ${y}) scale(.56)">${IC[r.i]({})}</g><text x="${r1(bx + 38)}" y="${y + 4}" class="m" style="font-size:11px;font-weight:700">${esc(r.k)}</text>`;
+      g += tipWrap(r.k, row, [bx - 2, y - 16, bw + 4, 32]);
+    });
+    return g;
+  },
+  // 가용 영역 셋(또는 하나)에 둔 파일
+  zones(f) {
+    const n = 3, w = 92, gap = 10, x0 = (W - n * w - (n - 1) * gap) / 2;
+    let g = `<rect class="frame" x="${x0 - 8}" y="24" width="${W - 2 * x0 + 16}" height="118" rx="12"/>` + T(x0 - 4, 17, f.region || '리전', 'fl');
+    f.z.forEach((z, i) => {
+      const x = x0 + i * (w + gap), cx = x + w / 2, dead = z.st === 'dead';
+      g += `<g${z.st === 'none' ? ' opacity=".38"' : ''}><rect class="zone" x="${x}" y="34" width="${w}" height="98" rx="10"${dead ? ' style="stroke:var(--red);fill:var(--red-soft)"' : ''}/></g>` + T(cx, 52, z.l, 's');
+      if (z.has) g += `<g class="n-${dead ? 'gone' : 'keep'}" transform="translate(${cx} 86)">${IC[f.ic || 'vid']({})}${dead ? '<path class="x" d="M-11-11l22 22M11-11l-22 22"/>' : ''}</g>` + T(cx, 122, dead ? '사라짐' : '그대로', 's');
+      else g += T(cx, 90, '두지 않음', 's');
+    });
+    if (f.foot) g += T(W / 2, 160, f.foot, 'l');
+    return g;
+  },
+  // 큰 파일을 조각으로. up = 올리기, down = 읽기
+  parts(f) {
+    const y = 66, cw = 30, n = 4, x0 = 92;
+    let g = node(f.from, 40, y) + node(f.to, 280, y);
+    for (let i = 0; i < n; i++) { const x = x0 + i * (cw + 5), bad = f.bad === i; g += `<rect x="${x}" y="${y - 13}" width="${cw}" height="26" rx="6" style="fill:${bad ? 'var(--red-soft)' : 'var(--teal-soft)'};stroke:${bad ? 'var(--red)' : 'var(--teal)'};stroke-width:1.6"/><text x="${x + cw / 2}" y="${y + 4}" text-anchor="middle" style="font-size:11.500px;font-weight:800;fill:${bad ? 'var(--red)' : 'var(--teal)'}">${bad ? '!' : i + 1}</text>`; }
+    g += `<path class="ar" d="M${x0 + n * (cw + 5) - 1} ${y}H254M248 ${y - 4.5}L254 ${y}L248 ${y + 4.5}"/>`;
+    if (f.bad != null) { const x = x0 + f.bad * (cw + 5) + cw / 2; g += `<path class="ar bad" d="M${x} ${y + 18}V${y + 42}M${x - 4.5} ${y + 24}L${x} ${y + 17}L${x + 4.5} ${y + 24}"/>` + pill(x, y + 56, f.retry, 'bad'); }
+    else if (f.note) g += pill(x0 + 2 * (cw + 5) - 2, y + 50, f.note, 'ok');
+    return g;
+  },
+  // 버전이 쌓인 더미. 맨 위가 열면 나오는 것.
+  stack(f) {
+    const x = 104, w = 124, h = 30, gap = 8, n = f.items.length, y0 = 88 - (n * h + (n - 1) * gap) / 2;
+    const a0 = y0 + Math.max(0, f.items.findIndex(t => t.st !== 'gone')) * (h + gap); let g = `<path class="ar" d="M${x - 8} ${a0 + h / 2}H${x - 26}M${x - 20} ${a0 + h / 2 - 4.5}L${x - 26} ${a0 + h / 2}L${x - 20} ${a0 + h / 2 + 4.5}"/>` + T(40, a0 + h / 2 - 2, '열면', 's') + `<text x="40" y="${a0 + h / 2 + 13}" class="l">${esc(f.see)}</text>`;
+    f.items.forEach((t, i) => {
+      const y = y0 + i * (h + gap), C = { top: ['var(--card-bg)', 'var(--ink)'], old: ['var(--card-bg)', 'var(--muted)'], bad: ['var(--red-soft)', 'var(--red)'], mark: ['var(--amber-soft)', 'var(--amber)'], ok: ['var(--teal-soft)', 'var(--teal)'], gone: ['none', 'var(--red)'] }[t.st || 'old'];
+      const body = `<g${t.st === 'gone' ? ' opacity=".55"' : ''}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" style="fill:${C[0]};stroke:${C[1]};stroke-width:1.7${t.st === 'gone' || t.st === 'mark' ? ';stroke-dasharray:4 3' : ''}"/><text x="${x + w / 2}" y="${y + h / 2 + 4}" class="l"${t.st === 'gone' ? ' style="text-decoration:line-through"' : ''}>${esc(t.l)}</text></g>`;
+      g += tipWrap(t.l, body, [x - 2, y - 2, w + 4, h + 4]);
+      if (t.r) g += T(x + w + 42, y + h / 2 + 4, t.r, 's');
+    });
+    return g;
+  },
+  // 날짜가 지나면 내려가는 계단
+  stair(f) {
+    const n = f.steps.length, w = 88, dx = (W - 24 - w) / (n - 1), dy = n > 3 ? 38 : n > 2 ? 44 : 60;
+    let g = '';
+    f.steps.forEach((s, i) => {
+      const x = 12 + i * dx, y = 20 + i * dy, body = `<rect class="${s.st === 'gone' ? 'zone' : 'sh'}" x="${r1(x)}" y="${y}" width="${w}" height="30" rx="8"${s.st === 'gone' ? ' style="stroke:var(--red)"' : ''}/><text x="${r1(x + w / 2)}" y="${y + 19}" class="l"${s.st === 'gone' ? ' style="fill:var(--red)"' : ''}>${esc(s.l)}</text>`;
+      g += tipWrap(s.l, body, [x - 2, y - 2, w + 4, 34]);
+      if (i < n - 1) { const X = x + dx + w / 2; g += `<path class="ar" d="M${r1(x + w + 4)} ${y + 15}H${r1(X)}V${y + dy - 5}M${r1(X - 4.5)} ${y + dy - 11}L${r1(X)} ${y + dy - 4}L${r1(X + 4.500)} ${y + dy - 11}"/>` + (X + 8 + tw(f.steps[i + 1].d, 10.5) > W - 6 ? `<text x="${W - 6}" y="${y + 7}" class="al" style="text-anchor:end">${esc(f.steps[i + 1].d)}</text>` : `<text x="${r1(X + 8)}" y="${y + 9}" class="al" style="text-anchor:start">${esc(f.steps[i + 1].d)}</text>`); }
+    });
+    if (f.back) g += `<path class="ar ok dashed" d="M${12 + (n - 1) * dx - 6} ${20 + (n - 1) * dy + 15}H${12 + w / 2}V58M${12 + w / 2 - 4.5} 65L${12 + w / 2} 57L${12 + w / 2 + 4.5} 65"/><text x="${12 + w / 2 + 8}" y="${20 + (n - 1) * dy + 31}" class="al ok" style="text-anchor:start">${esc(f.back)}</text>`;
+    return g;
+  },
+  // 등급마다 보관료와 꺼내는 값의 크기 견주기 (크고 작은 순서만. 실제 비율이 아니다)
+  bars(f) {
+    const x = 104, w = 196;
+    let g = `<rect x="${x}" y="9" width="11" height="11" rx="3" style="fill:var(--st)"/>` + `<text x="${x + 16}" y="18.500" class="s" style="text-anchor:start">보관료</text><rect x="${x + 76}" y="9" width="11" height="11" rx="3" style="fill:var(--muted)"/><text x="${x + 92}" y="18.500" class="s" style="text-anchor:start">꺼내는 값</text>`;
+    f.rows.forEach((r, i) => { const y = 34 + i * 45; g += T(x - 10, y + 17, r.l, 'rl') + `<rect x="${x}" y="${y}" width="${r1(w * r.a)}" height="12" rx="4" style="fill:var(--st)"/>` + (r.b ? `<rect x="${x}" y="${y + 15}" width="${r1(w * r.b)}" height="12" rx="4" style="fill:var(--muted)"/>` : `<text x="${x}" y="${y + 25}" class="s" style="text-anchor:start">없음</text>`); });
+    return g;
+  },
+  // 청구서. 줄을 누르면 무엇에 내는 돈인지 나온다.
+  bill(f) {
+    const x = 62, w = 196, rh = 31;
+    let g = `<path class="sh" d="M${x} 5h${w}v${f.rows.length * rh + 29}l-9.800 6-9.800-6-9.800 6-9.800-6-9.800 6-9.800-6-9.800 6-9.800-6-9.800 6-9.800-6-9.800 6-9.800-6-9.800 6-9.800-6-9.800 6-9.800-6-9.800 6-9.800-6-9.800 6-9.800-6z"/>` + T(W / 2, 22, f.t, 'l');
+    f.rows.forEach((r, i) => { const y = 30 + i * rh; g += tipWrap(r.l, `<rect class="prow" x="${x + 10}" y="${y}" width="${w - 20}" height="${rh - 5}" rx="7"/><g transform="translate(${x + 26} ${y + 13}) scale(.48)">${IC[r.i]({})}</g><text x="${x + 44}" y="${y + 17}" style="font-size:12px;font-weight:700">${esc(r.l)}</text>`, [x + 8, y - 2, w - 16, rh - 1]); });
+    return g;
+  },
+  time(f) {
+    const x0 = 72, x1 = 302, span = x1 - x0, ys = [62, 104];
+    let g = `<path class="ar hide" d="M${x0} 136H${x1}M${x1 - 6} 131.500L${x1} 136L${x1 - 6} 140.500"/><text x="${x1}" y="152" class="s" style="text-anchor:end">시간</text>`;
+    f.rows.forEach((r, i) => {
+      const y = ys[i], a = x0 + r.f * span, b = x0 + r.t * span;
+      g += T(x0 - 10, y + 4, r.l, 'rl') + `<rect class="track" x="${x0}" y="${y - 10}" width="${span}" height="20" rx="6"/><rect class="bar ${r.st || ''}" x="${r1(a)}" y="${y - 10}" width="${r1(b - a)}" height="20" rx="6"/>`;
+      if (r.tag) g += `<text x="${r1((a + b) / 2)}" y="${y + 3.6}" class="bt${/^[a-z-]+$/.test(r.tag) ? ' m' : ''}">${esc(r.tag)}</text>`;
+    });
+    if (f.note) g += `<path class="ar dashed" d="M${x0} 40V122"/>` + pill(x0 + 26, 34, f.note, 'warn');
+    if (f.link) { const xe = x0 + f.rows[0].t * span, xs = x0 + f.rows[1].f * span + 2; g += `<path class="ar" d="M${r1(xe)} ${ys[0]}H${r1(xs + 6)}V${ys[1] - 14}M${r1(xs + 1.5)} ${ys[1] - 19}L${r1(xs + 6)} ${ys[1] - 12.5}L${r1(xs + 10.5)} ${ys[1] - 19}"/>` + pill(xs + 6 + (tw(f.link, 9.5, 1) + 14) / 2 + 10, 34, f.link, 'ok', 1) + `<path class="ar ok dashed" d="M${r1(xs + 6)} 43V52"/>`; }
+    if (f.mark) { const x = x0 + f.mark.x * span, mono = /^[A-Z_]+$/.test(f.mark.l), w = tw(f.mark.l, mono ? 9.5 : 10.5, mono) + 14, cx = Math.min(Math.max(x, x0 + w / 2 - 40), x1 - w / 2 + 6); g += `<path class="ar ${f.mark.st} dashed" d="M${r1(x)} 34V126"/>` + pill(cx, 25, f.mark.l, f.mark.st, mono); }
+    return g;
+  },
+};
+function figure(c, label) {
+  const spec = c.fig.st ? c.fig.st[ui.fs] || c.fig.st[0] : c.fig, tips = c.tips || null;
+  let on = null;
+  if (tips) { // 먼저 한 번 그려서 이 그림에 나온 글자를 알아낸다
+    TIPS = tips; TIPON = null; TIPN = 0; TIPSEEN = []; FIG[spec.k](spec);
+    on = TIPSEEN.includes(ui.tip) ? ui.tip : TIPSEEN.includes(c.tip0) ? c.tip0 : TIPSEEN[0] || null;
+    TIPON = on; TIPN = 0; TIPSEEN = []; ui.tip = on;
+  }
+  const svg = FIG[spec.k](spec); TIPS = null;
+  const seg = c.fig.st ? `<div class="seg" role="group" aria-label="그림 바꾸기">${c.fig.st.map((s, i) => `<button type="button" data-fs="${i}" data-fk="fs-${i}" aria-pressed="${i === (ui.fs || 0)}">${esc(s.b)}</button>`).join('')}</div>` : '';
+  const notes = tips ? `<p class="tiphint">${esc(c.tipHint || '점선 밑줄 글자를 눌러 보세요.')}</p><div class="tips" aria-live="polite">${Object.entries(tips).map(([k, v]) => `<p class="termnote${k === on && !ui.term && !ui.eg ? ' on' : ''}" data-tn="${esc(k)}"${k === on && !ui.term && !ui.eg ? '' : ' aria-hidden="true"'}><b>${esc(v.l || k)}</b>${code(v.d)}${v.ex ? `<code class="ex">${esc(v.ex)}</code>` : ''}</p>`).join('')}</div>` : '';
+  return { html: `<div class="fig"><svg viewBox="0 0 ${W} ${H}" role="${tips ? 'group' : 'img'}" aria-label="${esc(label + (c.fig.st ? ' · ' + spec.b : ''))} 그림">${svg}</svg></div>${seg}${notes}`, more: spec.m || c.more || '' };
+}
+
+/* ── 화면 */
+let ui = {}, lastOrder = -1, cur = '';
+const nav = (prev, next) => `<footer class="nav"><a class="btn" data-prev href="#/${prev == null ? '' : prev}">${prev == null ? '지도' : '이전'}</a>${next == null ? '' : `<a class="btn primary" data-next href="#/${next}">다음</a>`}</footer>`;
+const topBar = (st, html) => `<header class="top"${st ? ` data-st="${st}"` : ''}><a class="home" href="#/" aria-label="지도로 돌아가기"><span aria-hidden="true">‹</span> 지도</a><div class="where">${html}</div></header>`;
+
+function viewHome() {
+  const { t, d } = totals(), seenAny = d.c + d.p + d.r > 0, pos = S.pos && (SEQ.includes(S.pos) || S.pos.startsWith('again/')) ? S.pos : '';
+  let where = '';
+  if (pos) { const p = pos.split('/'); const b = p[0] === 'b' && D.bundles.find(x => x.id === p[1]); where = pos === 'done' ? '끝까지 봤어요' : b ? `${stageOf(b.s).name} · ${b.name}` : stageOf(p[1]) ? stageOf(p[1]).name : ''; }
+  const map = D.stages.map((s, i) => {
+    const bs = bundlesOf(s.id), full = bs.filter(b => doneIn(b) === b.items.length).length;
+    return `<li data-st="${s.id}"><a href="#/s/${s.id}"><span class="no">${i + 1}</span><b>${esc(s.name)}</b><span class="q">${esc(s.q)}</span><span class="bd" role="img" aria-label="묶음 ${bs.length}개 가운데 ${full}개를 다 봤어요">${bs.map(b => `<i class="${doneIn(b) === b.items.length ? 'all' : doneIn(b) ? 'part' : ''}"></i>`).join('')}</span></a></li>`;
+  }).join('');
+  const menu = ui.menu ? `<div class="menu" role="group" aria-label="메뉴">${ui.ask ? `<p class="ask">본 기록을 지우고 처음부터 볼까요?</p><div class="row"><button type="button" class="danger" data-reset data-fk="reset">지우기</button><button type="button" data-cancel data-fk="cancel">그대로 두기</button></div>` : `<a href="#/labs">실습 목록</a><button type="button" data-ask data-fk="ask">처음부터</button>`}</div>` : '';
+  return { view: 'home', title: 'SQS와 SNS 한눈에', html: `<main id="main"><div class="homewrap in-fade">
+    <header><p class="kicker"><span class="badge">정리</span> SAA · 섹션 10</p><h1 tabindex="-1">SQS와 SNS 한눈에</h1><p class="lead">${esc(D.intro.lead)}</p></header>
+    <ol class="map" aria-label="다섯 단계">${map}</ol>
+    <div class="cta"><a class="btn primary" data-start href="#/${pos || SEQ[0]}">${pos ? '이어서 하기' : '시작하기'}</a>${pos ? `<p class="resume">${esc(where)}</p>` : ''}</div>
+    <div class="mini"><a href="#/exam/needs">시험 직전</a><button type="button" data-menu data-fk="menu" aria-expanded="${!!ui.menu}">메뉴</button>${menu}</div>
+    ${storeOK ? '' : '<p class="warnline">이 브라우저는 저장이 막혀 있어요. 본 기록은 이 탭에서만 남아요.</p>'}
+  </div></main>` };
+}
+function viewStage(id) {
+  const s = stageOf(id), i = D.stages.indexOf(s), bs = bundlesOf(id);
+  const list = bs.map((b, j) => { const n = k => b.items.filter(x => x[0] === k).length, dn = doneIn(b); return `<li><a href="#/b/${b.id}/1" class="${dn === b.items.length ? 'all' : ''}"><span class="no">${j + 1}</span><b>${esc(b.name)}</b><span class="meta">개념 ${n('c')}${n('p') ? ' · 짝 ' + n('p') : ''}${n('r') ? ' · 떠올리기 ' + n('r') : ''}</span><span class="pg">${dn ? `본 것 ${dn}/${b.items.length}` : ''}</span></a></li>`; }).join('');
+  return { view: 'flow', st: id, title: s.name, top: topBar(id, `<b>${esc(s.name)}</b> 단계 ${i + 1}/${D.stages.length}`), dots: '',
+    card: `<article class="card stage" data-st="${id}"><p class="kicker"><i class="tick"></i>단계 ${i + 1}/${D.stages.length} · 묶음 ${bs.length}개</p><h1 tabindex="-1">${esc(s.name)}</h1><p class="stageq">${esc(s.q)}</p><p class="one">${esc(s.line)}</p><ol class="blist">${list}</ol></article>` };
+}
+function bundleTop(b, n) {
+  const s = stageOf(b.s), bs = bundlesOf(b.s), bi = bs.indexOf(b), tot = b.items.length + 1;
+  const dots = `<div class="dots" data-st="${b.s}" role="img" aria-label="이 묶음 ${tot}개 화면 가운데 ${n}번째">${b.items.map((it, i) => `<i class="${i + 1 === n ? 'now' : S.seen[key(it)] ? 'seen' : ''}"></i>`).join('')}<i class="end${n === tot ? ' now' : ''}"></i></div>`;
+  return { top: topBar(b.s, `<b>${esc(s.name)}</b> 묶음 ${bi + 1}/${bs.length} · ${esc(b.name)}`), dots };
+}
+function cardConcept(ci, st, kick) {
+  const c = D.concepts[ci], used = new Set(c.nou || []), fg = figure(c, plain(c.t));
+  const body = `<p class="one">${rich(c.one, used, c.terms)}</p>${fg.more ? `<p class="more">${rich(fg.more, used, c.terms)}</p>` : ''}`;
+  const ctx = rich(c.ctx, used, c.terms), egb = c.eg ? esc(c.eg.b || '예를 들면') : '';
+  const btn = c.eg ? `<button type="button" class="egbtn" data-eg data-fk="eg" aria-expanded="${!!ui.eg}">${egb}</button>` : '';
+  // 펼친 풀이는 카드를 늘리지 않게 그림 아래의 풀이 칸에 바꿔 넣는다. 그 칸이 없는 카드는 맨 아래에 붙인다.
+  const note = ui.eg && c.eg ? `<p class="${c.tips ? 'termnote on' : 'eg'} xnote" role="note">${c.tips ? `<b>${egb}</b>` : ''}${rich(c.eg.t, used, c.terms)}</p>` : termNote().replace('xnote', c.tips ? 'on xnote' : 'xnote');
+  const fig = c.tips && note ? fg.html.replace(/<\/div>$/, () => note + '</div>') : fg.html;
+  return `<article class="card concept" data-st="${st}"><p class="kicker"><i class="tick"></i>${kick}${c.ex ? `<span class="ex">시험에서는 <b>${esc(c.ex)}</b></span>` : ''}</p><h1 tabindex="-1">${code(c.t)}</h1><p class="ctx">${ctx}</p>${fig}${body}${btn}${c.tips ? '' : note}</article>`;
+}
+function cardPair(pi, st) {
+  const p = D.pairs[pi], sel = ui.pc, o = sel != null ? p.opts[sel] : null, used = new Set();
+  const names = p.names.map((n, i) => `<div class="nm ${o ? (o.pick.includes(i) ? 'hit' : 'miss') : ''}">${code(n)}</div>`).join('');
+  const conds = p.opts.map((x, i) => `<button type="button" class="cond" data-cond="${i}" data-fk="cond-${i}" aria-pressed="${i === sel}">${esc(x.c)}</button>`).join('');
+  const why = o ? `${o.pick.length ? `<b>${o.pick.map(i => code(p.names[i])).join(' + ')}</b> · ` : ''}${rich(o.why, used)}` : '';
+  return `<article class="card pair" data-st="${st}"><p class="kicker"><i class="tick"></i>헷갈리는 짝</p><h1 tabindex="-1">이럴 때는 어느 쪽일까요?</h1><div class="names">${names}</div><p class="hint">${o ? '다른 경우도 눌러 보세요.' : '먼저 짐작하고, 경우를 눌러 확인해 보세요.'}</p><div class="conds">${conds}</div><p class="why" aria-live="polite">${why}</p>${termNote()}</article>`;
+}
+function cardRecall(ri, st, kick) {
+  const r = D.recall[ri], used = new Set(), open = !!ui.open, ag = S.again['r' + ri], lab = labOf(r.lab), rated = ui.rated || (ag ? 'again' : '');
+  const body = open
+    ? `<ul class="ans">${r.a.map(a => `<li>${rich(a, used)}</li>`).join('')}</ul><div class="rate" role="group" aria-label="어땠나요?"><button type="button" data-rate="ok" data-fk="rate-ok" aria-pressed="${rated === 'ok'}">알겠어요</button><button type="button" data-rate="again" data-fk="rate-again" aria-pressed="${rated === 'again'}">다시 볼래요</button></div>${rated === 'again' && (!kick.startsWith('다시') || (lab && D.labsLive)) ? `<p class="note">${kick.startsWith('다시') ? '' : '이 단계 끝에서 한 번 더 나와요. '}${lab && D.labsLive ? labA(r.lab, '실습에서 다시 보기: ' + esc(lab.title) + ' ↗') : ''}</p>` : ''}`
+    : `<p class="hint">먼저 머릿속으로 답해 보세요. 건너뛰어도 돼요.</p><button type="button" class="reveal" data-open data-fk="open">답 보기</button>`;
+  return `<article class="card recall" data-st="${st}"><p class="kicker"><i class="tick"></i>${kick}${ag && !open ? ' · 다시 볼 것' : ''}</p><h1 tabindex="-1">${rich(r.q, used)}</h1>${body}${termNote()}</article>`;
+}
+function viewItem(bid, n) {
+  const b = D.bundles.find(x => x.id === bid); if (!b) return null;
+  const tot = b.items.length + 1, bt = bundleTop(b, n === 'end' ? tot : +n);
+  if (n === 'end') {
+    const bs = bundlesOf(b.s), bi = bs.indexOf(b), lab = labOf(b.lab), nx = nextOf(`b/${bid}/end`), np = nx.split('/');
+    const up = np[0] === 'again' ? `다음 · <b>다시 볼 것 ${stageRecalls(b.s).filter(i => S.again['r' + i]).length}개</b>` : np[0] === 'b' ? `다음 묶음 · <b>${esc(D.bundles.find(x => x.id === np[1]).name)}</b>` : np[0] === 's' ? `다음 단계 · <b>${esc(stageOf(np[1]).name)}</b>` : '다음 · <b>마무리</b>';
+    const did = b.items.filter(it => it[0] === 'c').map(it => `<li class="${S.seen[key(it)] ? 'seen' : ''}">${esc(plain(D.concepts[it[1]].t))}</li>`).join('');
+    return { view: 'flow', st: b.s, title: b.name + ' 마무리', ...bt,
+      card: `<article class="card wrap" data-st="${b.s}"><p class="kicker"><i class="tick"></i>${esc(stageOf(b.s).name)} · 묶음 ${bi + 1}/${bs.length}</p><h1 tabindex="-1">여기까지 했어요</h1><ul class="did" aria-label="이 묶음의 개념">${did}</ul>${lab ? labA(b.lab, `<small>${lab.kind === '카드' ? '눌러 볼 카드' : '직접 해 볼 실습'}</small><b>${esc(lab.title)}</b>${b.see ? `<em>${code(b.see)}</em>` : ''}<span>${D.labsLive ? '새 탭에서 열려요. 끝나면 이 탭으로 돌아오세요 ↗' : '아직 만드는 중이에요. 다 되면 여기서 열려요.'}</span>`, 'labcard') : ''}<p class="upnext">${up}</p></article>` };
+  }
+  const it = b.items[+n - 1]; if (!it) return null;
+  const kinds = b.items.filter(x => x[0] === it[0]), ki = kinds.indexOf(it) + 1;
+  if (it[0] !== 'r' && !S.seen[key(it)]) { S.seen[key(it)] = 1; }
+  const card = it[0] === 'c' ? cardConcept(it[1], b.s, `개념 ${ki}/${kinds.length}`) : it[0] === 'p' ? cardPair(it[1], b.s) : cardRecall(it[1], b.s, '떠올리기');
+  const title = it[0] === 'c' ? plain(D.concepts[it[1]].t) : it[0] === 'p' ? '헷갈리는 짝' : '떠올리기';
+  return { view: 'flow', st: b.s, title, ...bundleTop(b, +n), card, recall: it[0] === 'r' ? it[1] : null };
+}
+function viewAgain(st, ri) {
+  const s = stageOf(st), list = s ? stageRecalls(st) : []; if (!list.includes(ri)) return null;
+  const left = list.filter(i => S.again['r' + i]).length;
+  return { view: 'flow', st, title: '다시 보기', top: topBar(st, `<b>${esc(s.name)}</b> 단계 끝 · 다시 보기`), dots: `<div class="dots" data-st="${st}" aria-hidden="true">${list.filter(i => S.again['r' + i] || i === ri).map(i => `<i class="${i === ri ? 'now' : ''}"></i>`).join('')}</div>`,
+    card: cardRecall(ri, st, `다시 보기${left > 1 ? ` · ${left}개 남음` : ''}`), recall: ri };
+}
+function viewDone() {
+  const { t, d } = totals(), lab = labOf('saa-10-commute');
+  return { view: 'flow', st: 'link', title: '마무리', top: topBar('', '<b>마무리</b>'), dots: '',
+    card: `<article class="card done"><p class="kicker">다섯 단계 끝</p><h1 tabindex="-1">끝까지 왔어요</h1><p class="sum">지금까지 본 것: 개념 ${d.c}/${t.c} · 짝 ${d.p}/${t.p} · 떠올리기 ${d.r}/${t.r}</p><div class="links"><a href="#/exam/needs">시험 직전 <span>표로 한꺼번에 보기</span></a>${D.labsLive ? labA('saa-10-commute', `${esc(lab.title)} <span>${esc(lab.kind)} ↗</span>`) : ''}<a href="#/">지도로 <span>단계 골라 다시 보기</span></a></div></article>` };
+}
+const TABS = [['needs', '요구와 선택'], ['pairs', '헷갈리는 짝'], ['concepts', '개념']];
+function examRows(tab, q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean), hit = txt => words.every(w => txt.toLowerCase().includes(w));
+  const out = { needs: [], pairs: [], concepts: [] };
+  D.needs.forEach(n => { if (hit(plain(n.need + ' ' + n.pick + ' ' + n.why))) out.needs.push(`<li><p class="need">${mark(n.need)}</p><p class="pick">${code(n.pick)}</p><p class="whyx">${code(n.why)}</p></li>`); });
+  D.pairs.forEach(p => { if (hit(plain(p.names.join(' ') + ' ' + p.opts.map(o => o.c + ' ' + o.why).join(' ')))) out.pairs.push(`<li><h3>${p.names.map(code).join(' · ')}</h3><dl>${p.opts.map(o => `<div><dt>${esc(o.c)}</dt><dd>${o.pick.length ? `<b>${o.pick.map(i => code(p.names[i])).join(' + ')}</b> · ` : ''}${code(o.why)}</dd></div>`).join('')}</dl></li>`); });
+  let lastSt = '';
+  D.concepts.forEach(c => { if (hit(plain(c.t + ' ' + (c.ex || '') + ' ' + c.x))) { if (c.s !== lastSt) { lastSt = c.s; out.concepts.push(`<li class="head" data-st="${c.s}"><h2>${esc(stageOf(c.s).name)}</h2></li>`); } out.concepts.push(`<li class="crow"><b>${code(c.t)}${c.ex ? ` <i>${esc(c.ex)}</i>` : ''}</b><span>${code(c.x)}</span></li>`); } });
+  const n = { needs: out.needs.length, pairs: out.pairs.length, concepts: out.concepts.filter(x => !x.startsWith('<li class="head"')).length };
+  return { html: out[tab].length ? `<ul class="rows">${out[tab].join('')}</ul>` : `<p class="empty">“${esc(q)}”에 맞는 줄이 없어요. 다른 탭도 눌러 보세요.</p>`, n };
+}
+const tabsHtml = (tab, n) => TABS.map(([id, name]) => `<a role="tab" href="#/exam/${id}" aria-selected="${id === tab}">${name}<i>${n[id]}</i></a>`).join('');
+function viewExam(tab) {
+  if (!TABS.some(t => t[0] === tab)) tab = 'needs';
+  const q = ui.q || '', r = examRows(tab, q);
+  return { view: 'exam', title: '시험 직전', html: `${topBar('', '<b>시험 직전</b> 표로 한꺼번에 보기')}<div class="tools"><div class="tabs" role="tablist" id="tabs">${tabsHtml(tab, r.n)}</div><input class="find" id="find" type="search" placeholder="낱말로 찾기 (예: 순서, DLQ)" aria-label="낱말로 찾기" value="${esc(q)}" autocomplete="off"></div><main id="main"><h1 class="sr" tabindex="-1">시험 직전 · ${TABS.find(t => t[0] === tab)[1]}</h1><div id="list" class="in-fade">${r.html}</div></main>`, tab };
+}
+function viewLabs() {
+  const where = id => D.bundles.filter(b => b.lab === id).map(b => `<a href="#/b/${b.id}/1">${esc(stageOf(b.s).name)} · ${esc(b.name)}</a>`).join('<br>') || '<span class="nonev">전체</span>';
+  const rows = D.labs.map(l => `<tr><td>${D.labsLive ? labA(l.id, esc(l.title) + ' ↗') : `<b>${esc(l.title)}</b>`}</td><td data-th="종류">${esc(l.kind)}</td><td data-th="이어지는 묶음"><div>${where(l.id)}</div></td></tr>`).join('');
+  return { view: 'chapters', title: '실습 목록', html: `${topBar('', '<b>실습 목록</b> 어느 묶음 뒤에 하면 되는지')}<main id="main"><h1 class="sr" tabindex="-1">실습 목록</h1><div class="in-fade">
+    <section class="tbl"><h2>섹션 10 실습과 복습</h2><table><thead><tr><th>무엇을 해 보나</th><th>종류</th><th>이어지는 묶음</th></tr></thead><tbody>${rows}</tbody></table></section>
+    ${D.labsLive ? '' : '<ul class="foot"><li>실습은 아직 만드는 중이에요. 다 되면 여기서 열려요.</li></ul>'}</div></main>` };
+}
+
+function route() { return decodeURIComponent(location.hash.replace(/^#\/?/, '')); }
+function resolve(r) {
+  const p = r.split('/');
+  if (p[0] === 's' && stageOf(p[1])) return viewStage(p[1]);
+  if (p[0] === 'b') return viewItem(p[1], p[2]);
+  if (p[0] === 'again') return viewAgain(p[1], +p[2]);
+  if (r === 'done') return viewDone();
+  if (p[0] === 'exam') return viewExam(p[1]);
+  if (r === 'labs') return viewLabs();
+  return null;
+}
+function render(keep) {
+  let r = route(), v = resolve(r);
+  if (!v) { r = ''; v = viewHome(); }
+  const flow = v.view === 'flow';
+  let dir = 'in-fade';
+  if (!keep) {
+    if (flow) { const o = orderOf(r); dir = lastOrder < 0 || o === lastOrder ? 'in-fade' : o > lastOrder ? 'in-next' : 'in-prev'; lastOrder = o; if (S.pos !== r) { S.pos = r; } } else lastOrder = -1;
+    save();
+  }
+  const fk = keep && document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : null;
+  const sc = keep && document.getElementById('main') ? document.getElementById('main').scrollTop : 0;
+  app.dataset.view = v.view;
+  app.innerHTML = flow ? `${v.top}${v.dots}<main id="main" data-st="${v.st}">${keep ? v.card : v.card.replace('class="card', `class="${dir} card`)}</main>${nav(prevOf(r), nextOf(r))}` : v.html;
+  cur = r;
+  document.title = v.title === 'SQS와 SNS 한눈에' ? v.title : v.title + ' · SQS와 SNS 한눈에';
+  const main = document.getElementById('main');
+  if (keep) { main.scrollTop = sc; const el = fk && app.querySelector(`[data-fk="${CSS.escape(fk)}"]`); if (el) el.focus({ preventScroll: true }); }
+  else if (started) { const h = app.querySelector('h1'); if (h) h.focus({ preventScroll: true }); }
+}
+let started = false;
+function go(r) { if (r == null) return; if (route() === r) return; location.hash = '#/' + r; }
+
+// 시험 직전 안에서 탭을 바꿀 때는 찾는 낱말을 남긴다
+window.addEventListener('hashchange', () => { const q = cur.startsWith('exam') && route().startsWith('exam') ? ui.q : ''; ui = q ? { q } : {}; render(false); });
+// 그림 글자의 뜻: 마우스를 올리거나, 누르거나, 키보드 초점이 가면 열린다. 다시 그리지 않고 그 자리에서 바꾼다.
+const tipOf = e => e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
+// mouseover 는 화면을 다시 그리면 가만히 있는 마우스에도 생긴다. 그러면 방금 연 낱말 풀이를 닫아 버리므로 실제로 움직일 때만 본다
+app.addEventListener('mousemove', e => { const t = tipOf(e); if (t) setTip(t.dataset.tip); });
+app.addEventListener('focusin', e => { const t = tipOf(e); if (t) setTip(t.dataset.tip); });
+app.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const t = tipOf(e), tm = e.target.closest ? e.target.closest('.term') : null;
+  if (t) { e.preventDefault(); setTip(t.dataset.tip); } else if (tm) { e.preventDefault(); tm.click(); }
+});
+app.addEventListener('click', e => {
+  const tp = tipOf(e); if (tp) { setTip(tp.dataset.tip); return; }
+  const t = e.target.closest('button,.term'); if (!t) return;
+  const d = t.dataset, r = cur.split('/');
+  if ('fs' in d) ui.fs = +d.fs;
+  // 눌러 보는 말과 접어 둔 예는 한 번에 하나만 연다 (한 화면에 글을 쌓지 않는다)
+  else if ('term' in d) { ui.term = ui.term === d.term ? null : d.term; if (ui.term) ui.eg = false; }
+  else if ('eg' in d) { ui.eg = !ui.eg; if (ui.eg) ui.term = null; }
+  else if ('cond' in d) ui.pc = +d.cond;
+  else if ('open' in d) { ui.open = true; const v = resolve(cur); if (v && v.recall != null) { S.seen['r' + v.recall] = 1; save(); } }
+  else if ('rate' in d) { ui.rated = d.rate; const v = resolve(cur); if (v && v.recall != null) { if (d.rate === 'again') S.again['r' + v.recall] = 1; else delete S.again['r' + v.recall]; save(); } }
+  else if ('menu' in d) { ui.menu = !ui.menu; ui.ask = false; }
+  else if ('ask' in d) ui.ask = true;
+  else if ('cancel' in d) { ui.ask = false; ui.menu = false; }
+  else if ('reset' in d) { S = fresh(); save(); ui = {}; }
+  else return;
+  render(true);
+});
+app.addEventListener('input', e => {
+  if (e.target.id !== 'find') return;
+  ui.q = e.target.value;
+  const tab = (cur.split('/')[1]) || 'needs', r = examRows(TABS.some(t => t[0] === tab) ? tab : 'needs', ui.q);
+  document.getElementById('list').innerHTML = r.html;
+  document.getElementById('tabs').innerHTML = tabsHtml(TABS.some(t => t[0] === tab) ? tab : 'needs', r.n);
+});
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (app.dataset.view !== 'flow') return;
+  if (e.key === 'ArrowRight') { const n = nextOf(cur); if (n != null) { e.preventDefault(); go(n); } }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); const p = prevOf(cur); go(p == null ? '' : p); }
+});
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#/"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); location.hash = a.getAttribute('href'); }, true);
+let tx = null;
+app.addEventListener('touchstart', e => { tx = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+app.addEventListener('touchend', e => {
+  if (!tx || app.dataset.view !== 'flow') return;
+  const t = e.changedTouches[0], dx = t.clientX - tx.x, dy = t.clientY - tx.y; tx = null;
+  if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+  if (dx < 0) go(nextOf(cur)); else { const p = prevOf(cur); go(p == null ? '' : p); }
+}, { passive: true });
+document.addEventListener('click', e => { if (ui.menu && !e.target.closest('.mini')) { ui.menu = false; ui.ask = false; render(true); } });
+
+render(false);
+started = true;
+</script>
+</body>
+</html>

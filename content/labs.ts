@@ -8,6 +8,7 @@
 import { saa01Cards } from "./cards/saa-01-cards.ts";
 import { saa01 } from "./reviews/saa-01-commute.ts";
 import { saa02 } from "./reviews/saa-02-commute.ts";
+import { saa10 } from "./reviews/saa-10-commute.ts";
 import { saa13 } from "./reviews/saa-13-commute.ts";
 import type { TrackId } from "./tracks.ts";
 
@@ -88,6 +89,14 @@ export const labs: LabDef[] = [
     summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
   },
   {
+    id: "saa-10-overview",
+    trackId: "saa-c03",
+    sectionId: "saa-10",
+    kind: "visual",
+    title: "SQS와 SNS 한눈에",
+    summary: "큐와 주제부터 FIFO, EventBridge, Step Functions까지 그림으로 훑고 헷갈리는 짝을 가려요.",
+  },
+  {
     id: "saa-10-rush",
     trackId: "saa-c03",
     sectionId: "saa-10",
@@ -118,6 +127,14 @@ export const labs: LabDef[] = [
     kind: "visual",
     title: "취소했는데 꽃이 왔어요",
     summary: "순서가 중요한 일과 아닌 일을 가르고, 무엇끼리 줄을 세울지 정해요.",
+  },
+  {
+    id: "saa-10-commute",
+    trackId: "saa-c03",
+    sectionId: "saa-10",
+    kind: "review",
+    title: `출퇴근 복습 ${saa10.questions.length}문제`,
+    summary: "조건 하나가 바뀌면 답이 어떻게 달라지는지, 큐와 주제를 오가며 다시 풀어요.",
   },
   {
     id: "saa-13-stack",
