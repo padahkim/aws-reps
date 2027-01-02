@@ -118,7 +118,7 @@ export const labs: LabDef[] = [
     sectionId: "saa-04",
     kind: "visual",
     title: "주문은 밀리는데 서버는 한가해요",
-    summary: "손님의 기다림을 말해 주는 숫자를 찾아, 서버가 저절로 늘고 줄게 해요.",
+    summary: "손님이 얼마나 기다리는지 알려 주는 숫자를 찾아, 서버가 저절로 늘고 줄게 해요.",
   },
   {
     id: "saa-04-commute",
