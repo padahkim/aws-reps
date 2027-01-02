@@ -12,6 +12,8 @@ const ui = {
   exam: (t) => `<p class="exam">${t}</p>`,
   opts: (name, cur, list, label, off) => `<div class="opts" role="group" aria-label="${label || ''}">${label ? `<small>${label}</small>` : ''}${list.map(([v, t, d]) => `<button type="button" class="opt" data-act="${name}" data-val="${v}" aria-pressed="${cur === v}" ${off ? 'disabled' : ''}><span><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span></button>`).join('')}</div>`,
   seg: (name, cur, list, label, off, head) => `${head ? `<p class="cap">${label}</p>` : ''}<div class="seg" role="group" aria-label="${label || ''}">${list.map(([v, t]) => `<button type="button" data-act="${name}" data-val="${v}" aria-pressed="${cur === v}" ${off ? 'disabled' : ''}>${t}</button>`).join('')}</div>`,
+  /* 배운 규칙을 새 상황에 한 번 써 보기. 다음 단추와는 상관없다 */
+  tryq: (cur, q, list, R) => `<p><b>써 보기.</b> ${q}</p>${ui.opts('q', cur, list, '새 상황이에요. 골라 보세요')}${cur ? ui.fb('note', ...R[cur]) : ''}`,
   sw: (name, on, t, d, off) => `<button type="button" class="sw" role="switch" data-act="${name}" aria-checked="${!!on}" ${off ? 'disabled' : ''}><span>${t}${d ? `<small>${d}</small>` : ''}</span><i></i></button>`,
   go: (name, t, off) => `<button type="button" class="go" data-act="${name}" ${off ? 'disabled' : ''}>${t}</button>`,
 };
@@ -87,7 +89,7 @@ function startLab({ key, steps, words: W, notes }) {
     if (c && innerWidth >= 900 && [...document.querySelectorAll('#board .lane')].every((x) => { const r = x.getBoundingClientRect(); return r.top >= v.top && r.bottom <= v.bottom; })) c.hidden = true;
   }
   function go(i) { if (!steps[i]) return; S.cur = i; pressed = null; hidePop(); render(); }
-  function act(name, val, el) { hidePop(); pressed = el && $('#board').contains(el) ? [name, val] : null; step().act(st(), name, val); render(); if (name !== 'mark' && name !== 'text') reveal(); }
+  function act(name, val, el) { hidePop(); pressed = el && $('#board').contains(el) ? [name, val] : null; step().act(st(), name, val); render(); if (name === 'q') $('#ask').lastElementChild.scrollIntoView({ block: 'nearest' }); else if (name !== 'mark' && name !== 'text') reveal(); }
 
   const pop = $('#pop'); let popFor = null;
   function showPop(b) {

@@ -103,8 +103,8 @@ const steps = [
       };
     } },
 
-  { id: 'time', name: '주소의 수명', init: () => ({ i: 2, at: 'mail', run: '', n: 0 }),
-    act: (s, a, v) => { if (a === 'i') s.i = +v; if (a === 'at') s.at = v; if (a === 'run') { s.run = s.at + s.i; s.n = 1; } },
+  { id: 'time', name: '주소의 수명', init: () => ({ i: 2, at: 'mail', run: '', n: 0, q: '' }),
+    act: (s, a, v) => { s.q = a === 'q' ? v : ''; if (a === 'i') s.i = +v; if (a === 'at') s.at = v; if (a === 'run') { s.run = s.at + s.i; s.n = 1; } },
     view: (s) => {
       /* h: 정한 기한(시간). 역할로 서명하면 6시간쯤에서 먼저 끊긴다 */
       const L = [['5분', 1 / 12], ['1시간', 1], ['하루', 24], ['7일', 168]], life = Math.min(L[s.i][1], 6), click = s.at === 'click', seen = s.run === s.at + s.i;
@@ -115,17 +115,21 @@ const steps = [
       const bar = (y, t) => `<path d="M14 ${y}h292" stroke="#e2dfd5" stroke-width="3" stroke-linecap="round"/>${!seen ? '' : `<path d="M${x(from(t))} ${y}H${Math.max(x(from(t) + life), x(from(t)) + 9)}" stroke="#2f56d9" stroke-width="10" stroke-linecap="round"/>`}`;
       const cut = seen && s.i > 1 ? `<path d="M${x(from(A) + 6)} 32V56" stroke="#b03a08" stroke-width="2.500" stroke-dasharray="4 4"/><text x="${x(from(A) + 6)}" y="71" fill="#b03a08" text-anchor="middle">6시간쯤에 끊김</text>` : '';
       const dot = (y, t, c, txt, dx) => `<circle cx="${x(t)}" cy="${y}" r="6" fill="#fff" stroke="${c}" stroke-width="3"/><text x="${x(t) + (dx || 0)}" y="${y - 13}" fill="${c}" text-anchor="middle">${txt}</text>`;
-      const temp = s.i > 1 ? `</p><p>그림의 점선처럼, ${L[s.i][0]}로 정해도 서명한 임시 자격 증명이 끝나는 6시간쯤에 끊겨요.` : '';
+      const temp = s.i > 1 ? `</p><p>그림의 점선처럼, ${L[s.i][0]}로 정해도 서명한 임시 자격 증명이 끝나는 6시간쯤에 끊겨요. 그림은 서버가 자격 증명을 막 받은 때로 그렸어요.` : '';
       const R = !seen ? '' : click
         ? (s.i < 2 ? ui.fb('ok', '두 손님은 받고, 퍼진 주소는 못 쓰게 됐어요', '주소는 누른 뒤 <b>받기 시작할 때까지만</b> 살아 있으면 돼요. 그러니 짧을수록 좋아요. 4GB를 받는 도중에 기한이 지나도 받던 것은 이어져요. 끊겨서 다시 시작할 때만 ‘받기’를 한 번 더 누르면 돼요. 지난 주말의 12명도 로그인해서 ‘받기’를 누르면 돼요.</p><p>다만 기한 안에는 주소를 가진 사람 누구나 열 수 있고, 산 손님이 <b>받은 파일을 다시 올리는 것</b>도 이 방법으로는 못 막아요.')
           : ui.fb('', '돈을 안 낸 사람도 받았어요', `서명된 주소는 <b>가진 사람 누구나</b> 쓸 수 있어요. 누를 때 만드니 길게 둘 까닭이 없는데, 세 시간 뒤에 퍼진 주소가 아직 살아 있었어요.${temp}`))
         : ui.fb('', s.i === 0 ? '두 손님 모두 못 받았어요' : s.i === 1 ? '다음 날 아침의 손님이 못 받았어요' : '퍼진 주소는 열리고, 다음 날 아침의 손님은 못 받았어요', `${s.i > 1 ? '서명된 주소는 <b>가진 사람 누구나</b> 쓸 수 있어요. ' : ''}메일에 넣은 주소는 손님이 메일을 볼 때까지 살아 있어야 해요. 짧으면 늦게 본 손님이 못 받고, 길면 퍼진 주소도 오래 살아요.${temp}</p><p>기한만 바꿔서는 안 되겠어요. 주소를 <b>만드는 때</b>도 바꿔 보세요.`);
       return {
         ctx: '이제 산 손님은 [[서명된 주소|presign]]로 받아요', title: '그런데 이 주소도 커뮤니티에 올라오면요?',
-        text: '<p>다행히 서명된 주소에는 기한을 정할 수 있어요. 지금은 결제가 끝나면 서버가 주소를 만들어 메일로 보내요. 서버는 역할로 받은 [[임시 자격 증명|temp]]으로 서명해요. 기한을 길게 정해도 이 자격 증명이 <b>6시간쯤</b>이면 끝나서, 주소도 함께 끝나요.</p><p>지난 주말 기록을 보니 메일을 받고 10분 만에 누른 손님도, 다음 날 아침에야 누른 손님도 있었어요. 커뮤니티에 퍼진 주소로는 세 시간 뒤부터 사람들이 들어왔고요.</p>',
+        text: '<p>다행히 서명된 주소에는 기한을 정할 수 있어요. 지금은 결제가 끝나면 서버가 주소를 만들어 메일로 보내요. 서버는 역할로 받은 [[임시 자격 증명|temp]]으로 서명하는데, 이것도 받은 지 길어야 <b>6시간쯤</b>이면 끝나요. 그래서 주소는 <b>정한 기한과 자격 증명의 남은 시간 가운데 먼저 오는 때</b>에 끝나요.</p><p>지난 주말 기록을 보니 메일을 받고 10분 만에 누른 손님도, 다음 날 아침에야 누른 손님도 있었어요. 커뮤니티에 퍼진 주소로는 세 시간 뒤부터 사람들이 들어왔고요.</p>',
         board: `<div class="tl"><p class="cap">두 손님이 누르는 때 · 파란 막대는 주소가 살아 있는 동안 (가상 값)</p><svg viewBox="0 0 320 138" role="img" aria-label="두 주소의 수명과 누르는 때"><g font-size="12">${bar(44, A)}${dot(44, A, '#2343b3', '10분 뒤 누름', 8)}${cut}${dot(44, LEAK, '#4b5262', '3시간 뒤 퍼진 주소', 22)}${bar(102, B)}${dot(102, B, '#2343b3', '다음 날 아침 누름', -10)}<text x="14" y="130" fill="#656b78">결제한 때</text></g></svg></div>`
           + lanes(seen ? [lane('buyer', '바로 누른 손님', '10분 뒤', a, true, '', 1), lane('buyer', '늦게 누른 손님', '다음 날 아침', b, true, '', 1), lane('stranger', '돈을 안 낸 사람', '퍼진 주소를 3시간 뒤에', leak, false, '', 1)] : []),
-        ask: `<div class="rng"><label for="rg">주소의 기한<output>${L[s.i][0]}</output></label><input id="rg" type="range" min="0" max="3" step="1" value="${s.i}" data-act="i" aria-valuetext="${L[s.i][0]}"><div><span>5분</span><span>1시간</span><span>하루</span><span>7일</span></div></div>` + (s.n ? ui.seg('at', s.at, [['mail', '메일을 보낼 때'], ['click', '로그인해서 ‘받기’를 누를 때']], '주소를 만드는 때', 0, 1) : '') + ui.go('run', seen ? '이렇게 해 봤어요' : '이렇게 해 보기', seen) + R,
+        ask: `<div class="rng"><label for="rg">주소의 기한<output>${L[s.i][0]}</output></label><input id="rg" type="range" min="0" max="3" step="1" value="${s.i}" data-act="i" aria-valuetext="${L[s.i][0]}"><div><span>5분</span><span>1시간</span><span>하루</span><span>7일</span></div></div>` + (s.n ? ui.seg('at', s.at, [['mail', '메일을 보낼 때'], ['click', '로그인해서 ‘받기’를 누를 때']], '주소를 만드는 때', 0, 1) : '') + ui.go('run', seen ? '이렇게 해 봤어요' : '이렇게 해 보기', seen) + R
+          + (seen && click && s.i < 2 ? ui.tryq(s.q, '서버가 6시간짜리 임시 자격 증명을 받은 지 4시간이 지났어요. 지금 기한을 5시간으로 정해 주소를 만들면, 주소는 언제 끝날까요?', [['2', '2시간 뒤'], ['5', '5시간 뒤'], ['6', '6시간 뒤']], {
+            2: ['맞아요. 자격 증명이 먼저 끝나요', '정한 기한은 5시간, 자격 증명의 남은 시간은 6 − 4 = 2시간이에요. 먼저 오는 2시간 뒤에 주소도 끝나요. 기한을 30분으로 정했다면 기한이 먼저라 30분 뒤예요.'],
+            5: ['그보다 먼저 끝나요', '기한은 5시간이지만, 서명한 자격 증명은 몇 시간 남았나요? 둘 가운데 먼저 오는 때를 골라요.'],
+            6: ['6시간은 자격 증명을 받은 때부터 세요', '주소를 만든 때부터가 아니에요. 이미 4시간이 지났으니, 남은 시간을 구해 기한과 견줘 보세요.'] }) : ''),
         ok: seen && click && s.i < 2, next: '이제 예고편 차례예요', wait: s.n ? '만드는 때와 기한을 바꿔 보세요' : '막대를 옮겨 기한을 정해 보세요',
       };
     } },
@@ -204,7 +208,7 @@ const WORDS = {
   bpa: ['퍼블릭 액세스 차단 (Block Public Access)', '버킷이 실수로 공개되는 것을 막는 스위치예요. 공개 정책의 저장을 거부하고, 이미 있는 공개 정책도 통하지 않게 해요. 정책 글을 지우지는 않아요. 새 버킷은 켜진 채로 만들어져요.'],
   role: ['역할(Role)', '서버 같은 프로그램에 맡기는 AWS의 신분이에요. 이 역할에는 “stage-film 버킷을 읽어도 된다”는 허락이 적혀 있어요.'],
   presign: ['미리 서명된 URL (presigned URL)', '권한을 가진 쪽이 자기 서명과 기한을 붙여 만든 주소예요. 이 주소로 온 요청은 만든 쪽의 권한으로 다뤄요. 정해진 파일 하나, 정해진 동작에만 통해요.'],
-  temp: ['임시 자격 증명', '역할을 쓸 때 AWS가 잠깐 빌려 주는 출입증이에요. 가상 서버(EC2)에서는 길어야 6시간쯤이고, 끝나기 전에 서버는 새것을 받아요. 이미 만든 주소는 옛 열쇠를 따라 함께 끝나요.'],
+  temp: ['임시 자격 증명', '역할을 쓸 때 AWS가 잠깐 빌려 주는 출입증이에요. 가상 서버(EC2)에서는 길어야 6시간쯤이고, 끝나기 전에 서버는 새것을 받아요. 이미 만든 주소는 옛 출입증을 따라 함께 끝나요.'],
   cf: ['CloudFront', '세계 곳곳에 사본을 두고 방문자에게 가까운 곳에서 파일을 내주는 AWS 서비스예요. 우리가 만든 설정 하나를 “배포”라고 불러요.'],
   oac: ['OAC (Origin Access Control, 오리진 액세스 제어)', 'CloudFront가 원본(여기서는 버킷)에 갈 때 자기 서명을 붙이게 하는 설정이에요. 그래야 버킷이 “우리 CloudFront가 왔다”고 알아봐요.'],
 };
@@ -214,8 +218,8 @@ const NOTES = [
   { on: 'block', t: '퍼블릭 액세스 차단', b: '공개 정책을 눌러 두는 안전장치예요. 버킷 하나에도, 계정 전체에도 켤 수 있어요. 같은 계정의 허락받은 역할은 막지 않아요.' },
   { on: 'block', t: '역할(Role)', b: '프로그램에 맡기는 AWS의 신분이에요. 무엇을 해도 되는지는 역할 쪽에 적어요. 그래서 버킷 정책이 비어 있어도, 같은 계정의 서버는 자기 역할로 읽을 수 있어요.' },
   { on: 'give', t: '미리 서명된 URL', b: 'AWS 계정이 없는 사람에게 파일 하나를 잠깐 열어 줄 때 써요. 올리기용 주소도 만들 수 있어요.' },
-  { on: 'time', t: '서명된 주소의 기한', b: '가진 사람 누구나 쓸 수 있어서, 누를 때 만들고 짧게 잡아요. IAM 유저로 서명하면 최대 7일이에요. 역할로 서명하면 임시 자격 증명이 끝날 때 함께 끝나요. 한 번만 쓰이게 하거나, 이미 만든 주소를 골라 취소하는 설정은 없어요. 새로 만들어도 먼저 준 주소는 기한까지 열려요.' },
-  { on: 'trailer', t: 'CloudFront로만 열기', b: '버킷은 비공개로 두고, 버킷 정책에 우리 CloudFront 배포만 적어요. CloudFront 쪽에는 OAC를 켜요. 주소만 알면 누구나 볼 수 있으니 공개해도 되는 폴더만 열어요.' },
+  { on: 'time', t: '서명된 주소의 기한', b: '가진 사람 누구나 쓸 수 있어서, 누를 때 만들고 짧게 잡아요. IAM 유저로 서명하면 최대 7일이에요. 역할로 서명하면 정한 기한과 임시 자격 증명의 남은 시간 가운데 먼저 오는 때에 끝나요. 한 번만 쓰이게 하거나, 이미 만든 주소를 골라 취소하는 설정은 없어요. 새로 만들어도 먼저 준 주소는 기한까지 열려요.' },
+  { on: 'trailer', t: 'CloudFront로만 열기', b: '버킷은 비공개로 두고, 버킷 정책에 우리 CloudFront 배포만 적어요. 열 폴더가 늘면 같은 문장을 그 폴더로 하나 더 적어요. CloudFront 쪽에는 OAC를 켜요. 주소만 알면 누구나 볼 수 있으니 공개해도 되는 폴더만 열어요.' },
   { t: '이 모형의 단순화', b: '회사, 숫자, 시각은 가상이에요. 정책은 중요한 줄만 보여 줘요. CloudFront가 보관한 사본(캐시)은 다루지 않아서, 정책을 바꾸면 결과가 바로 바뀌는 것으로 그렸어요. 영상을 사는 손님 수가 많아지면 CloudFront의 서명된 URL을 쓰기도 해요.' },
   { t: '근거', b: '<a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html" target="_blank" rel="noopener">퍼블릭 액세스 차단</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html" target="_blank" rel="noopener">미리 서명된 URL</a> · <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html" target="_blank" rel="noopener">CloudFront와 OAC</a>' },
 ];
