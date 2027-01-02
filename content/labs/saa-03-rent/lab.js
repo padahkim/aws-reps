@@ -61,7 +61,7 @@ const BOARD = {
       <div data-live="bar">${track([[0, h]], over ? 'repeating-linear-gradient(90deg,#9fb4ef 0 8px,#b7c7f5 8px 16px)' : '#2f56d9', `<u style="left:0;width:${Math.min(h, 6) / 24 * 100}%;background:#2f56d9"></u><em class="lab" style="left:0;width:25%">일하는 중</em>${over > 3 ? `<em class="lab d" style="left:25%;width:${over / 24 * 100}%">할 일 없이 켜져 있음</em>` : ''}`)}</div>
       <input type="range" min="1" max="24" step="1" value="${h}" data-slide="on" data-fk="on" aria-label="서버를 끄는 시각">
       <p class="mut" data-live="cap">${hh(h)}에 꺼요 · 하루 <b>${h}시간</b> 켜 둠${h < 6 ? ' · <b class="red">변환이 덜 끝났어요</b>' : ''}</p></div>${PLACE}</div>
-      <div class="box bill" data-live="bill"><h3>이번 달 청구서 <small>온디맨드 · 1시간 100원(가상)</small></h3>${line(`서버를 켜 둔 시간 ${h}시간 × 30일`, h * 30 * 100, 72000)}${line('이 가운데 일하지 않은 시간의 요금', over * 30 * 100, 72000, '#b3261e', over > 0)}</div>`;
+      <div class="box bill" data-live="bill"><h3>이번 달 청구서 <small>온디맨드(켠 만큼 내기) · 1시간 100원(가상)</small></h3>${line(`서버를 켜 둔 시간 ${h}시간 × 30일`, h * 30 * 100, 72000)}${line('이 가운데 일하지 않은 시간의 요금', over * 30 * 100, 72000, '#b3261e', over > 0)}</div>`;
   },
   spot(s) {
     const t = s.t, n = night(s, t), spot = s.plan === 'spot', c = COL[s.plan];
@@ -163,7 +163,7 @@ Lab({
         return { title: s.flag > 6 ? '이날은 회수되지 않고 끝났어요' : '도중에 회수됐는데도 아침 전에 끝났어요', text: fb(same || s.guess === 'skip', same ? '예상대로예요. 2분 전에 알리고 회수했어요.' : s.guess === 'skip' ? '2분 전에 알리고 회수했어요.' : '예상과 달랐어요 — 괜찮아요! ' + g) + coach('변환 프로그램은 알림을 받으면 하던 데까지 저장하게 만들어 뒀어요. 회수되면 새 스팟 서버를 다시 요청하게도 해 뒀고요. 이렇게 준비해 둘 수 있으면 <b>끊겨도 괜찮은 일</b>이에요.', 'good') + coach('AWS가 회수하는 까닭은 주로 <b>그 자리를 다시 써야 해서</b>예요. 남는 자리를 빌려주는 거라 최대 90%까지 싸요. 여기서는 70% 싼 것으로 잡았어요.', 'sunk'), hint: '다른 밤도 돌려 보세요. 회수되는 때가 밤마다 달라요.' };
       }
       const on = s.plan === 'spot';
-      return { ctx: '꺼 두기만 해도 줄었어요. 더 싼 방식도 있어요.', title: on ? '일하는 도중에 AWS가 가져가면 어떻게 될까요?' : '남는 서버를 싸게 빌려 볼까요?', text: on ? coach('AWS가 빌려준 스팟 서버를 도로 가져가는 것을 <b>회수</b>라고 해요. 변환하던 서버는 그때 어떻게 될까요? 먼저 골라 보세요.') : coach('<b>스팟</b>은 AWS에 남는 서버를 싸게 빌리고, <b>AWS가 필요하면 도로 내주는</b> 방식이에요. 변환 서버에 스팟 이름표를 붙여 보세요.'),
+      return { ctx: '꺼 두기만 해도 줄었어요. 더 싼 방식도 있어요.', title: on ? '일하는 도중에 AWS가 가져가면 어떻게 될까요?' : '남는 서버를 싸게 빌려 볼까요?', text: on ? coach('AWS가 빌려준 스팟 서버를 도로 가져가는 것을 <b>회수</b>라고 해요. 변환하던 서버는 그때 어떻게 될까요? 먼저 골라 보세요.') : coach('<b>스팟</b>은 AWS에 남는 서버를 싸게 빌리고, <b>AWS가 필요하면 도로 내주는</b> 방식이에요. 변환 서버에 스팟이라는 요금 방식 이름표를 붙여 보세요.'),
         picks: on ? [...Object.entries(GUESS).map(([k, t]) => ['guess', k, t, s.guess === k]), ['guess', 'skip', '예상 없이 보기', s.guess === 'skip']] : null, cta: on && s.guess ? ['밤 돌려 보기', 'play:night'] : null, wait: on ? '예상을 하나 골라 주세요' : '스팟 이름표를 붙여 보세요', hint: on ? '예상은 틀려도 괜찮아요.' : '이름표를 끌거나, 누른 뒤 서버의 칸을 누르세요.', tips: on ? ['예상은 틀려도 괜찮아요. 하나 고른 뒤 “밤 돌려 보기”를 누르세요.'] : ['“스팟” 이름표를 누른 다음, “영상 변환 서버” 옆 칸을 누르세요.'] };
     },
     three() {
@@ -180,7 +180,7 @@ Lab({
     },
     recall() {
       const n = Object.keys(s.seen).length, ok = n === 9;
-      return { title: ok ? '요금 방식 셋을 모두 떠올렸어요' : '안 보고 떠올려 볼까요?', text: ok ? coach('그림의 <b>마음대로 바꿔 보기</b>에서 손잡이를 끌어 보세요. 이 가상 요금에서는 하루 15시간부터 <b>1년 약정</b>이 온디맨드보다 싸져요.', 'good') + coach('1년 내내 켜 두는 서버에는 약정이 맞았죠. 그런데 약정을 산 추천팀이 “서버를 바꿨더니 할인이 사라졌다”고 해요. 무슨 일인지 들어 봐요.') : coach('칸마다 먼저 속으로 답해 보고, 눌러서 맞는지 확인하세요. 말이 똑같지 않아도 돼요.'), goals: ok ? null : [[`칸 9개 열어 보기 (${n}/9)`, ok]], after: [['saa-03-follow', '다음 실습: 서버를 바꿨더니 할인이 사라졌다']], hint: ok ? '손잡이를 끌면 세 요금이 함께 바뀌어요.' : '아홉 칸을 다 열면 마음대로 바꿔 볼 수 있어요.' };
+      return { title: ok ? '요금 방식 셋을 모두 떠올렸어요' : '안 보고 떠올려 볼까요?', text: ok ? coach('그림의 <b>마음대로 바꿔 보기</b>에서 손잡이를 끌어 보세요. 이 가상 요금에서는 하루 15시간부터 <b>1년 약정</b>이 온디맨드보다 싸져요.', 'good') + coach('1년 내내 켜 두는 서버에는 약정이 맞았죠. 그런데 약정을 산 강의 추천팀이 “서버를 바꿨더니 할인이 사라졌다”고 해요. 무슨 일인지 들어 봐요.') : coach('칸마다 먼저 속으로 답해 보고, 눌러서 맞는지 확인하세요. 말이 똑같지 않아도 돼요.'), goals: ok ? null : [[`칸 9개 열어 보기 (${n}/9)`, ok]], after: [['saa-03-follow', '다음 실습: 서버를 바꿨더니 할인이 사라졌다']], hint: ok ? '손잡이를 끌면 세 요금이 함께 바뀌어요.' : '아홉 칸을 다 열면 마음대로 바꿔 볼 수 있어요.' };
     }
   }[id]()),
   notes: [
