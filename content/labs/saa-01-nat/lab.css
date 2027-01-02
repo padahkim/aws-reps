@@ -9,4 +9,6 @@
 .note-s{font-size:13px;font-weight:600;color:var(--ink-2)}
 .coin{display:flex;gap:5px;align-items:center;font-size:13.5px;font-weight:700}.coin i{width:34px;height:14px;border-radius:4px;background:#c98a1b}.coin i.s{width:12px}
 .rules{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:var(--tint)}
-@media(max-width:900px){.azs,.one{grid-template-columns:1fr}}
+.one.even{grid-template-columns:1.3fr 1fr}.ctl{padding:7px 10px 9px;border:1.5px solid var(--rule-2);border-radius:10px;background:var(--card)}.ctl p{margin-bottom:5px;font-size:13px;font-weight:700}
+.ctl .opts{display:flex;flex-wrap:wrap;gap:6px}.ctl .opts button{flex:1 1 auto;padding:4px 10px;text-align:center;font-size:13.5px}.pairs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:900px){.azs,.one,.one.even{grid-template-columns:1fr}}

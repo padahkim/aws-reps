@@ -14,7 +14,7 @@
     pri: ["프라이빗 서브넷", "라우팅 테이블에 인터넷 게이트웨이로 가는 줄이 없는 서브넷이에요. 손님이 부를 일이 없는 서버를 둬요."],
     pub: ["퍼블릭 서브넷", "라우팅 테이블에 인터넷 게이트웨이로 가는 줄이 있는 서브넷이에요."],
     rt: ["라우팅 테이블", "서브넷에서 나가는 것을 목적지마다 어디로 보낼지 적은 표예요."],
-    az: ["AZ (Availability Zone, 가용 영역)", "한 리전 안에서 서로 떨어진 데이터센터 묶음이에요. 하나에 장애가 나도 다른 쪽은 돌아가게 나눠 둔 거예요. 서브넷은 AZ 하나에만 있어요. 이름 끝에 a, b, c를 붙여 부르고, 한끼는 a와 c를 써요."],
+    az: ["AZ (Availability Zone, 가용 영역)", "한 리전(서울, 도쿄처럼 데이터센터가 모인 지역) 안에서 서로 떨어진 데이터센터 묶음이에요. 하나에 장애가 나도 다른 쪽은 돌아가게 나눠 둔 거예요. 서브넷은 AZ 하나에만 있어요. 이름 끝에 a, b, c를 붙여 부르고, 한끼는 a와 c를 써요."],
     inst: ["NAT 인스턴스", "NAT 일을 하도록 꾸민 보통 서버(EC2)예요. 작은 서버면 싸지만 업데이트도 고장도 직접 챙겨야 해요."]
   });
   const LOCAL = ["10.0.0.0/16", "local"], PAY = "결제사", ANY = "0.0.0.0/0";
@@ -168,7 +168,42 @@
     next: "배운 것을 내 말로 설명하기"
   };
 
+  /* 종합 점검: 멈춘 곳을 알려 주지 않는다 */
+  const SET = {
+    r1: ["라우팅 테이블 · 0.0.0.0/0을 보낼 곳", { none: "줄 없음", igw: "인터넷 게이트웨이", nat: "NAT 게이트웨이" }],
+    acl: ["네트워크 ACL · 밖으로 나갈 때 허용", { web: "443번만", all: "모든 포트" }],
+    sg: ["웹 서버 보안 그룹 · 443번을 누구에게", { any: "누구나", vpc: "VPC 안에서만" }],
+    r2: ["라우팅 테이블 · 0.0.0.0/0을 보낼 곳", { none: "줄 없음", igw: "인터넷 게이트웨이", nat: "NAT 게이트웨이" }]
+  };
   const S6 = {
+    id: "check", nav: "종합 점검",
+    ctx: "연휴 전날 아침",
+    title: "이번에는 이유가 나오지 않아요",
+    text: () => Lab.says("도윤", "운영", "어젯밤 설정을 정리하다가 여러 개를 한꺼번에 바꿨는데, 적어 두질 않았어요. 아침부터 사이트도 안 열리고 정산도 안 돼요.") +
+      `<p>실제로 겪을 때처럼 ‘응답 없음’만 보여요. 지도에는 AZ 한쪽만 그렸고, 들어오는 쪽 ACL은 모두 허용이에요.</p><p><b>요청과 응답이 지나는 차례대로 살펴서 고쳐 보세요.</b> 설정을 바꾸면 둘 다 다시 보내 봐야 해요.</p>`,
+    init: () => ({ r1: "nat", acl: "web", sg: "any", r2: "igw", web: null, pay: null }),
+    act: {
+      set: (s, a) => { const [k, x] = a.split(":"); s[k] = x; s.web = s.pay = null; },
+      web: s => { s.web = s.r1 === "igw" && s.acl === "all" && s.sg === "any"; if (s.web) return { fly: [["guest", "igw", "acl", "web"], { path: ["web", "acl", "rt1", "igw", "guest"], back: true }] }; },
+      pay: s => { s.pay = s.r2 === "nat" && s.r1 === "igw"; if (s.pay) return { fly: [["acct", "rt2", "nat", "rt1", "igw", "pay"], { path: ["pay", "igw", "nat", "acct"], back: true }] }; }
+    },
+    goals: s => [["손님 화면 열기", s.web === true], ["정산 돌리기", s.pay === true]],
+    tell: s => s.web && s.pay ? ["ok", "세 곳을 모두 찾았어요", "퍼블릭 서브넷의 표가 인터넷 게이트웨이를 가리키지 않아서 손님의 응답도, NAT도 못 나갔어요. ACL은 손님의 임시 포트로 가는 응답을 막았고, 정산 서버의 표는 퍼블릭 IP가 없는 서버를 인터넷 게이트웨이로 보냈어요. 보안 그룹은 처음부터 멀쩡했어요."]
+      : s.web === false || s.pay === false ? ["no", "응답 없음", (s.web ? "손님 화면은 열려요. " : s.pay ? "정산은 돌아요. " : "") + "어디서 멈췄는지는 나오지 않아요."]
+      : s.web || s.pay ? ["", s.web ? "손님 화면이 열렸어요" : "정산이 돌았어요", "다른 하나도 보내 보세요."] : null,
+    board: (s, v) => {
+      const res = x => v.busy || x === null ? ["", ""] : x ? ["good", "잘 돼요"] : ["bad", "응답 없음"];
+      const ctl = (k, at_) => `<div class="ctl"${at(at_)}><p>${SET[k][0]}</p><div class="opts">${Object.entries(SET[k][1]).map(([x, w]) => `<button type="button" data-act="set" data-arg="${k}:${x}" aria-pressed="${s[k] === x}">${w}</button>`).join("")}</div></div>`;
+      return `<div class="tray"><button type="button" class="do main" data-act="web">손님으로 접속하기</button><button type="button" class="do main" data-act="pay">정산 돌리기</button></div>
+        <div class="map down"><div class="net"><b>인터넷</b>${who("guest", "손님", "192.0.2.84", ...res(s.web))}${who("pay", PAY, "api.pay.example", ...res(s.pay))}</div><div class="vpc"><span class="name">한끼 VPC</span><div class="gate on"${at("igw")}>인터넷 게이트웨이</div><div class="one even">
+        ${subnet(s.r1 === "igw" ? "pub" : "pri", "손님을 받는 서브넷", "10.0.1.0/24", ctl("acl", "acl") + ctl("r1", "rt1") + ctl("sg", "sgw") + `<div class="pairs"><div class="srv"${at("web")}>웹 서버<code>203.0.113.10</code></div>${natBox("nat", "NAT 게이트웨이", { ip: "203.0.113.20" })}</div>`)}
+        ${subnet("pri", "정산 서브넷", "10.0.11.0/24", ctl("r2", "rt2") + `<div class="srv"${at("acct")}>정산 서버<code>10.0.11.40</code></div>`)}</div></div></div>`;
+    },
+    hint: ["손님의 응답은 웹 서버에서 나와 보안 그룹, ACL, 라우팅 테이블을 차례로 지나요. 정산은 자기 서브넷의 표, NAT, NAT가 있는 서브넷의 표를 지나요.", "응답이 도착할 곳은 손님의 임시 포트예요. 퍼블릭 서브넷은 표에 인터넷 게이트웨이로 가는 줄이 있어야 하고, 정산 서버는 NAT를 거쳐야 나가요."],
+    next: "배운 것을 내 말로 설명하기"
+  };
+
+  const S7 = {
     id: "say", nav: "내 말로",
     ctx: "배달팀과 점심을 먹다가",
     title: "민재가 묻습니다",
@@ -189,11 +224,12 @@
     after: [["saa-01-bill", "다음 실습: NAT 요금이 서버보다 많아요"]],
     notes: [
       { on: "stuck", t: "숨기면 나가지도 못한다", b: "프라이빗 서브넷의 표에는 인터넷 게이트웨이로 가는 줄이 없어요. 다른 길을 내기 전에는 나가지도 못해요." },
-      { on: "how", t: "NAT 게이트웨이", b: "안쪽 서버 대신 밖에 요청을 보내고 응답을 건네요. 밖에서 먼저 거는 연결은 안 받아요. IPv4에서 쓰고, IPv6에서는 이그레스 전용 인터넷 게이트웨이가 이 일을 해요." },
+      { on: "how", t: "NAT 게이트웨이", b: "안쪽 서버 대신 밖에 요청을 보내고 응답을 건네요. 밖에서 먼저 거는 연결은 안 받아요. IPv4에서 쓰고, IPv6에서는 외부 전용(egress-only) 인터넷 게이트웨이가 이 일을 해요." },
       { on: "seat", t: "두 줄을 기억하기", b: "NAT는 퍼블릭 서브넷에. 프라이빗 서브넷의 표에는 0.0.0.0/0 → NAT 게이트웨이. 2025년 11월에 나온 리전형 NAT 게이트웨이는 서브넷을 고르지 않고 여러 AZ를 알아서 맡아요. 이 실습은 AZ에 하나씩 두는 방식이에요." },
       { on: "az", t: "AZ마다 하나", b: "AZ가 멈춰도 나가야 하면 AZ마다 NAT 게이트웨이를 두고, 표마다 같은 AZ의 것을 가리키게 해요." },
-      { on: "dev", t: "하나를 같이 쓰기", b: "끊겨도 되고 비용이 먼저면 NAT 게이트웨이 하나를 같이 써요. NAT 인스턴스는 직접 돌봐야 하고, 대신 보안 그룹을 붙일 수 있어요." }
+      { on: "dev", t: "하나를 같이 쓰기", b: "끊겨도 되고 비용이 먼저면 NAT 게이트웨이 하나를 같이 써요. NAT 인스턴스는 직접 돌봐야 하고, 대신 보안 그룹을 붙일 수 있어요." },
+      { on: "check", t: "안 될 때 보는 차례", b: "주소(퍼블릭 IP), 인터넷 게이트웨이, ACL, 보안 그룹, 그리고 나갈 때의 라우팅 테이블. 들어올 때와 나갈 때를 따로 봐요." }
     ],
-    scenes: [S1, S2, S3, S4, S5, S6]
+    scenes: [S1, S2, S3, S4, S5, S6, S7]
   });
 })();

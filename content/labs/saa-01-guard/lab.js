@@ -12,8 +12,8 @@
   const GUEST = "192.0.2.84", BOT = "198.51.100.66", PUB = "203.0.113.10";
 
   Lab.terms({
-    sg: ["보안 그룹", "서버 바로 앞의 방화벽이에요. 들여보낼 것만 적을 수 있고, 적지 않은 것은 막혀요. 들여보낸 요청을 기억해서 응답은 저절로 내보내요."],
-    acl: ["네트워크 ACL (Access Control List)", "서브넷 경계의 방화벽이에요. 드나드는 것의 허용과 거부를 번호 붙은 줄로 적어요. 서브넷 하나에 ACL 하나가 연결돼요."],
+    sg: ["보안 그룹", "서버 바로 앞의 방화벽이에요. 허용만 적을 수 있고, 적지 않은 것은 막혀요. 들여보낸 요청을 기억해서 응답은 저절로 내보내요."],
+    acl: ["네트워크 ACL (Access Control List)", "서브넷 경계의 방화벽이에요. 드나드는 것의 허용과 거부를 번호 붙은 줄로 적어요. 서브넷 하나에 ACL 하나가 연결돼요. 시험에서는 NACL이라고도 해요."],
     rt: ["라우팅 테이블", "서브넷에서 나가는 것을 목적지마다 어디로 보낼지 적은 표예요."],
     flow: ["VPC 흐름 로그", "VPC에 오간 연결이 허용됐는지(ACCEPT) 막혔는지(REJECT) 적는 기록이에요. 들어온 것과 나간 것이 따로 적혀요."],
     port: ["포트", "연결할 곳을 가리키는 번호예요. https 화면은 443번, MySQL은 3306번을 써요."],
@@ -25,7 +25,7 @@
 
   const LOCAL = [90, "y", "10.0.0.0/16", "모든 포트"], WEBIN = [100, "y", "0.0.0.0/0", "443번"], END = ["*", "n", "나머지 전부", ""];
   const DENY = no => [no, "n", BOT, "모든 포트", "deny"];
-  const line = (r, tag = "div", attr = "") => `<${tag} class="line ${r[5] || ""}" ${attr}><code>${r[0]}</code><u class="${r[1]}">${r[1] === "y" ? "허용" : "거부"}</u><span><code>${r[2]}</code>${r[3] ? `<small>${r[3]}</small>` : ""}</span></${tag}>`;
+  const line = (r, tag = "div", attr = "") => `<${tag} class="line ${r[5] || ""}" ${attr}><code>${r[0]}</code><u class="${r[1]}">${r[1] === "y" ? "허용" : "거부"}</u><span><code>${r[2]}</code>${r[3] ? `<small>${r[3]}</small>` : ""}${r[6] ? `<em>${r[6]}</em>` : ""}</span></${tag}>`;
 
   /** o = { who, acl:{in,out,inHtml}, aclName, rule, stop, picks, log } */
   function map(o, v) {
@@ -42,7 +42,7 @@
   const flowLog = ok => `<div class="flow2"><p>VPC 흐름 로그</p><ul>${flowLine(GUEST + ":51832", "10.0.1.23:443", true)}${flowLine("10.0.1.23:443", GUEST + ":51832", ok)}</ul></div>`;
   const ALLOWALL = [[100, "y", "0.0.0.0/0", "모든 포트"], END];
   const PLACE = {
-    sg: ["no", "보안 그룹에는 ‘거부’를 적는 칸이 없어요", "들여보낼 것만 적는 방화벽이에요. 누구에게나 연 443번 줄이 있는 한 이 주소도 들어와요. 그 줄을 지우면 손님까지 모두 막혀요."],
+    sg: ["no", "보안 그룹에는 ‘거부’를 적는 칸이 없어요", "허용만 적는 방화벽이에요. 누구에게나 연 443번 줄이 있는 한 이 주소도 들어와요. 그 줄을 지우면 손님까지 모두 막혀요."],
     rt: ["no", "라우팅 테이블은 막는 표가 아니에요", "어디로 보낼지만 적어요. 누가 들어와도 되는지는 따지지 않아요."],
     acl: ["ok", "여기에는 거부 줄을 적을 수 있어요", `${t("acl", "네트워크 ACL")}은 서브넷 경계에서 허용과 거부를 모두 적어요. 지금 ACL은 다른 서브넷도 함께 쓰고 있어서, 도윤이 이 서브넷에만 쓸 것을 새로 만들어 붙이기로 했어요.`]
   };
@@ -112,7 +112,9 @@
     tell: s => !s.moved ? null : s.no < 100 ? ["ok", "그 주소만 막혔어요", `${s.no}번에서 거부로 끝나서 100번 허용까지 가지 않아요. 손님은 ${s.no}번에 맞지 않으니 100번에서 들어와요. 100번보다 앞이면 어디든 돼요.`] : ["no", "100번에서 이미 들여보냈어요", "이 주소도 ‘모든 주소의 443번’에 맞아요. ACL은 처음 맞는 줄에서 끝내고, 뒤의 200번은 보지도 않아요."],
     board: (s, v) => {
       const d = line(DENY(s.no), "button", 'type="button" data-drag="deny"'), gap = n => `<div class="gap" data-drop="${n}">여기로 (${n}번)</div>`, hit = s.moved && !v.busy;
-      const rows = [s.no === 50 ? d : gap(50), line(LOCAL), s.no === 95 ? d : gap(95), line([...WEBIN, hit && s.no > 100 ? "hit" : ""].slice(0, 4).concat(["", hit && s.no > 100 ? "hit" : ""])), s.no === 200 ? d : gap(200), line(END)].join("");
+      const win = s.no < 100 ? s.no : 100, seen = no => !hit ? "" : no === win ? "여기서 끝" : no < win ? "안 맞음" : "안 봄";
+      const row = (r, no) => line([...r.slice(0, 4), "", hit && no === win ? "hit" : "", seen(no)]), d2 = d.replace("</span></button>", hit ? `<em>${seen(s.no)}</em></span></button>` : "</span></button>");
+      const rows = [s.no === 50 ? d2 : gap(50), row(LOCAL, 90), s.no === 95 ? d2 : gap(95), row(WEBIN, 100), s.no === 200 ? d2 : gap(200), row(END, 999)].join("") + (hit ? `<p class="cap">${BOT}의 요청을 맞춰 본 결과</p>` : "");
       return map({ who: folk(v.busy ? null : true, v.busy ? null : s.no > 100, v), inHtml: rows, outs: [LOCAL, [100, "y", "0.0.0.0/0", OUT.c], END], stop: hit && s.no < 100 ? { at: "in", good: true, say: `${s.no}번에서 ${BOT} 거부` } : null }, v);
     },
     hint: ["그 주소의 요청을 위에서부터 한 줄씩 맞춰 보세요. 처음 맞는 줄은 몇 번인가요?", "100번 허용보다 먼저 보게 하려면 번호가 100보다 낮아야 해요."],
