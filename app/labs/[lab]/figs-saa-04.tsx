@@ -13,7 +13,7 @@ const STOPPED = { elb: "ELB 상태 확인", grace: "유예 기간", more: "서�
 const LB = { alb: "ALB", nlb: "NLB", gwlb: "GWLB" };
 const FIXED = { alb: "ALB", nlb: "NLB", both: "NLB 뒤에 ALB" };
 const ZONES = { six: "3곳 × 2대", nine: "3곳 × 3대", twelve: "2곳 × 6대" };
-const WATCH = { cpu: "평균 CPU", all: "전체 수", per: "한 대당 수" };
+const WATCH = { cpu: "평균 CPU", all: "전체 수", per: "한 대당 밀린 수" };
 const AHEAD = { sched: "예약 조정", pred: "예측 조정", step: "단계 조정" };
 const WAIT = { drain: "등록 취소 지연", warm: "워밍업", grace: "유예 기간" };
 const RELEASE = { canary: "카나리", bg: "블루/그린", inplace: "직접 고치기" };
@@ -241,10 +241,10 @@ const SCENES: Record<Saa04Fig, Record<Cond, TryScene>> = {
       },
     },
     flip: {
-      hint: "정할 시간을 고르고, 서버를 한 대 늘려 보세요.",
+      hint: "정할 시간을 고르고, 새 서버가 켜지는 동안을 보세요.",
       options: WAIT,
-      before: { title: "서버 2대", items: [["두 대의 CPU", "45%"], ["늘리는 기준", "평균 50%"]] },
-      run: "한 대 늘리기",
+      before: { title: "방금 한 대를 늘림", items: [["일하던 두 대의 CPU", "45%"], ["그룹의 목표", "평균 50%"]] },
+      run: "새 서버 켜기",
       ask: "준비 중인 서버의 CPU 90%를 평균에 넣을까요?",
       after: {
         drain: { title: "새 서버가 준비하는 중", state: FAIL, items: [["평균에 넣은 서버", "3대"], ["평균 CPU", "60%. 또 늘림", "bad"]], find: ["필요 없는 서버가 생겼어요", "이 시간은 서버를 뺄 때 써요."] },
@@ -257,13 +257,13 @@ const SCENES: Record<Saa04Fig, Record<Cond, TryScene>> = {
     base: {
       hint: "올리는 방법을 고르고, 새 프로그램에 문제가 있다고 해 보세요.",
       options: RELEASE,
-      before: { title: "새 프로그램", items: [["숨은 문제", "있을지 모름"], ["먼저 쓸 손님", "5%"]] },
+      before: { title: "새 프로그램", items: [["숨은 문제", "있을지 모름"], ["겪어도 되는 손님", "되도록 적게"]] },
       run: "올리기",
       ask: "문제를 겪는 손님은 얼마나 될까요?",
       after: {
-        canary: { title: "문제를 찾음", items: [["문제를 겪은 손님", "5%", "live"], ["나머지 95%", "옛 프로그램", "live"]], find: ["적은 손님만 겪었어요", "5%를 옛 프로그램으로 되돌리면 돼요."] },
+        canary: { title: "문제를 찾음", items: [["문제를 겪은 손님", "먼저 보낸 5%", "live"], ["나머지 95%", "옛 프로그램", "live"]], find: ["적은 손님만 겪었어요", "5%를 옛 프로그램으로 되돌리면 돼요."] },
         bg: { title: "문제를 찾음", state: FAIL, items: [["문제를 겪은 손님", "모두", "bad"], ["되돌리기", "빠름"]], find: ["모두가 한 번에 겪었어요", "빨리 되돌릴 수는 있어요."] },
-        inplace: { title: "문제를 찾음", state: FAIL, items: [["문제를 겪은 손님", "고친 서버로 간 모두", "bad"], ["되돌리기", "서버마다 다시 고침", "bad"]], find: ["5%로 맞추기 어려워요", "서버마다 달라지기도 쉬워요."] },
+        inplace: { title: "문제를 찾음", state: FAIL, items: [["문제를 겪은 손님", "고친 서버로 간 모두", "bad"], ["되돌리기", "서버마다 다시 고침", "bad"]], find: ["몇 명이 겪을지 못 정해요", "서버마다 달라지기도 쉬워요."] },
       },
     },
     flip: {

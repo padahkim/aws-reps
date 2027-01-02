@@ -65,7 +65,7 @@
     <div class="lanes"><div class="lane"><p><b>정상으로 만들어진 새 서버</b><small>${ready}분이면 일할 준비가 끝나요. ${cuts(s.g, ready) ? `30분 동안 ${cuts(s.g, ready)}번 없어졌어요.` : "준비를 마치고 일하고 있어요."}</small></p><div class="track">${bars(s.g, ready, false)}</div></div>
     <div class="lane"><p><b>설정 파일이 빠진 새 서버</b><small>아무리 기다려도 준비되지 못해요. ${s.g >= AXIS ? "30분 내내 자리만 차지했어요." : `${Math.max(s.g, 1)}분 만에 없어졌어요.`}</small></p><div class="track">${bars(s.g, ready, true)}</div></div></div>
     <div class="axis" aria-hidden="true"><span>만든 때</span><span>10분</span><span>20분</span><span>30분</span></div>
-    <div class="grace"><label for="g">유예 기간<output>${s.g}분</output></label><input id="g" type="range" min="1" max="30" step="1" value="${s.g}" data-act="g" aria-valuetext="${s.g}분"><small>${s.g === 5 ? "지금은 AWS 관리 화면(콘솔)에서 만들 때의 기본값, 5분(300초)이에요." : "막대를 좌우로 끌어 보세요."}</small></div>`;
+    <div class="grace"><label for="g">유예 기간<output>${s.g}분</output></label><input id="g" type="range" min="1" max="30" step="1" value="${s.g}" data-act="g" aria-valuetext="${s.g}분"><small>${s.g === 5 ? "지금은 AWS 관리 화면(콘솔)에서 만들 때의 처음 값, 5분(300초)이에요." : "막대를 좌우로 끌어 보세요."}</small></div>`;
   const setG = (s, v) => { s.g = v; s.moved = true; };
 
   const WHAT = { err: "네 명 가운데 한 명은 멈춘 서버로 가서 오류를 본다", idle: "모두 나머지 세 대로만 간다", all: "사이트가 통째로 멈춘다" };
