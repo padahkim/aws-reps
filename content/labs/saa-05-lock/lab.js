@@ -24,7 +24,7 @@ const sayStep = (o) => ({
     board: o.board(s),
     ask: s.open
       ? `${s.text.trim() ? `<div class="talk"><small>내가 쓴 답</small><p>${esc(s.text)}</p></div>` : ''}<p><b>들어 있던 줄을 눌러 표시해 보세요.</b></p><div class="marks">${o.marks.map((m, i) => `<button type="button" data-act="mark" data-val="${i}" aria-pressed="${!!s.marks[i]}"><i></i><span>${m}</span></button>`).join('')}</div>${ui.exam(o.exam)}${ui.fb('note', '다음에 할 것', o.after)}`
-      : `<textarea class="say" data-act="text" aria-label="동료에게 할 답" placeholder="편하게 써 보세요. 소리 내어 말해도 좋아요.">${esc(s.text)}</textarea>${ui.go('open', '비교해 보기')}`,
+      : `<textarea class="say" data-act="text" aria-label="동료에게 할 답" placeholder="편하게 써 보세요. 소리 내어 말해도 좋아요.">${esc(s.text)}</textarea>${ui.go('open', '들어가야 할 내용과 비교해 보기')}`,
     ok: !!s.open, next: null, link: o.link,
   }),
 });
