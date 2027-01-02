@@ -13,6 +13,13 @@
 # public/ 에 있어야 배포에 실리는데(빌드가 여기서 퍼 간다), 내용은 매 빌드 생성물이다.
 /public/sw.js
 
+# 일본어판 — scripts/ja/build.ts 가 prebuild 에서 만든다 (원본은 한국어 소스 + i18n/ja/).
+/.ja/
+/public/ja/
+/public/ja.html
+/public/ja.txt
+/public/sw-ja.js
+
 # misc
 .DS_Store
 *.tsbuildinfo

@@ -58,6 +58,7 @@ npm run validate       # 콘텐츠 계약 검사 (scripts/validate-content.ts)
 npm run validate:test  # 검증기 회귀 테스트
 npm run progress:test  # 진도·오답 노트 순수 로직 회귀 테스트
 npm run sw:test        # 오프라인 프리캐시 목록 회귀 테스트
+npm run ja:test        # 일본어판 글 추출기·공개 문 회귀 테스트
 ```
 
 - Node 버전 정본은 `.nvmrc`(24, 하한 22.18+).

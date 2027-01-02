@@ -225,6 +225,15 @@ main {
   padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
 }
 
+/* 일본어 초안 표시 — app/lang-switch.tsx */
+.ja-draft {
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
 .app-bar-btn {
   display: inline-flex;
   align-items: center;

@@ -12,7 +12,7 @@
 //
 // 캐시 버전 = 사이트를 만들어 내는 소스 전부의 해시. 콘텐츠나 코드가 바뀌면 값이 바뀌고,
 // 그 순간 새 캐시가 되며 사용자에게 갱신 배너가 뜬다. 아무것도 안 바뀌면 같은 값이라 조용하다.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { join, dirname } from "node:path";
@@ -58,7 +58,17 @@ const ASSETS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-51
  */
 const NOT_DEPLOYED = [".github/", ".claude/", "docs/", "AGENTS.md", "CLAUDE.md", ".mcp.json"];
 
-function hashInputs(): string {
+/**
+ * 일본어 사전 (docs/design/ja-version.md). 번역만 고친 배포는 한국어 화면을 바꾸지 않으므로
+ * 한국어 버전에서 뺀다. 사전이 차서 새 일본어 화면이 열리면 한국어 화면에도 전환 버튼이 생기는데,
+ * 그 변화는 아래에서 열린 주소 목록(.ja/open.json)을 함께 넣어 잡는다.
+ */
+const JA_DICTIONARY = "i18n/ja/";
+
+/** 일본어 워커(scripts/ja/build.ts)도 같은 자산을 담는다 */
+export { ASSETS };
+
+export function sourceHash({ ja = false } = {}): string {
   let listing: string;
   try {
     listing = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -73,13 +83,16 @@ function hashInputs(): string {
   const tracked = listing.split("\0").filter(Boolean).sort();
   if (tracked.length === 0) throw new Error("git 이 추적하는 파일이 없습니다 — 체크아웃을 확인하세요.");
 
-  const files = tracked.filter((rel) => !NOT_DEPLOYED.some((p) => rel === p || rel.startsWith(p)));
+  const skip = ja ? NOT_DEPLOYED : [...NOT_DEPLOYED, JA_DICTIONARY];
+  const files = tracked.filter((rel) => !skip.some((p) => rel === p || rel.startsWith(p)));
   if (files.length === 0) throw new Error("NOT_DEPLOYED 가 추적 파일을 전부 걸렀습니다 — 목록을 확인하세요.");
 
   const digest = createHash("sha256");
   for (const rel of files) {
     digest.update(rel).update("\0").update(readFileSync(join(root, rel))).update("\0");
   }
+  const open = join(root, ".ja", "open.json");
+  if (existsSync(open)) digest.update(readFileSync(open));
   return digest.digest("hex").slice(0, 12);
 }
 
@@ -114,7 +127,7 @@ export function buildSw(
 if (import.meta.url === `file://${process.argv[1]}`) {
   const routes = siteRoutes();
   const sw = buildSw(readFileSync(join(root, "scripts", "sw.template.js"), "utf8"), {
-    version: hashInputs(),
+    version: sourceHash(),
     routes,
     payloads: routes.map(payloadPath),
     assets: ASSETS,
