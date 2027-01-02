@@ -329,3 +329,15 @@
 | VPC | ⚠️ IPv6 주소 | 공개·프라이빗 IPv6 둘 다 있음. 프라이빗 IPv6는 IGW·외부 전용 IGW로도 인터넷에 못 나감 | https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html | 2027-01-01 |
 | VPC | 막은 설정 찾기 | Flow Logs는 ACCEPT/REJECT만, 막은 구성 요소는 Reachability Analyzer가 짚어 줌 | https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html | 2027-01-01 |
 | VPC | 인터넷 게이트웨이 | 자체 요금 없음(EC2 데이터 전송 요금은 별도). 수평 확장·이중화되어 가용성 위험을 만들지 않음 | https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html | 2027-01-01 |
+| IAM | 리소스 쪽 정책이 있는 서비스 | S3·SQS·KMS·Lambda 등은 리소스 기반 정책 지원, EC2 인스턴스에는 없음 → 다른 계정의 EC2를 켜고 끄려면 역할을 맡아야 함 | https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_aws-services-that-work-with-iam.html | 2027-01-02 |
+| IAM | 역할과 버킷 정책의 차이 | 역할을 맡으면 원래 권한을 잠시 내려놓음. 리소스 기반 정책으로 허용하면 원래 권한을 그대로 씀 | https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies-cross-account-resource-access.html | 2027-01-02 |
+| STS | 역할 세션 길이 | AssumeRole 기본 1시간, 역할 연쇄(맡은 역할로 다시 맡기)는 최대 1시간. 세션 이름은 필수이고 CloudTrail에 남음 | https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html | 2027-01-02 |
+| IAM | 외부 ID의 성질 | 외부 회사가 고객마다 다르게 정함. AWS는 비밀로 다루지 않음 | https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html | 2027-01-02 |
+| IAM | 콘솔 역할 전환과 외부 ID | 콘솔의 역할 전환에서는 외부 ID를 넘길 수 없음. CLI 프로필은 `external_id`로 넘김 | https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-console.html · https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-role.html | 2027-01-02 |
+| IAM | 이미 나간 역할 세션 | 신뢰 정책을 바꿔도 이미 발급된 임시 자격 증명은 만료까지 유효. 바로 끊으려면 활성 세션 취소를 따로 함 | https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html | 2027-01-02 |
+| S3 | 403의 까닭이 보이는 범위 | 자세한 접근 거부 메시지는 같은 계정이나 같은 조직 안의 요청에만 보임 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/troubleshoot-403-errors.html | 2027-01-02 |
+| Organizations | SCP의 거부와 허용이 합쳐지는 법 | 거부는 루트~계정 경로의 한 자리에만 있어도 막음. 허용은 루트·OU·계정 자리마다 모두 있어야 함. SCP를 켜면 FullAWSAccess가 자리마다 붙음 | https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html | 2027-01-02 |
+| Organizations | 마지막 SCP | 루트·OU·계정마다 SCP가 하나 이상 있어야 해서 마지막 하나는 뗄 수 없음 | https://docs.aws.amazon.com/organizations/latest/APIReference/API_DetachPolicy.html | 2027-01-02 |
+| Organizations | 관리 계정과 조직 이탈 | 관리 계정은 조직에서 나갈 수 없음(조직을 지워야 함). 나간 멤버 계정에는 조직의 정책이 더는 안 걸림 | https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_leave-as-member.html · https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_remove.html | 2027-01-02 |
+| Organizations | ⚠️ 콘솔에서 만든 새 조직의 기본 SCP | 2026-07-10 뒤 콘솔에서 만든 조직은 루트에 LeaveOrganization·CloseAccount 거부가 처음부터 붙음. CLI·SDK·CloudFormation이나 그 전 조직은 직접 걸어야 함 | https://docs.aws.amazon.com/organizations/latest/userguide/orgs_security_default_controls.html | 2027-01-02 |
+| EC2 | 끄기와 지우기의 요금 | 중지하면 인스턴스 사용료는 멈추지만 EBS 저장 요금은 계속 나옴 | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-lifecycle.html | 2027-01-02 |

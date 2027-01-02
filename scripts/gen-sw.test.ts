@@ -34,7 +34,7 @@ check("용어집 포함", routes.includes("/glossary"), true);
 check("오답 노트 포함", routes.includes("/review"), true);
 check("챕터 목차 포함", routes.includes("/chapters/ch0-1"), true);
 check("섹션 1 포함", routes.includes("/chapters/ch0-1/1"), true);
-check("실습 15개 포함", routes.filter((r) => r.startsWith("/labs/")).length, 15);
+check("실습 19개 포함", routes.filter((r) => r.startsWith("/labs/")).length, 19);
 check("출퇴근 복습 포함", routes.includes("/labs/saa-13-commute"), true);
 check("오늘의 복습 포함", routes.includes("/labs/saa-review"), true);
 // 섹션 번호는 1-based 연속이어야 한다 — 0 이나 구멍이 있으면 라우터와 어긋난 것이다
