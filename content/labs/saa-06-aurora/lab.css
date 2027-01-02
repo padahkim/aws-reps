@@ -1,0 +1,23 @@
+/* Aurora 실습: 사이트에 적힌 주소, AZ 세 곳의 DB, 함께 쓰는 저장소 */
+:root{--ground:#e6f0ef;--head:#0d3b3e;--accent:#0b6e70;--accent-2:#085354;--tint:#e4f5f3;--rule:#cfe0de;--rule-2:#9dbdba;--ink-3:#4d6664}
+#board{display:grid;gap:12px}
+code{font-weight:700}
+.app{display:grid;gap:8px;padding:12px 16px 14px;border-radius:14px;background:#f0f7f6}.app header{font-size:13.5px;font-weight:700;color:var(--ink-3)}
+.use{display:grid;grid-template-columns:72px minmax(170px,1fr) minmax(0,1.2fr);gap:12px;align-items:center}.use p{font-weight:700;color:var(--ok);line-height:1.4}.use.no p{color:var(--no)}
+.slot{min-height:52px;padding:6px 14px;border:2px solid var(--rule-2);border-radius:10px;background:#fff;line-height:1.35}.slot code,.slot small{display:block}.slot small{font-size:13px;color:var(--ink-2)}.slot[data-drop]{border-style:dashed;border-color:var(--accent)}
+.tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tray>p{grid-column:1/-1;font-size:13.5px;color:var(--ink-2)}
+.chip{min-height:52px;padding:6px 12px;border-radius:10px;background:var(--accent);color:#fff;text-align:left;line-height:1.35}.chip:hover{background:var(--accent-2)}.chip b,.chip small{display:block}.chip small{font-size:13px}.chip:disabled{background:#dbe7e6;color:var(--ink-2)}
+.clu{display:grid;gap:8px;padding:12px;border:2px solid var(--head);border-radius:16px}
+.azs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.az{min-width:0;display:grid;grid-template-rows:auto 1fr;gap:6px;padding:8px 10px 12px;border:2px solid var(--rule-2);border-radius:12px;background:#fbfdfd}.az header{display:flex;justify-content:space-between;gap:6px;font-size:14px}.az header span{color:#ffb9b2;font-weight:800}
+.az.off{background:#46504f;border-color:#46504f;color:#fff}.in{display:flex;gap:10px;justify-content:center}.empty{align-self:center;font-size:14px;color:var(--ink-3)}.az.off .empty{color:#c9d2d1}
+.db{flex:1;min-width:0;display:grid;justify-items:center;align-content:start;text-align:center;gap:2px;line-height:1.35}.db small{font-size:13.5px;color:var(--ink-2);font-weight:600}.db .ic{width:42px;height:42px;color:#1769aa}.db.main .ic{color:var(--ok)}.db.main small{color:var(--ok);font-weight:800}.db.off .ic{color:#9aa5a4}.db.off small{color:var(--no)}.az.off .db small{color:#ffb9b2}.db .do{margin-top:4px}
+.meter{display:grid;gap:2px;width:100%;max-width:150px;margin-top:4px;font-variant-numeric:tabular-nums}.meter i{height:10px;border-radius:5px;background:var(--rule);overflow:hidden}.meter u{display:block;height:100%;background:var(--ok)}.meter.hot u{background:var(--no)}.meter.hot b{color:var(--no)}
+.store{padding:10px 12px;border-radius:12px;background:var(--head);color:#fff}.store p{font-size:13.5px;color:#c8dedc}.store p b{color:#fff;margin-right:6px;font-size:14.5px}.store div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.store span{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;font-size:13px}.store i{width:18px;height:14px;border-radius:4px;background:#5cc7b2}.store .off{color:#b3c2c0}.store .off i{background:#61706e}
+.slide{display:grid;gap:6px;padding:12px 16px;border-radius:12px;background:#f0f7f6}.slide b{display:inline-block;min-width:96px}
+.logs{padding:10px 16px;border-radius:12px;background:#16302f;color:#fff;line-height:1.5}.logs span{display:block;font-size:13px;color:#b9d2cf}.logs code{color:#ffc2bb;font-size:14px;overflow-wrap:anywhere}
+.below{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.legend{font-size:13.5px;color:var(--ink-2)}
+.sheet{display:grid;gap:8px;padding:12px 16px;border-radius:12px;background:#f0f7f6}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14.5px;line-height:1.45}th,td{padding:7px 8px;text-align:left;border-top:1px solid var(--rule);background:#fff}thead th{background:none;border:0;font-size:13.5px;color:var(--ink-3)}
+.veil{width:100%;min-height:52px;padding:6px 10px;border-radius:8px;background:#cfe0de;color:var(--ink-2);font-size:14px;line-height:1.4}.veil.seen{background:var(--ok-soft);color:var(--ink);font-weight:600}
+@media(max-width:600px){.app,.slide,.sheet{padding:10px}.use{grid-template-columns:64px minmax(0,1fr);gap:4px 8px}.use p{grid-column:1/-1;font-size:14.5px}.tray{grid-template-columns:1fr 1fr;gap:6px}.chip{padding:6px 10px}.clu{padding:8px 6px}.azs,.store div{gap:6px}.az{padding:6px 4px 10px}.in{flex-direction:column}.db .ic{width:34px;height:34px}.db small{font-size:13px}.store{padding:8px 6px}.meter{padding:0 6px}}

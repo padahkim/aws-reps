@@ -112,6 +112,14 @@ export const labs: LabDef[] = [
     summary: "WHERE를 빠뜨린 UPDATE를 자동 백업으로 되돌리며, 사본과 백업이 어떻게 다른지 봐요.",
   },
   {
+    id: "saa-06-aurora",
+    trackId: "saa-c03",
+    sectionId: "saa-06",
+    kind: "visual",
+    title: "28초 만에 끝났다는데 왜 저장이 안 돼요?",
+    summary: "장애 훈련 뒤에 저장만 실패하는 까닭을 찾아, Aurora의 주소를 골라 적고 읽기용 DB를 왜 남기는지 봐요.",
+  },
+  {
     id: "saa-13-stack",
     trackId: "saa-c03",
     sectionId: "saa-13",
