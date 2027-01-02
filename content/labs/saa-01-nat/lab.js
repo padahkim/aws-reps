@@ -12,6 +12,8 @@
     igw: ["인터넷 게이트웨이", "VPC와 인터넷을 잇는 문이에요. 퍼블릭 IP가 있는 것만 이 문을 지나 인터넷과 오갈 수 있어요."],
     nat: ["NAT 게이트웨이 (Network Address Translation)", "안쪽 서버 대신 자기 퍼블릭 IP로 밖에 요청을 보내고, 돌아온 응답을 건네주는 장치예요. 밖에서 먼저 거는 연결은 받지 않아요."],
     pri: ["프라이빗 서브넷", "라우팅 테이블에 인터넷 게이트웨이로 가는 줄이 없는 서브넷이에요. 손님이 부를 일이 없는 서버를 둬요."],
+    acl: ["네트워크 ACL (Access Control List)", "서브넷 경계의 방화벽이에요. 드나드는 것의 허용과 거부를 번호 붙은 줄로 적어요."],
+    any: ["0.0.0.0/0", "다른 줄에 안 맞은 모든 주소라는 뜻이에요."],
     pub: ["퍼블릭 서브넷", "라우팅 테이블에 인터넷 게이트웨이로 가는 줄이 있는 서브넷이에요."],
     rt: ["라우팅 테이블", "서브넷에서 나가는 것을 목적지마다 어디로 보낼지 적은 표예요."],
     az: ["AZ (Availability Zone, 가용 영역)", "한 리전(서울, 도쿄처럼 데이터센터가 모인 지역) 안에서 서로 떨어진 데이터센터 묶음이에요. 하나에 장애가 나도 다른 쪽은 돌아가게 나눠 둔 거예요. 서브넷은 AZ 하나에만 있어요. 이름 끝에 a, b, c를 붙여 부르고, 한끼는 a와 c를 써요."],
@@ -25,9 +27,9 @@
     const here = v.busy ? null : o.stop;
     const pick = (k, w) => o.pick === undefined ? "" : `<button type="button" class="pick" data-act="guess" data-arg="${k}" aria-pressed="${o.pick === k}">${w}</button>`;
     return `<div class="map down"><div class="net"><b>인터넷</b>${who("pay", PAY, "api.pay.example", v.busy || o.pay === undefined ? "" : o.pay ? "good" : "bad", v.busy || o.pay === undefined ? "" : o.pay ? "내역을 보냈어요" : "요청이 온 적 없어요")}${o.knock === undefined ? "" : who("knock", "모르는 주소", "198.51.100.66", v.busy || o.knock === null ? "" : o.knock ? "bad" : "", v.busy || o.knock === null ? "" : o.knock ? "서버 앞까지 왔어요" : "서버까지 갈 길이 없어요")}</div>
-      <div class="vpc"><span class="name">한끼 VPC</span><div class="gate on ${stop(here, "igw")}"${at("igw")}>인터넷 게이트웨이${mark(here, "igw")}</div>${pick("igw", "게이트웨이에서 멈췄어요")}<div class="one">
+      <div class="vpc"><span class="name">한끼 VPC</span><div class="gate on ${stop(here, "igw")}"${at("igw")}>인터넷 게이트웨이${mark(here, "igw")}</div>${pick("igw", "인터넷으로 난 문에서 멈췄어요")}<div class="one">
       ${subnet("pub", "퍼블릭 서브넷", "10.0.1.0/24", table("rt1", "라우팅 테이블", [LOCAL, [ANY, "인터넷 게이트웨이"]], here) + (o.pubBody || `<div class="srv soft">웹 서버<code>10.0.1.23</code></div>`))}
-      ${subnet("pri", "프라이빗 서브넷", "10.0.11.0/24", table("rt2", "라우팅 테이블", [LOCAL, ...(o.row ? [[ANY, o.row, "new"]] : [])], here) + pick("rt2", "라우팅 테이블에서 멈췄어요") + server("acct", { name: "정산 서버", run: true, ip: "10.0.11.40", pub: o.eip ? "203.0.113.77" : "", rule: "들어오는 줄 없음, 나가는 것은 모두 허용" }, here) + pick("acct", "서버 앞 보안 그룹에서 멈췄어요") + (o.priBody || ""))}
+      ${subnet("pri", "프라이빗 서브넷", "10.0.11.0/24", table("rt2", "라우팅 테이블", [LOCAL, ...(o.row ? [[ANY, o.row, "new"]] : [])], here) + pick("rt2", "갈 곳을 적은 표에서 멈췄어요") + server("acct", { name: "정산 서버", run: true, ip: "10.0.11.40", pub: o.eip ? "203.0.113.77" : "", rule: "들어오는 줄 없음, 나가는 것은 모두 허용" }, here) + pick("acct", "서버 앞 방화벽에서 멈췄어요") + (o.priBody || ""))}
       </div></div></div>`;
   }
 
@@ -36,7 +38,7 @@
     ctx: "정산 서버를 프라이빗 서브넷에 둔 지 한 달",
     title: "어젯밤 정산이 안 돌았대요",
     text: () => Lab.says("하은", "정산", "이번 주부터 카드 승인 내역도 결제사에서 받아 맞춰 보기로 했잖아요. 그런데 어젯밤 정산이 중간에 멈췄대요.") +
-      `<p>정산 서버는 아무도 밖에서 못 들어오게 ${t("pri", "프라이빗 서브넷")}에 둔 그 서버예요. 지금까지는 DB만 봐서 문제가 없었어요.</p><p><b>결제사로 보낸 요청이 어디서 멈췄을지 짚어 보세요.</b></p>`,
+      `<p>정산 서버는 밤마다 주문 금액을 합산해요. 밖에서 못 들어오게 ${t("pri", "프라이빗 서브넷")}에 뒀고요. 지금까지는 DB만 봐서 문제가 없었어요.</p><p><b>결제사로 보낸 요청이 어디서 멈췄을지 짚어 보세요.</b></p>`,
     init: () => ({ pick: null }),
     act: { guess: (s, k) => { s.pick = k; return { fly: [["acct", "rt2"]] }; } },
     goals: s => [["요청이 멈춘 곳 보기", s.pick !== null]],
@@ -57,7 +59,7 @@
     ctx: "",
     title: "나가기만 하고, 들어오지는 못하게",
     text: () => `<p>결제사에는 닿아야 해요. 그렇다고 이 서버를 밖에서 부를 수 있게 되면, 숨겨 둔 까닭이 없어져요.</p>
-      <p><b>정산 서버를 어떻게 내보낼까요?</b> 고르면 미리 돌려 볼게요. 정산 서버가 결제사를 부르고, 전에 웹 서버를 두드리던 주소도 와요.</p>`,
+      <p><b>정산 서버를 어떻게 내보낼까요?</b> 고르면 미리 돌려 볼게요. 정산 서버가 결제사를 부르고, 밖의 모르는 주소도 정산 서버에 들어오려 해요.</p>`,
     init: () => ({ how: null }),
     act: { how: (s, k) => { s.how = k; return { fly: { igw: [["acct", "rt2", "igw"]], eip: [["acct", "rt2", "igw", "pay"], { path: ["pay", "igw", "acct"], back: true }, { path: ["knock", "igw", "acct"], label: "22번" }], nat: [["acct", "natx", "igw", "pay"], { path: ["pay", "igw", "natx", "acct"], back: true }, { path: ["knock", "igw", "natx"], label: "22번" }] }[k] }; } },
     goals: s => [["결제사에 닿기", s.how === "eip" || s.how === "nat"], ["밖에서 서버 앞까지 오는 길은 안 만들기", s.how === "nat"]],
@@ -76,7 +78,7 @@
     id: "seat", nav: "NAT의 자리",
     ctx: "",
     title: "NAT 게이트웨이는 어디에 둘까요?",
-    text: () => `<p>${t("nat", "NAT 게이트웨이")}도 서브넷 하나를 골라 그 안에 만들어요. 놓으면 프라이빗 서브넷의 표에 <code>0.0.0.0/0 → NAT 게이트웨이</code> 줄을 이어서 적을게요. 퍼블릭 서브넷의 네트워크 ACL은 NAT가 밖과 오갈 수 있게 도윤이 미리 고쳐 뒀어요.</p>
+    text: () => `<p>${t("nat", "NAT 게이트웨이")}도 서브넷 하나를 골라 그 안에 만들어요. 놓으면 프라이빗 서브넷의 표에 ${t("any", "0.0.0.0/0")} → NAT 게이트웨이 줄을 이어서 적을게요. 퍼블릭 서브넷의 경계 방화벽인 ${t("acl", "네트워크 ACL")}은 NAT가 밖과 오갈 수 있게 도윤이 미리 고쳐 뒀어요.</p>
       <p><b>NAT 게이트웨이를 끌어서 서브넷에 놓아 보세요.</b> 놓으면 정산을 다시 돌려요.</p>`,
     init: () => ({ put: null }),
     act: { drop: (s, [, k]) => { s.put = k; return { fly: k === "pub" ? [["acct", "rt2", "nat", "rt1", "igw", "pay"], { path: ["pay", "igw", "nat", "acct"], back: true }] : [["acct", "rt2", "nat", "rt2"]] }; } },
@@ -147,7 +149,7 @@
   const S5 = {
     id: "dev", nav: "개발용",
     ctx: "다음 주",
-    title: "개발용에도 똑같이 두 개 둘까요?",
+    title: "개발용에도 NAT를 두 개 둘까요?",
     text: () => Lab.says("도윤", "운영", "개발용 VPC도 만들어 주세요. 개발 서버도 밖에서는 못 들어오게 숨겨 둘 거예요. 개발용은 하루쯤 밖으로 못 나가도 괜찮아요. 돈은 아끼고 싶고, 저 혼자라 돌볼 서버는 더 늘리고 싶지 않아요.") +
       `<p>NAT 게이트웨이는 켜 둔 시간만큼, 그리고 지나간 양만큼 요금이 나와요. 쓰지 않는 밤에도 나와요.</p><p><b>개발용에는 어떻게 할까요?</b></p>`,
     init: () => ({ k: null }),
@@ -180,7 +182,7 @@
     ctx: "연휴 전날 아침",
     title: "이번에는 이유가 나오지 않아요",
     text: () => Lab.says("도윤", "운영", "어젯밤 설정을 정리하다가 여러 개를 한꺼번에 바꿨는데, 적어 두질 않았어요. 아침부터 사이트도 안 열리고 정산도 안 돼요.") +
-      `<p>실제로 겪을 때처럼 ‘응답 없음’만 보여요. 지도에는 AZ 한쪽만 그렸고, ACL은 손님을 받는 서브넷의 것이고, 들어오는 쪽은 손님도 NAT도 막지 않아요. 정산 서브넷의 ACL은 모두 허용이에요.</p><p><b>요청과 응답이 지나는 차례대로 살펴서 고쳐 보세요.</b> 설정을 바꾸면 둘 다 다시 보내 봐야 해요.</p>`,
+      `<p>실제로 겪을 때처럼 ‘응답 없음’만 보여요. 지도에는 AZ 한쪽만 그렸어요. ${t("acl", "네트워크 ACL")}은 손님을 받는 서브넷의 것이고, 들어오는 쪽은 손님에게도 NAT에도 열려 있어요. 정산 서브넷의 ACL은 모두 허용이에요.</p><p><b>요청과 응답이 지나는 차례대로 살펴서 고쳐 보세요.</b> 설정을 바꾸면 둘 다 다시 보내 봐야 해요.</p>`,
     init: () => ({ r1: "nat", acl: "web", sg: "any", r2: "igw", web: null, pay: null }),
     act: {
       set: (s, a) => { const [k, x] = a.split(":"); s[k] = x; s.web = s.pay = null; },

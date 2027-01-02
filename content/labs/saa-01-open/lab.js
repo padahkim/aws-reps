@@ -36,7 +36,7 @@
     const gate = o.slot ? `<div class="gate empty"${at("igw")} data-drop="wall">VPC 벽</div>` : o.gate ? `<div class="gate on"${at("igw")}>인터넷 게이트웨이</div>` : `<div class="gate empty"${at("igw")}>이어진 곳 없음</div>`;
     const pick = (k, w) => o.pick === undefined ? "" : `<button type="button" class="pick" data-act="guess" data-arg="${k}" aria-pressed="${o.pick === k}">${w}</button>`;
     const isPub = (o.rows || []).some(r => r[0] === ANY[0]);
-    return `<div class="map"><div class="net"${at("net")}><b>인터넷</b>${o.who}${mark(here, "net")}${pick("net", "인터넷을 못 벗어나요")}</div>
+    return `<div class="map"><div class="net"${at("net")}><b>인터넷</b>${o.who}${mark(here, "net")}${pick("net", "인터넷에서 멈춰요")}</div>
       <div class="vpc"><header>한끼 VPC <code>10.0.0.0/16</code></header>${gate}${pick("wall", "VPC 벽에서 멈춰요")}
       ${subnet(isPub ? "pub" : "pri", isPub ? "퍼블릭 서브넷" : "웹 서버 서브넷", "10.0.1.0/24",
         `<div class="in">${table("rt", "라우팅 테이블", o.rows || [LOCAL], here)}<div class="srvs">${server("web", { name: "웹 서버", run: true, ip: WEB, pub: o.pub ? PUB : "", rule: o.rule || "들여보내는 줄 없음" }, here)}${pick("web", "서버 앞에서 멈춰요")}${o.slot ? `<div class="slot" data-drop="server">웹 서버에 달기</div>` : ""}${o.pubExtra || ""}</div></div>${o.slot ? `<div class="slot" data-drop="subnet">서브넷에 달기</div>` : ""}`)}
@@ -74,7 +74,7 @@
     init: () => ({ on: null }),
     act: { drop: (s, [, where]) => { s.on = where; } },
     goals: s => [["오류 없이 웹 서버에 퍼블릭 IP 붙이기", s.on === "wall"]],
-    tell: s => !s.on ? null : s.on === "wall" ? ["ok", "문이 달리고, 주소도 붙었어요", `웹 서버는 이제 ${PUB}으로 부를 수 있어요. 안쪽 주소 ${WEB}도 그대로예요. 수빈에게 새 주소를 보냈는데, 수빈은 아직도 돌기만 한대요.`] : ["no", ...WHERE[s.on]],
+    tell: s => !s.on ? null : s.on === "wall" ? ["ok", "게이트웨이가 달리고, 주소도 붙었어요", `웹 서버는 이제 ${PUB}으로 부를 수 있어요. 안쪽 주소 ${WEB}도 그대로예요. 수빈에게 새 주소를 보냈는데, 수빈은 아직도 돌기만 한대요.`] : ["no", ...WHERE[s.on]],
     board: (s, v) => (s.on === "wall"
       ? `<div class="con fine"><b>성공</b> 탄력적 IP ${PUB} → 웹 서버</div>`
       : `<div class="con"><b>Gateway.NotAttached</b> 이 VPC에 인터넷 게이트웨이가 달려 있지 않아 탄력적 IP를 붙일 수 없어요.</div><div class="tray"><button type="button" class="chip" data-drag="igw">인터넷 게이트웨이</button><p>끌거나, 한 번 누른 뒤 달 자리를 누르세요.</p></div>`) +
@@ -191,7 +191,7 @@
     title: "실행 중인데 안 열려요",
     label: "한끼의 네트워크 지도",
     bye: "손님은 들어오고 정산 서버는 숨었어요. 다음 실습에서는 들어온 손님 가운데 골치 아픈 한 명을 막아요.",
-    after: [["saa-01-guard", "다음 실습: 이 주소만 막아 주세요"]],
+    after: [["saa-01-guard", "다음 실습: 이 IP 주소만 막아 주세요"]],
     notes: [
       { on: "stuck", t: "프라이빗 IP", b: "10.으로 시작하는 주소는 VPC 안에서만 써요. 인터넷에서 부르려면 퍼블릭 IP가 따로 있어야 해요." },
       { on: "gate", t: "인터넷 게이트웨이", b: "VPC와 인터넷을 잇는 문. 서브넷이나 서버가 아니라 VPC에 달고, VPC 하나에 하나예요." },
