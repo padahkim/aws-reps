@@ -7,7 +7,7 @@ const Z = ['a', 'b', 'c'], PARTS = 3, LIMIT = 7;
 function place(st, n, az) {
   if (st === 'cluster') return { az: [n], left: 0 };
   if (st === 'spread') { const on = Math.min(n, LIMIT * az); return { az: Z.slice(0, az).map((_, i) => Math.floor(on / az) + (i < on % az ? 1 : 0)), left: n - on }; }
-  // 세 대뿐일 때는 "고르게 나뉜다는 보장이 없다"를 보이려고 한 파티션에 두 대가 놓인 경우를 그린다
+  // 세 대뿐일 때는 "파티션을 직접 지정하지 않으면 고르게 나뉜다는 보장이 없다"를 보이려고 한 파티션에 두 대가 놓인 경우를 그린다
   const parts = n === 3 ? [2, 1, 0] : [0, 1, 2].map(i => Math.floor(n / PARTS) + (i < n % PARTS ? 1 : 0));
   return { parts, home: [0, 1, 2].map(i => i % az), left: 0 };
 }
@@ -25,7 +25,8 @@ function map(s) {
   return `<div class="azs n${s.st === 'cluster' ? 1 : s.az}">${h}</div>${p.left ? `<p class="wait"><span>${'<i></i>'.repeat(Math.min(p.left, 23))}</span><b>${p.left}대가 안 떴어요</b> <small>가용 영역마다 ${LIMIT}대까지라는 규칙이에요. 랙이 남아 있어도 안 떠요.</small></p>` : ''}`;
 }
 const LV = s => s.st === 'cluster' ? [18, '가장 낮음'] : s.az > 1 ? [92, '가장 높음'] : [62, '더 높음'];
-const gauge = s => { const [w, t] = LV(s); return `<div class="gz"><small>서버끼리 주고받는 지연</small><i style="--w:${w}%;--c:${w < 30 ? 'var(--ok)' : '#c2770c'}"></i><b>${t}</b></div>`; };
+/** 두 서버가 자료를 주고받는 길: 가까울수록 짧고, 공이 빨리 오간다 */
+const gauge = s => { const [w, t] = LV(s); return `<div class="gz"><small>서버끼리 주고받는 지연</small><div class="pp" style="--w:${w}%;--s:${w / 60}s;--c:${w < 30 ? 'var(--ok)' : '#c2770c'}" aria-hidden="true"><b>서버</b><span><i></i></span><b>서버</b></div><b>${t}</b></div>`; };
 /** 데이터 조각 A 는 파티션마다 첫 랙에, B 는 둘째 랙에 사본이 하나씩 있다 */
 const lamps = s => `<div class="lamps">${['A', 'B'].map((c, r) => { const dead = s.hit && s.hit[0] === 'p' && +s.hit[2] === r ? +s.hit[1] : -1; return `<span>기록 조각 ${c} ${[0, 1, 2].map(k => `<i class="${k === dead ? 'x' : ''}" role="img" aria-label="파티션 ${k + 1}의 사본 ${k === dead ? '꺼짐' : '켜짐'}"></i>`).join('')} <b>사본 ${dead < 0 ? 3 : 2}개가 살아 있음</b></span>`; }).join('')}</div>`;
 
@@ -37,14 +38,16 @@ const NEED = {
 const WHY = {
   db: s => s.st === 'spread' ? `한 대씩 떼어 놓지만 가용 영역 ${s.az}개에 ${7 * s.az}대가 끝이에요.` : s.st === 'cluster' ? '30대가 다 떴어요. 그런데 가깝게 모으는 방식이라, 떼어 놓는다는 약속이 없어요.' : '10대씩 세 묶음이 됐어요. 묶음끼리는 랙을 함께 쓰지 않아요.',
   ml: s => s.st === 'cluster' ? '가용 영역 하나 안에 가깝게 모여 지연이 가장 낮아요.' : s.st === 'spread' && s.az === 1 ? '7대에서 멈췄고, 떨어뜨려 놓는 방식이라 지연도 낮지 않아요.' : '떨어뜨려 놓는 방식이에요. 다 떴지만 지연이 더 높아요.',
-  pay: s => s.st === 'spread' ? '세 대가 저마다 다른 랙에 놓였어요. 랙 하나가 꺼져도 두 대는 살아요.' : s.st === 'part' ? '고르게 나누려고 하지만 보장하지는 않아요. 그림은 한 파티션에 두 대가 놓인 경우예요.' : '가깝게 모으는 방식이라, 떼어 놓는다는 약속이 없어요.'
+  pay: s => s.st === 'spread' ? '세 대가 저마다 다른 랙에 놓였어요. 랙 하나가 꺼져도 두 대는 살아요.' : s.st === 'part' ? '파티션 번호를 직접 정해 주지 않으면 고르게 나뉜다는 보장이 없어요. 그림은 한 파티션에 두 대가 놓인 경우예요.' : '가깝게 모으는 방식이라, 떼어 놓는다는 약속이 없어요.'
 };
 const passed = s => NEED[s.need](s).every(x => x[1]);
 const judge = s => `<div class="box cs"><div>${NEED[s.need](s).map(c => cond(c[1], c[0])).join('')}</div><p class="why ${passed(s) ? 'grn' : 'red'}">${WHY[s.need](s)}</p></div>`;
 const pickSt = s => `<div><small>배치 방식</small>${seg(['st', '배치 방식'], ST, s.st)}</div>`;
 const pickAz = (s, max) => `<div><small>가용 영역</small>${seg(['az', '가용 영역 개수'], Object.fromEntries(Array.from({ length: max }, (_, i) => ['n' + (i + 1), `${i + 1}개`])), 'n' + s.az)}</div>`;
 const pickN = s => `<div class="nn"><small>서버 <b data-live="n">${s.n}대</b></small><input type="range" min="1" max="30" value="${s.n}" data-slide="n" data-fk="n" aria-label="서버 대수"></div>`;
-const alive = s => { if (!s.hit) return s.n; const p = place(s.st, s.n, s.az); if (s.st === 'spread') return s.n - 1; const k = +s.hit[1], r = +s.hit[2]; return s.n - Math.max(0, Math.min(5, p.parts[k] - r * 5)); };
+/** 뜬 서버와, 그 가운데 살아 있는 서버 */
+const up = s => s.n - place(s.st, s.n, s.az).left;
+const alive = s => { if (!s.hit) return up(s); const p = place(s.st, s.n, s.az); if (s.st === 'spread') return up(s) - 1; const k = +s.hit[1], r = +s.hit[2]; return s.n - Math.max(0, Math.min(5, p.parts[k] - r * 5)); };
 
 /* ── fix: 틀린 배치도 석 장 ── */
 const SHEET = {
@@ -93,7 +96,7 @@ Lab({
     },
     guess: (s, k) => ({ ...s, guess: { ...s.guess, [k]: !s.guess[k] } }),
     fire: s => note({ ...s, fired: true, hit: 'p10', right: Object.keys(s.guess).filter(k => s.guess[k]).join() === 'p10' }, '새벽 3시', '랙 3', '전원이 나가 파티션 2의 서버 5대가 꺼짐', 'bad'),
-    hit: (s, k) => { const n = { ...s, hit: s.hit === k ? null : k, guess: {} }; return n.hit ? note(n, '랙 고장', ST[s.st], `서버 ${s.n}대 가운데 ${alive(n)}대가 살아 있음`, '') : n; },
+    hit: (s, k) => { const n = { ...s, hit: s.hit === k ? null : k, guess: {} }; return n.hit ? note(n, '랙 고장', ST[s.st], `떠 있던 ${up(n)}대 가운데 ${alive(n)}대가 살아 있음`, '') : n; },
     free: s => ({ ...s, free: true })
   },
   slide: { n: (s, n) => ({ ...s, n, hit: null }) },
@@ -108,7 +111,7 @@ Lab({
     eight() {
       const a = s.saw.eight, b = s.saw.all, ok = a && b;
       return { ctx: '온라인 강의 회사 · 수강 기록 DB', title: ok ? '가용 영역을 다 켜도 21대예요' : a ? '여덟 번째에서 멈췄어요' : '여덟 번째 서버부터 안 떠요',
-        text: ok ? coach('<b>분산 배치 그룹</b>은 서버를 한 대씩 서로 다른 랙에 놓아요. 그 대신 가용 영역마다 <b>7대까지</b>예요. 가용 영역이 셋이면 21대라서 30대는 들어가지 않아요.', 'good') : a ? coach('랙이 남아 있어도 안 떠요. 분산 방식은 가용 영역마다 7대까지라는 규칙이 있어요. 가용 영역을 더 켜고 30대까지 늘려 보세요.') : quote('“수강 기록 DB를 서버 30대에 나눠 담으려고요. 한꺼번에 고장 나면 안 되니 ‘분산’으로 띄웠는데, 여덟 번째부터 안 떠요.”') + coach('<b>랙</b>은 서버를 꽂는 선반 한 줄이에요. 전원과 네트워크를 함께 써서, 랙이 고장 나면 꽂힌 서버가 함께 꺼져요. 대수 손잡이를 끌어 보세요.', 'sunk'),
+        text: ok ? coach('<b>분산 배치 그룹</b>은 서버를 한 대씩 서로 다른 랙에 놓아요. 그 대신 가용 영역마다 <b>7대까지</b>예요. 가용 영역이 셋이면 21대라서 30대는 들어가지 않아요.', 'good') : a ? coach('랙이 남아 있어도 안 떠요. 분산 방식은 가용 영역마다 7대까지라는 규칙이 있어요. 가용 영역을 더 켜고 30대까지 늘려 보세요.') : quote('“수강 기록 DB를 서버 30대에 나눠 담으려고요. 한꺼번에 고장 나면 안 되니 ‘분산’으로 띄웠는데, 여덟 번째부터 안 떠요.”') + coach('<b>랙</b>은 서버를 꽂는 선반 한 줄이에요. 전원과 네트워크를 함께 써서, 랙이 고장 나면 꽂힌 서버가 함께 꺼져요. <b>분산</b>은 서버를 한 대씩 서로 다른 랙에 놓아 달라는 설정이에요. 대수 손잡이를 끌어 보세요.', 'sunk'),
         goals: [['가용 영역 1개에서 7대를 넘겨 보기', a], ['가용 영역 3개에서 30대로 늘려 보기', b]], hint: '놓을 랙은 AWS가 골라요. 우리는 방식과 대수를 정해요.', tips: ['대수 손잡이를 오른쪽 끝까지 끌어 보세요. 손잡이를 누른 뒤 방향키로도 움직여요.', '가용 영역을 3개로 바꾸고 대수를 30대로 두세요.'] };
     },
     part() {
@@ -120,14 +123,14 @@ Lab({
     close() {
       const ok = passed(s) && s.refused;
       return { ctx: 'DB 30대는 묶음으로 떼어 놓았어요.', title: ok ? '가까이 두려면 한 가용 영역 안에' : passed(s) ? '지연이 가장 낮아졌어요' : '이번에는 서로 바짝 붙어야 해요',
-        text: ok ? coach('<b>클러스터 배치 그룹</b>은 서버를 가용 영역 하나 안에 가깝게 모아요. 그래서 가용 영역을 더 켤 수 없어요.', 'good') + coach('떼어 놓는다는 약속은 없어요. 고장에 대비하는 방식이 아니라 <b>빠르게 주고받는</b> 방식이에요.', 'sunk') : passed(s) ? coach('이 상태에서 가용 영역을 하나 더 켜 보세요.') : quote('“추천 모델을 학습시키는 서버 8대예요. 서로 쉴 새 없이 자료를 주고받아요. 지연이 가장 낮아야 해요.”') + coach('<b>지연</b>은 보낸 자료가 도착할 때까지 걸리는 시간이에요. 방식을 바꿔 가며 지연 눈금을 보세요. 눈금은 크고 작음만 보여 줘요.', 'sunk'),
-        goals: [['지연이 가장 낮은 방식 찾기', passed(s)], ['그 방식에서 가용 영역 하나 더 켜 보기', s.refused]], hint: '떨어뜨릴수록 고장에는 강하고, 주고받는 길은 멀어져요.', tips: ['세 방식을 모두 눌러 보고 눈금을 견줘 보세요.', '“클러스터”를 고른 뒤 가용 영역 “2개”를 눌러 보세요.'] };
+        text: ok ? coach('<b>클러스터 배치 그룹</b>은 서버를 가용 영역 하나 안에 가깝게 모아요. 그래서 가용 영역을 더 켤 수 없어요.', 'good') + coach('떼어 놓는다는 약속은 없어요. 고장에 대비하는 방식이 아니라 <b>빠르게 주고받는</b> 방식이에요.', 'sunk') : passed(s) ? coach('이 상태에서 가용 영역을 하나 더 켜 보세요.') : quote('“추천 모델을 학습시키는 서버 8대예요. 서로 쉴 새 없이 자료를 주고받아요. 지연이 가장 낮아야 해요.”') + coach('<b>지연</b>은 보낸 자료가 도착할 때까지 걸리는 시간이에요. 방식을 바꿔 가며 두 서버 사이를 오가는 공을 보세요. 길이 짧을수록 빨리 오가요.', 'sunk'),
+        goals: [['지연이 가장 낮은 방식 찾기', passed(s)], ['그 방식에서 가용 영역 하나 더 켜 보기', s.refused]], hint: '떨어뜨릴수록 고장에는 강하고, 주고받는 길은 멀어져요.', tips: ['세 방식을 모두 눌러 보고 공의 빠르기를 견줘 보세요.', '“클러스터”를 고른 뒤 가용 영역 “2개”를 눌러 보세요.'] };
     },
     few() {
       const ok = passed(s) && s.hit;
       return { ctx: '대수가 많으면 파티션, 가까워야 하면 클러스터였어요.', title: ok ? '30대에는 틀렸던 답이 여기서는 맞아요' : '결제 서버는 3대뿐이에요',
         text: ok ? coach('<b>분산</b>은 한 대마다 다른 랙에 놓는다고 약속해요. 7대 한도도 3대에는 문제가 안 돼요.', 'good') + coach('시험에서는 “지연이 가장 낮게”는 클러스터, “분산 DB를 랙 묶음으로 분리”는 파티션, “소수의 중요한 서버를 하나씩 분리”는 분산이에요.', 'exam') : quote('“결제 서버 3대예요. 한 대가 꺼져도 나머지 둘은 꼭 살아 있어야 해요.”') + coach('방식을 고르고, 서버가 있는 랙을 눌러 전원을 꺼 보세요.'),
-        goals: [['한 대씩 떼어 놓는 방식 찾기', passed(s)], ['그 방식에서 랙 하나 꺼 보기', !!ok]], hint: '30대일 때와 조건이 어떻게 다른지 보세요.', tips: ['파티션은 고르게 나누려고 하지만 보장하지는 않아요.', '“분산”을 고르고 서버가 있는 랙을 누르세요.'] };
+        goals: [['한 대씩 떼어 놓는 방식 찾기', passed(s)], ['그 방식에서 랙 하나 꺼 보기', !!ok]], hint: '30대일 때와 조건이 어떻게 다른지 보세요.', tips: ['파티션은 묶음끼리만 떼어 놓아요. 한 묶음 안의 서버는 같은 랙에 놓일 수 있어요.', '“분산”을 고르고 서버가 있는 랙을 누르세요.'] };
     },
     fix() {
       const n = Object.keys(SHEET).filter(k => fixed(s, k)).length;
@@ -142,6 +145,6 @@ Lab({
     { t: '파티션 배치 그룹', on: 'part', b: '서버를 묶음(파티션)으로 나누고, 묶음끼리 랙을 함께 쓰지 않아요. 가용 영역마다 파티션 7개까지이고, 서버 수는 계정 한도까지예요.' },
     { t: '클러스터 배치 그룹', on: 'close', b: '가용 영역 하나 안에 가깝게 모아서 지연을 낮춰요. 여러 가용 영역에 걸칠 수 없어요.' },
     { t: '몇 대를 얼마나 떼어 놓나', on: 'few', b: '소수를 한 대씩 확실히 → 분산. 많은 서버를 묶음으로 → 파티션. 떼지 말고 가깝게 → 클러스터.' },
-    { t: '이 모형의 단순화', b: '가용 영역마다 랙 8개, 파티션 3개에 랙 2개씩, 랙마다 5대는 그림의 가정이에요. 지연 눈금은 재어 본 값이 아니라 크고 작음만 보여 줘요. 배치 그룹은 요금을 따로 받지 않아요.' }
+    { t: '이 모형의 단순화', b: '가용 영역마다 랙 8개, 파티션 3개에 랙 2개씩, 랙마다 5대는 그림의 가정이에요. 두 서버 사이의 길과 공의 빠르기는 재어 본 값이 아니라 크고 작음만 보여 줘요. 배치 그룹은 요금을 따로 받지 않아요.' }
   ]
 });

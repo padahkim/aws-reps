@@ -23,16 +23,21 @@ function judge(t, p) {
   const say = !k ? `${T.from} 달부터 덮개가 떨어져 청구서가 두 줄이 됐어요.` : best ? '바꾼 뒤에도 덮개가 붙어 있고, 이어지는 약정 가운데 할인도 가장 커요.' : '할인은 이어졌어요. 그런데 더 크게 깎아 주면서 이어지는 약정이 있었어요.';
   return { c: [[T.keep, k], ['이어지는 약정 가운데 할인이 가장 크다', k ? best : null]], ok: k && best, say, bar: k ? 'on' : 'off' };
 }
+/** 팀의 서버 이름표: 첫해에는 모두 같고, 1년 뒤에 바뀐다 */
+const chip = (t, m) => { const a = TEAM[t].after; if (m < 12) return '<span>m5</span><span>서울</span><span>Linux</span>'; if (!a) return '<span class="x">서버 없음</span>'; return a.fargate ? '<span class="x">Fargate</span>' : ['fam', 'reg', 'os'].map(k => `<span class="${a[k] === BASE[k] ? '' : 'x'}">${a[k]}</span>`).join(''); };
+/** 지금 3년이 흐르는 팀은 s.cur, 나머지는 이미 3년이 지났다 */
+const month = (s, t) => !s.put[t] ? 0 : s.cur === t ? s.m : 36;
+const fine = (s, t) => !!s.put[t] && s.cur !== t && judge(t, s.put[t]).ok;
 const teamsOf = s => s.flip ? ['A2', 'B', 'C'] : ['A', 'B', 'C'];
-const allFit = s => teamsOf(s).every(t => s.put[t] && judge(t, s.put[t]).ok);
+const allFit = s => teamsOf(s).every(t => fine(s, t));
 
-const paper = (p, o = {}) => `<div class="paper" style="--h:${P[p].max}"><div class="ph"><b>${o.plain ? '3년 약정서' : P[p].name}</b><small>3년 동안 꼭 내기로 함</small></div><p class="pl">“${P[p].line}”</p>
+const paper = (p, o = {}) => `<div class="paper" style="--h:${P[p].max}"><div class="ph"><b>${o.plain ? '3년 약정서' : P[p].name}</b><small>3년 동안 꼭 내기로 함</small></div><p class="pl">${o.hide ? '“m5 패밀리를 <span class="veil">아직 안 읽은 줄</span> 쓰면 깎아 준다”' : `“${P[p].line}”`}</p>
   ${o.know ? `<div class="bd">${Object.keys(CELL).map(k => { const v = o.know[k]; return `<span class="${v === undefined ? 'q' : v ? 'free' : 'tie'}">${CELL[k]} <b>${v === undefined ? '?' : v ? '바꿔도 됨' : BASE[k] + '만'}</b></span>`; }).join('')}</div>` : ''}
   ${o.gauge ? `<div class="gz"><small>최대 할인</small><i style="--w:${P[p].max}%"></i><b>${P[p].max}%</b></div>` : ''}</div>`;
 const KNOW = p => Object.fromEntries(Object.keys(CELL).map(k => [k, !BOUND[p].includes(k)]));
 function nameTag(s, mode) {
   const t = s.tag;
-  return `<div class="ntag${t.fargate ? ' fg' : ''}"><div class="ph"><b>${t.fargate ? 'Fargate로 옮긴 서비스' : '지금 쓰는 서버'}</b><small>${t.fargate ? '서버를 직접 두지 않고 컨테이너를 돌려요' : mode === 'guess' ? '떨어질 것 같은 칸을 짚어 보세요' : '칸을 누르면 값이 바뀌어요'}</small></div>
+  return `<div class="ntag${t.fargate ? ' fg' : ''}"><div class="ph"><b>${t.fargate ? 'Fargate로 옮긴 서비스' : '지금 쓰는 서버의 이름표'}</b><small>${t.fargate ? '서버를 직접 두지 않고 컨테이너를 돌려요' : mode === 'guess' ? '떨어질 것 같은 칸을 짚어 보세요' : '칸을 누르면 값이 바뀌어요'}</small></div>
   <div class="cells">${Object.keys(CELL).map(k => { const ch = t[k] !== BASE[k], off = t.fargate || (s.only && !s.only.includes(k)); return `<button type="button" data-do="${mode === 'guess' ? 'pick' : 'turn'}" data-v="${k}" data-fk="c-${k}" aria-pressed="${mode === 'guess' ? !!s.pick[k] : ch}" class="${mode === 'guess' ? 'g' : ''}" ${off ? 'disabled' : ''}><small>${CELL[k]}</small><b>${t.fargate ? '—' : t[k]}</b></button>`; }).join('')}</div></div>`;
 }
 const cover = on => `<div class="cover ${on ? 'on' : 'off'}" role="status"><b>${on ? '할인 덮개가 붙었어요' : '할인 덮개가 떨어졌어요'}</b><small>${on ? '약정에 적힌 사용이에요' : '약정에 적힌 사용이 아니에요'}</small></div>`;
@@ -42,8 +47,8 @@ const match = (s, o) => { const on = fits(s.paper, s.tag); return `<div class="m
 const tabs = (s, list, where) => `<div class="box ctl"><small>약정서</small>${seg(['paper', '약정서'], Object.fromEntries(list.map(k => [k, P[k].name])), s.paper)}${where ? `<small>도는 곳</small>${seg(['where', '서비스가 도는 곳'], { ec2: 'EC2 서버', fargate: 'Fargate' }, s.tag.fargate ? 'fargate' : 'ec2')}` : ''}</div>`;
 
 const BOARD = {
-  gone: s => match(s, { plain: true }),
-  four: s => match(s, { mode: s.locked ? '' : 'guess', know: s.know }),
+  gone: s => match(s, { plain: true, hide: true }),
+  four: s => match(s, { mode: s.locked ? '' : 'guess', know: s.know, hide: !('reg' in s.know) }),
   wide: s => tabs(s, ['ec2sp', 'csp'], true) + match(s, { know: KNOW(s.paper), gauge: true }),
   quit(s) {
     const e = s.end, left = 36 - e, ri = s.paper === 'ri', waste = s.sold ? 0 : left;
@@ -55,10 +60,11 @@ const BOARD = {
       <div class="box bill" data-live="qb"><h3>서비스를 접은 뒤에 내는 돈 <small>가상 요금</small></h3>${line(s.sold ? '남은 약정 요금 (이어받은 회사가 냄)' : `남은 ${left}개월의 약정 요금`, waste * 730 * 60, 30 * 730 * 60, '#b3261e', waste > 0)}</div>`;
   },
   teams(s) {
-    return `<div class="box ctl">${Object.keys(P).map(p => `<button type="button" class="tok" data-tok="${p}" data-fk="t-${p}" aria-pressed="false">${P[p].name}<small>최대 ${P[p].max}%</small></button>`).join('')}<small>팀의 칸에 끌어다 놓거나, 누른 뒤 칸을 누르세요.</small></div>
-      <div class="tms">${teamsOf(s).map(t => { const T = TEAM[t], p = s.put[t], j = p && judge(t, p); return `<div class="box tm${t === 'A2' ? ' turned' : ''}"><h3>${T.name}</h3><p>${T.need}</p><div class="zone slot" data-zone="${t}" role="button" tabindex="0" aria-label="${T.name}의 약정서. ${p ? '지금 ' + P[p].name : '비어 있음'}">${p ? `<b>${P[p].name}</b>` : '<span class="mut">약정서를 여기에</span>'}</div>
-        <div class="tb sm"><u class="use" style="width:33.3%">첫해</u>${!p ? '<u class="none" style="width:66.7%">?</u>' : `<u class="${{ on: 'use', off: 'waste', waste: 'waste', sold: 'sold' }[j.bar]}" style="width:66.7%">${{ on: '할인 이어짐', off: '할인 떨어짐', waste: '서버 없이 요금만', sold: '되팖' }[j.bar]}</u>`}</div><small>1년 뒤: ${T.turn}</small>
-        ${(j ? j.c : t === 'C' ? [['남은 약정을 되팔 수 있다', null]] : [[T.keep, null], ['이어지는 약정 가운데 할인이 가장 크다', null]]).map(c => cond(c[1], c[0])).join('')}<p class="${j ? j.ok ? 'grn' : 'red' : 'mut'} st">${j ? j.say : '놓으면 3년이 지나가요.'}</p></div>`; }).join('')}</div>`;
+    const BAR = { on: ['use', '할인 이어짐'], off: ['waste', '할인 떨어짐'], waste: ['waste', '서버 없이 요금만'], sold: ['sold', '되팖'] }, SAY = { on: '할인이 붙어 있어요', off: '떨어졌어요 · 온디맨드 값도 냄', waste: '붙을 서버가 없어요 · 요금은 나감', sold: '다른 회사가 이어받았어요' };
+    return `<div class="box ctl tks">${Object.keys(P).map(p => `<button type="button" class="tok" data-tok="${p}" data-fk="t-${p}" aria-pressed="false">${P[p].name}<small>최대 ${P[p].max}% · ${P[p].line}</small></button>`).join('')}<small class="how">팀의 칸에 끌어다 놓거나, 누른 뒤 칸을 누르세요.</small></div>
+      <div class="tms">${teamsOf(s).map(t => { const T = TEAM[t], p = s.put[t], m = month(s, t), turned = m >= 12, r = p && judge(t, p), j = s.cur === t ? null : r, st = !p ? '' : turned ? r.bar : 'on'; return `<div class="box tm${t === 'A2' ? ' turned' : ''}"><h3>${T.name}</h3><p>${T.need}</p><div class="zone slot" data-zone="${t}" role="button" tabindex="0" aria-label="${T.name}의 약정서. ${p ? '지금 ' + P[p].name : '비어 있음'}">${p ? `<span class="cv ${st}" data-live="cv-${t}"><b>${P[p].name}</b><small data-live="cs-${t}">${SAY[st]}</small></span>` : '<span class="mut">약정서를 여기에</span>'}<div class="chips${turned && !T.after ? ' dead' : ''}" data-live="ch-${t}" aria-label="팀의 서버">${chip(t, m)}</div></div>
+        <div class="tb sm"><u class="use" style="width:33.3%">첫해</u><u data-live="tb-${t}" class="${turned ? BAR[st][0] : 'none'}" style="width:66.7%">${turned ? BAR[st][1] : '?'}</u>${s.cur === t ? `<s data-live="mk-${t}" style="left:${m / 36 * 100}%"></s>` : ''}</div><small>1년 뒤: ${T.turn}</small>
+        ${(j ? j.c : t === 'C' ? [['남은 약정을 되팔 수 있다', null]] : [[T.keep, null], ['이어지는 약정 가운데 할인이 가장 크다', null]]).map(c => cond(c[1], c[0])).join('')}<p class="${j ? j.ok ? 'grn' : 'red' : 'mut'} st">${j ? j.say : p ? '3년이 지나가는 중이에요…' : '놓으면 3년이 지나가요.'}</p></div>`; }).join('')}</div>`;
   },
   fix: s => tabs(s, Object.keys(P), true) + match(s, { know: KNOW(s.paper), gauge: true })
 };
@@ -73,7 +79,7 @@ Lab({
     four: { paper: 'ec2sp', tag: { ...BASE }, pick: {}, locked: false, know: {}, log: [] },
     wide: { paper: 'ec2sp', tag: { ...BASE }, saw: {}, log: [] },
     quit: { paper: 'ec2sp', end: 36, sold: false, sawSp: false, log: [] },
-    teams: { put: {}, flip: false, log: [] },
+    teams: { put: {}, flip: false, cur: null, m: 0, log: [] },
     fix: { paper: 'ec2sp', tag: { ...BASE }, text: '', open: false, marks: {}, log: [] }
   }[id]),
   reached: (id, s) => ({
@@ -96,11 +102,14 @@ Lab({
     where: (s, v) => after({ ...s, tag: { ...BASE, fargate: v === 'fargate' } }, v === 'fargate' ? 'Fargate로' : 'EC2로'),
     sell: s => ({ ...s, sold: true, log: [...s.log, [`${s.end}개월 뒤`, '마켓플레이스', '남은 기간을 다른 회사가 이어받음', 'good']] }),
     cancel: s => ({ ...s, sawSp: true, tried: true, log: [...s.log, [`${s.end}개월 뒤`, 'Savings Plans', '기간 중에는 취소할 수 없음 · 약정 요금이 계속 나옴', 'bad']] }),
-    flip: s => ({ ...s, flip: true, put: { A2: s.put.A, B: s.put.B, C: s.put.C }, log: [...s.log, ['오늘', 'A팀', '“내년에 도쿄로 옮길 수도 있어요”']] })
+    flip: s => ({ ...s, then: 'years', cur: 'A2', flip: true, put: { A2: s.put.A, B: s.put.B, C: s.put.C }, log: [...s.log, ['오늘', 'A팀', '“내년에 도쿄로 옮길 수도 있어요”']] })
   },
   slide: { end: (s, v) => ({ ...s, end: v, sold: false }) },
-  drop: (s, p, t) => s.put[t] === p ? null : { ...s, put: { ...s.put, [t]: p }, log: [...s.log, ['3년 동안', TEAM[t].name.split(' ·')[0], `${P[p].name}: ${judge(t, p).say}`, judge(t, p).ok ? 'good' : 'bad']] },
-  play: {},
+  drop: (s, p, t) => s.put[t] === p ? null : { ...s, put: { ...s.put, [t]: p }, cur: t, then: 'years' },
+  play: {
+    // 약정서를 놓은 팀의 3년: 1년 뒤에 서버 이름표가 바뀌고, 맞지 않으면 덮개가 떨어진다
+    years: { ms: 2800, at: (s, t) => ({ ...s, m: 36 * t }), end(s) { const t = s.cur, p = s.put[t], j = judge(t, p); return { ...s, cur: null, m: 36, log: [...s.log, ['3년 동안', TEAM[t].name.split(' ·')[0], `${P[p].name}: ${j.say}`, j.ok ? 'good' : 'bad']] }; } }
+  },
   view: (id, s) => ({
     gone() {
       const on = fits(s.paper, s.tag), a = s.saw['on-ec2sp-m5서울'], b = s.saw['off-ec2sp-c5서울'], ok = a && b;
@@ -127,11 +136,11 @@ Lab({
         goals: g, hint: '손잡이를 옮기거나 약정서를 바꾸면 되판 것은 처음으로 돌아가요.', tips: ['두 Savings Plans에서는 “취소하기”를, 다른 하나에서는 그 자리의 단추를 눌러 보세요.', '손잡이를 1년에 두고, 약정서를 표준 예약 인스턴스로 바꾼 뒤 “남은 기간 되팔기”를 누르세요.'] };
     },
     teams() {
-      const ok = allFit(s), n = teamsOf(s).filter(t => s.put[t] && judge(t, s.put[t]).ok).length;
+      const ok = allFit(s), n = teamsOf(s).filter(t => fine(s, t)).length;
       if (ok && !s.flip) return { title: '세 팀 모두 잘 맞아요', text: coach('약정 셋이 저마다 다른 팀에 맞았어요. <b>앞으로 무엇이 바뀔 수 있는가</b>가 갈림길이었죠.', 'good') + coach('그런데 A팀에서 연락이 왔어요.'), cta: ['A팀 이야기 듣기', 'flip'] };
       return { ctx: s.flip ? 'B팀과 C팀은 그대로예요.' : '약정서 셋의 차이를 모두 봤어요.', title: ok ? '조건 하나에 답이 바뀌었어요' : s.flip ? 'A팀의 계획이 바뀌었어요' : '세 팀에 어떤 약정을 권할까요?',
-        text: ok ? coach('바뀔 것이 운영 체제뿐일 때는 EC2 Instance, 리전까지 바뀔 수 있으면 Compute예요.', 'good') + coach('시험에서는 “리전이나 패밀리를 바꿀 수도 있다”, “Fargate도 쓴다”가 Compute Savings Plans를, “남으면 판다”가 표준 RI를 가리켜요.', 'exam') : s.flip ? quote('“내년에 도쿄 리전으로 옮길 수도 있어요.”') + coach('방금까지 맞던 약정서에 ✕가 켜졌나요? 다시 골라 주세요.') : coach('팀마다 <b>앞으로 바뀔 수 있는 것</b>이 달라요. 약정서를 놓으면 3년이 지나가고, 무슨 일이 생겼는지 나와요.'),
-        goals: teamsOf(s).map(t => [TEAM[t].name.split(' ·')[0] + '의 조건 모두 지키기', !!s.put[t] && judge(t, s.put[t]).ok]), wait: s.flip ? 'A팀의 약정을 다시 골라 보세요' : `세 팀에 맞춰 보세요 (${n}/3)`, hint: '✕가 켜진 줄이 놓친 조건이에요.', tips: ['팀마다 바뀔 수 있는 칸을 찾고, 그 칸에 묶이지 않은 약정을 고르세요. 둘 이상이면 할인이 큰 쪽이에요.', '리전이나 Fargate가 나오면 Compute, 되팔아야 하면 표준 예약 인스턴스예요.'] };
+        text: ok ? coach('바뀔 것이 운영 체제뿐일 때는 EC2 Instance, 리전까지 바뀔 수 있으면 Compute예요.', 'good') + coach('시험에서는 “리전이나 패밀리를 바꿀 수도 있다”, “Fargate도 쓴다”가 Compute Savings Plans를, “남으면 판다”가 표준 RI를 가리켜요.', 'exam') : s.flip ? quote('“내년에 도쿄 리전으로 옮길 수도 있어요.”') + coach('방금까지 맞던 약정서의 덮개가 그대로 붙어 있나요? 그림을 보고 다시 골라 주세요.') : coach('팀마다 <b>앞으로 바뀔 수 있는 것</b>이 달라요. 약정서를 놓으면 3년이 흘러요. 1년 뒤 서버 이름표가 바뀔 때 덮개가 붙어 있는지 보세요.'),
+        goals: teamsOf(s).map(t => [TEAM[t].name.split(' ·')[0] + '의 조건 모두 지키기', fine(s, t)]), wait: s.flip ? 'A팀의 약정을 다시 골라 보세요' : `세 팀에 맞춰 보세요 (${n}/3)`, hint: '✕가 켜진 줄이 놓친 조건이에요.', tips: ['팀마다 바뀔 수 있는 칸을 찾고, 그 칸에 묶이지 않은 약정을 고르세요. 둘 이상이면 할인이 큰 쪽이에요.', '리전이나 Fargate가 나오면 Compute, 되팔아야 하면 표준 예약 인스턴스예요.'] };
     },
     fix() {
       const L = ['산 것은 서버가 아니라 <b>할인</b>이다', '쓰든 안 쓰든 <b>기간 내내</b> 내고, 취소할 수 없다', '무엇이 바뀌어도 따라오는지는 <b>종류마다</b> 다르다'];

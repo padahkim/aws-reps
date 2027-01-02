@@ -2,13 +2,13 @@
    공식 최대 할인율(스팟 90%, 약정 72%)보다 작게 잡아서 어긋나지 않는다. */
 const RATE = { od: 100, spot: 30, year: 60 }, PLAN = { od: '온디맨드', spot: '스팟', year: '1년 약정' }, COL = { od: '#2f56d9', spot: '#c2770c', year: '#6b46c1' };
 const HOURS = 24 * 365;
-/** 서버마다: 1년에 켜 두는 시간, 끊겨도 되나, 하루 막대에서 켜진 구간(22시부터 잰 시간) */
+/** 서버마다: 1년에 켜 두는 시간, 끊겨도 되나, 1년 가운데 쓰는 주 */
 const SRV = {
-  pay: { name: '결제 서버', need: ['1년 내내 24시간', '끊기면 결제가 멈춰요'], hours: HOURS, stop: false, day: [[0, 24]], weeks: 52 },
-  conv: { name: '영상 변환 서버', need: ['매일 밤 6시간', '끊겨도 저장한 데서 이어 해요'], hours: 6 * 365, stop: true, day: [[0, 6]], weeks: 52 },
-  test: { name: '시험 서버', need: ['새 기능 시험, 딱 2주', '끊기면 시험을 망쳐요'], hours: 24 * 14, stop: false, day: [[0, 24]], weeks: 2 },
-  live: { name: '생방송 송출 서버', was: '영상 변환 서버', need: ['일주일에 두 번, 저녁 3시간', '끊기면 방송이 멈춰요'], hours: 3 * 2 * 52, stop: false, day: [[21, 24]], weeks: 52 },
-  real: { name: '정식 서비스 서버', was: '시험 서버', need: ['시험이 끝나 정식으로, 1년 내내 24시간', '끊기면 안 돼요'], hours: HOURS, stop: false, day: [[0, 24]], weeks: 52 }
+  pay: { name: '결제 서버', need: ['1년 내내 24시간', '끊기면 결제가 멈춰요'], hours: HOURS, stop: false, weeks: 52 },
+  conv: { name: '영상 변환 서버', need: ['매일 밤 6시간', '끊겨도 저장한 데서 이어 해요'], hours: 6 * 365, stop: true, weeks: 52 },
+  test: { name: '테스트 서버', need: ['새 기능 테스트, 딱 2주', '끊기면 처음부터 다시 해요'], hours: 24 * 14, stop: false, weeks: 2 },
+  live: { name: '생방송 송출 서버', was: '영상 변환 서버', need: ['일주일에 두 번, 저녁 3시간', '끊기면 방송이 멈춰요'], hours: 3 * 2 * 52, stop: false, weeks: 52 },
+  real: { name: '정식 서비스 서버', was: '테스트 서버', need: ['테스트가 끝나 정식으로, 1년 내내 24시간', '끊기면 안 돼요'], hours: HOURS, stop: false, weeks: 52 }
 };
 const cost = (k, p) => p === 'year' ? HOURS * RATE.year : SRV[k].hours * RATE[p];
 const keeps = (k, p) => p !== 'spot' || SRV[k].stop;
@@ -16,24 +16,24 @@ const cheapest = k => Math.min(...Object.keys(PLAN).filter(p => keeps(k, p)).map
 const good = (k, p) => keeps(k, p) && cost(k, p) === cheapest(k);
 const STORY = {
   'pay-od': '끊기지는 않았어요. 그런데 1년 내내 할인 없이 냈어요.',
-  'pay-spot': 'AWS가 서버를 가져간 순간 결제 오류가 쌓였어요.',
+  'pay-spot': '서버가 회수된 순간 결제 오류가 쌓였어요.',
   'pay-year': '끊기지 않았고, 어차피 1년 내내 쓸 서버라 약정 할인을 다 누렸어요.',
   'conv-od': '잘 끝냈어요. 하지만 끊겨도 되는 일인데 더 비싸게 냈어요.',
-  'conv-spot': '몇 번 끊겼지만 이어서 끝냈고, 가장 적게 냈어요.',
+  'conv-spot': '회수됐지만 새 서버가 이어서 끝냈고, 가장 적게 냈어요.',
   'conv-year': '하루 6시간만 쓰는데, 꺼 둔 18시간에도 약정 요금을 냈어요.',
   'test-od': '2주 쓰고 껐더니 요금도 거기서 멈췄어요.',
-  'test-spot': '시험 도중에 서버가 사라져 처음부터 다시 했어요.',
+  'test-spot': '테스트 도중에 서버가 회수돼 처음부터 다시 했어요.',
   'test-year': '서버는 2주 뒤에 없어졌는데, 남은 50주 동안 약정 요금을 냈어요.',
   'live-od': '방송하는 시간에만 냈고, 끊긴 적도 없어요.',
-  'live-spot': '생방송 도중에 AWS가 서버를 가져가서 화면이 멈췄어요.',
+  'live-spot': '생방송 도중에 서버가 회수돼 화면이 멈췄어요.',
   'live-year': '일주일에 6시간 쓰는데, 나머지 시간에도 약정 요금을 냈어요.',
   'real-od': '끊기지는 않았어요. 그런데 1년 내내 할인 없이 냈어요.',
-  'real-spot': '손님이 쓰는 도중에 서버가 사라졌어요.',
+  'real-spot': '손님이 쓰는 도중에 서버가 회수됐어요.',
   'real-year': '이제 1년 내내 쓸 서버라 약정 할인을 다 누렸어요.'
 };
 const hh = h => { const m = Math.round(((22 + h) % 24) * 60); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 const ROWS = { three: ['pay', 'conv', 'test'], flip: ['pay', 'live', 'real'] };
-const REC = [['온디맨드', ['없음. 언제든 켜고 꺼요', '안 끊겨요', '짧거나 들쭉날쭉하고, 끊기면 안 되는 일']], ['스팟', ['없음', 'AWS가 필요하면 가져가요. 2분 전에 알려요', '끊겨도 이어서 할 수 있는 일']], ['1년 약정', ['있음. 안 써도 내요', '안 끊겨요', '1년 내내 꾸준히 켜 두는 일']]];
+const REC = [['온디맨드', ['없음. 언제든 켜고 꺼요', '안 끊겨요', '짧거나 들쭉날쭉하고, 끊기면 안 되는 일']], ['스팟', ['없음', 'AWS가 필요하면 회수해요. 2분 전에 알려요', '끊겨도 이어서 할 수 있는 일']], ['1년 약정', ['있음. 안 써도 내요', '안 끊겨요', '1년 내내 꾸준히 켜 두는 일']]];
 const GUESS = { wait: '변환이 끝날 때까지 기다려 준다', two: '2분 전에 알리고 가져간다', none: '알림 없이 바로 꺼진다' };
 
 /** 밤 한 번: 회수 깃발에서 꺼지고 30분 뒤 새 서버에서 이어 한다. 깃발이 6시간 뒤면 회수 전에 끝난다. */
@@ -44,7 +44,7 @@ function night(s, t) {
   return { runs: r, work, gone: t >= f, back: t >= f + .5, f, end: f < 6 ? 6.5 : 6 };
 }
 
-const runPlans = s => ({ ...s, ran: true, log: [...s.log, ...ROWS[s.step].map(k => ['1년 동안', SRV[k].name, `${PLAN[s.p[k]]}: ${STORY[k + '-' + s.p[k]]}`, good(k, s.p[k]) ? 'good' : 'bad'])] });
+const runPlans = s => ({ ...s, ran: true, go: false, w: 52, log: [...s.log, ...ROWS[s.step].map(k => ['1년 동안', SRV[k].name, `${PLAN[s.p[k]]}: ${STORY[k + '-' + s.p[k]]}`, good(k, s.p[k]) ? 'good' : 'bad'])] });
 
 const track = (runs, color, extra) => `<div class="day"><div class="hrs" aria-hidden="true"><i>밤 10시</i><i>새벽 4시</i><i>아침 10시</i><i>오후 4시</i><i>밤 10시</i></div><div class="bar">${runs.map(r => `<u style="left:${r[0] / 24 * 100}%;width:${(r[1] - r[0]) / 24 * 100}%;background:${color}"></u>`).join('')}${extra || ''}</div></div>`;
 
@@ -61,12 +61,12 @@ const BOARD = {
   },
   spot(s) {
     const t = s.t, n = night(s, t), spot = s.plan === 'spot', c = COL[s.plan];
-    const mark = spot ? `<span class="flag" style="left:${s.flag / 24 * 100}%" aria-hidden="true">AWS가 가져감</span>` : '';
+    const mark = spot ? `<span class="flag" style="left:${s.flag / 24 * 100}%" aria-hidden="true">AWS가 회수</span>` : '';
     return `<div class="box"><div class="srvh"><div><h3>요금 방식 이름표를 서버에 붙이기</h3><small>끌어다 놓거나, 이름표를 누른 뒤 오른쪽 칸을 누르세요.</small></div><div class="toks">${['od', 'spot'].map(p => `<button type="button" class="tok" data-tok="${p}" data-fk="t-${p}" aria-pressed="false">${PLAN[p]} <small>1시간 ${RATE[p]}원</small></button>`).join('')}</div>
       <b class="to">영상 변환 서버 →</b><div class="zone slot" data-zone="conv" role="button" tabindex="0" aria-label="변환 서버의 요금 방식. 지금 ${PLAN[s.plan]}"><span class="stick" style="--c:${c}">${PLAN[s.plan]}</span></div></div></div>
       <div class="box"><div class="nt" data-live="night">${track(n.runs, c, mark + (n.gone ? `<span class="gap" style="left:${n.f / 24 * 100}%;width:${.5 / 24 * 100}%"></span>` : '') + (n.back ? `<em class="lab in" style="left:27.5%">저장한 데서 이어 함</em>` : ''))}</div>
-      <div class="ctl">${spot ? `<input type="range" style="left:calc(${100 / 24}% - 13px);width:calc(${550 / 24}% + 26px)" min="1" max="6.5" step="0.5" value="${s.flag}" data-slide="flag" data-fk="flag" aria-label="AWS가 가져갈 시각"><small>← 손잡이로 AWS가 가져갈 시각을 옮겨요</small>` : '<small>온디맨드 서버는 AWS가 가져가지 않아요.</small>'}</div>
-      <div class="nights" data-live="stat"><div><small>지금</small><b>${t ? hh(t) : '밤 10시 전'}</b></div><div class="${n.gone && !n.back ? 'hot' : ''}"><small>서버</small><b>${!t ? '꺼져 있음' : n.gone && !n.back ? '빼앗김 · 새 서버 찾는 중' : t >= n.end ? '일을 마치고 꺼짐' : n.back ? '새 스팟 서버가 이어서 변환 중' : '변환 중'}</b></div><div><small>변환한 영상</small><b>${Math.round(n.work / 6 * 100)}%</b><i style="--w:${n.work / 6 * 100}%"></i></div></div>
+      <div class="ctl">${spot ? `<input type="range" style="left:calc(${100 / 24}% - 13px);width:calc(${550 / 24}% + 26px)" min="1" max="6.5" step="0.5" value="${s.flag}" data-slide="flag" data-fk="flag" aria-label="AWS가 회수할 시각"><small>← 손잡이로 AWS가 회수할 시각을 옮겨요</small>` : '<small>온디맨드 서버는 AWS가 도로 가져가지 않아요.</small>'}</div>
+      <div class="nights" data-live="stat"><div><small>지금</small><b>${t ? hh(t) : '밤 10시 전'}</b></div><div class="${n.gone && !n.back ? 'hot' : ''}"><small>서버</small><b>${!t ? '꺼져 있음' : n.gone && !n.back ? '회수됨 · 새 서버 찾는 중' : t >= n.end ? '일을 마치고 꺼짐' : n.back ? '새 스팟 서버가 이어서 변환 중' : '변환 중'}</b></div><div><small>변환한 영상</small><b>${Math.round(n.work / 6 * 100)}%</b><i style="--w:${n.work / 6 * 100}%"></i></div></div>
       <div class="toks"><button type="button" class="btn go" data-play="night" data-fk="night" ${s.guess || !spot ? '' : 'disabled'}>밤 돌려 보기</button>${s.guess || !spot ? '' : '<span class="mut">왼쪽에서 예상을 먼저 골라 주세요.</span>'}</div></div>
       <div class="box bill" data-live="bill"><h3>이 방식으로 한 달을 내면</h3><div class="two">${line('온디맨드', 6 * 30 * 100, 18000, COL.od)}${s.ranSpot ? line('스팟', 6 * 30 * 30, 18000, COL.spot) : '<p class="mut">스팟은 밤을 한 번 돌려 보면 나와요.</p>'}</div></div>`;
   },
@@ -75,16 +75,38 @@ const BOARD = {
     const H = ['약정이 있나요?', '도중에 끊길 수 있나요?', '어떤 일에 어울리나요?'], h = s.h, y = h * 365;
     const c = { od: y * 100, spot: y * 30, year: HOURS * 60 }, m = HOURS * 100;
     return `<div class="box"><table class="recall"><thead><tr><th></th>${H.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${REC.map((r, i) => `<tr><th scope="row">${r[0]}</th>${r[1].map((x, j) => { const k = i + '-' + j, o = s.seen[k]; return `<td><button type="button" class="cell${o ? ' open' : ''}" data-do="see" data-v="${k}" data-fk="c${k}" aria-label="${r[0]}, ${H[j]} ${o ? x : '가려져 있음'}">${o ? x : '떠올린 뒤 열기'}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-      <div class="box"><h3>마음대로 바꿔 보기 <small>서버 한 대를 1년 쓸 때</small></h3><div class="free"><div><label class="mut"><span data-live="fh">하루에 켜 두는 시간: <b>${h}시간</b></span><input type="range" min="1" max="24" step="1" value="${h}" data-slide="h" data-fk="h" aria-label="하루에 켜 두는 시간"></label>${seg(['stop', '끊겨도 되나'], { no: '끊기면 안 됨', yes: '끊겨도 이어 함' }, s.stop)}</div>
-      <div class="bill" data-live="fb">${['od', 'spot', 'year'].map(p => { const use = p !== 'spot' || s.stop === 'yes', best = use && c[p] === Math.min(c.od, c.year, s.stop === 'yes' ? c.spot : 1e12); return line(PLAN[p] + (use ? best ? ' · <b class="grn">조건에 맞고 가장 적음</b>' : '' : ' · 끊길 수 있어서 못 써요'), c[p], m, use ? COL[p] : '#c9c6ba'); }).join('')}</div></div></div>`;
+      ${Object.keys(s.seen).length < 9 ? '<div class="box shut">아홉 칸을 모두 열면 여기에 <b>마음대로 바꿔 보기</b>가 나와요.</div>' : `<div class="box"><h3>마음대로 바꿔 보기 <small>서버 한 대를 1년 쓸 때</small></h3><div class="free"><div><label class="mut"><span data-live="fh">하루에 켜 두는 시간: <b>${h}시간</b></span><input type="range" min="1" max="24" step="1" value="${h}" data-slide="h" data-fk="h" aria-label="하루에 켜 두는 시간"></label>${seg(['stop', '끊겨도 되나'], { no: '끊기면 안 됨', yes: '끊겨도 이어 함' }, s.stop)}</div>
+      <div class="bill" data-live="fb">${['od', 'spot', 'year'].map(p => { const use = p !== 'spot' || s.stop === 'yes', best = use && c[p] === Math.min(c.od, c.year, s.stop === 'yes' ? c.spot : 1e12); return line(PLAN[p] + (use ? best ? ' · <b class="grn">조건에 맞고 가장 적음</b>' : '' : ' · 끊길 수 있어서 못 써요'), c[p], m, use ? COL[p] : '#c9c6ba'); }).join('')}</div></div></div>`}`;
   }
 };
+/* ── 1년 돌려 보기: 주마다 흐르다가, 일이 생기는 주에서 잠깐 멈춘다 ── */
+const WEEK = 50, HOLD = 1300;
+/** 스팟이 회수되는 주. 테스트 서버는 2주만 쓰므로 첫 주로 잡았다. */
+const cutWeek = (s, k) => s.p[k] !== 'spot' ? null : k === 'test' ? 1 : 18;
+const stops = s => [...new Set(ROWS[s.step].flatMap(k => [cutWeek(s, k), k === 'test' && s.p[k] === 'year' ? 2 : null]).filter(w => w !== null))].sort((a, b) => a - b);
+function weekAt(s, t) {
+  const S = stops(s); let u = t * (WEEK * 52 + HOLD * S.length), at = 0;
+  for (const h of S) { const d = (h - at) * WEEK; if (u < d) break; u -= d; at = h; if (u < HOLD) return { w: h, stop: true }; u -= HOLD; }
+  return { w: Math.min(52, at + u / WEEK), stop: false };
+}
+const SCREEN = { pay: ['결제 완료', '결제 오류'], conv: ['영상 변환 중', '새 서버가 이어 함'], test: ['테스트 중', '처음부터 다시'], live: ['생방송 중', '방송 화면 멈춤'], real: ['페이지 열림', '페이지가 안 열림'] };
+/** 한 서버의 1년: 서버, 52주 띠, 그 서버를 쓰는 사람이 보는 화면. 1년이 끝나면 회수된 순간을 남겨 둔다. */
+function stage(s, k) {
+  const v = SRV[k], p = s.p[k], w = s.ran ? 52 : s.w, cut = cutWeek(s, k), hit = cut !== null && (s.ran || (s.stop && w === cut)), past = cut !== null && w >= cut && (s.go || s.ran);
+  const over = v.weeks < 52 && w >= v.weeks && !hit, idle = !s.go && !s.ran, duty = Math.round(v.hours / v.weeks / 168 * 100), pay = p === 'year';
+  const fill = duty > 99 ? '#1f7a58' : `repeating-linear-gradient(90deg,#1f7a58 0 ${Math.max(2, duty * .12)}px,${pay ? '#e39a94' : '#dfe9e3'} ${Math.max(2, duty * .12)}px 12px)`;
+  const srv = idle ? ['', '서버'] : hit ? ['cut', 'AWS가 회수'] : over ? ['off', '서버 없앰'] : ['on', past ? '새 서버' : '서버 켜짐'];
+  const scr = idle ? ['', '돌리기 전'] : hit ? [v.stop ? 'am' : 'no', (v.stop ? '↻ ' : '✕ ') + SCREEN[k][1]] : over ? pay ? ['no', '✕ 안 쓰는데 요금'] : ['', '테스트 끝'] : ['ok', '✓ ' + SCREEN[k][0]];
+  return `<div class="stg" data-live="st-${k}"><span class="sv ${srv[0]}">${srv[1]}</span><div class="yr" role="img" aria-label="1년 52주 가운데 ${v.weeks}주 사용${past ? ', 도중에 회수됨' : ''}"><u style="width:${Math.min(w, v.weeks) / 52 * 100}%;background:${fill}"></u>${pay && w > v.weeks ? `<u class="ws" style="left:${v.weeks / 52 * 100}%;width:${(w - v.weeks) / 52 * 100}%"></u>` : ''}${past ? `<em class="${v.stop ? 'am' : ''}" style="left:${cut / 52 * 100}%">회수</em>` : ''}${s.go ? `<s style="left:${w / 52 * 100}%"></s>` : ''}</div><span class="scr ${scr[0]}">${scr[1]}</span></div>`;
+}
+/** w 주까지 쌓인 요금 */
+const sofar = (s, k) => s.ran ? cost(k, s.p[k]) : s.p[k] === 'year' ? cost(k, 'year') * s.w / 52 : cost(k, s.p[k]) * Math.min(s.w, SRV[k].weeks) / SRV[k].weeks;
 function rows(s) {
-  const list = ROWS[s.step], all = list.every(k => s.p[k]), sum = list.reduce((a, k) => a + (s.p[k] ? cost(k, s.p[k]) : 0), 0);
-  return `<div class="box tk"><div class="toks">${Object.keys(PLAN).map(p => `<button type="button" class="tok" data-tok="${p}" data-fk="t-${p}" aria-pressed="false">${PLAN[p]}</button>`).join('')}<span class="mut">서버의 빈칸에 끌어다 붙이세요.</span><button type="button" class="btn go" style="margin-left:auto" data-do="year" data-fk="year" ${all && !s.ran ? '' : 'disabled'}>1년 돌려 보기</button></div></div>
-    <div class="wide"><div class="srvs">${list.map(k => { const v = SRV[k], p = s.p[k], r = s.ran && p; return `<div class="box srv${v.was ? ' turned' : ''}"><div class="srvh"><div><b>${v.name}</b>${v.was ? ` <small>원래 ${v.was}</small>` : ''}<p>${v.need[0]} · ${v.need[1]}</p></div><div class="yr"><div class="bar sm" role="img" aria-label="하루 중 켜 두는 시간">${v.day.map(d => `<u style="left:${d[0] / 24 * 100}%;width:${(d[1] - d[0]) / 24 * 100}%;background:#1f7a58"></u>`).join('')}</div><div class="bar sm" role="img" aria-label="1년 52주 가운데 ${v.weeks}주 사용"><u style="left:0;width:${v.weeks / 52 * 100}%;background:#1f7a58"></u>${r && p === 'year' && v.weeks < 52 ? `<u style="left:${v.weeks / 52 * 100}%;right:0;background:repeating-linear-gradient(135deg,#b3261e 0 5px,#eeb9b4 5px 10px)"></u>` : ''}</div><small>하루 (밤 10시부터)</small><small>1년</small></div><div class="zone slot" data-zone="${k}" role="button" tabindex="0" aria-label="${v.name}의 요금 방식. ${p ? '지금 ' + PLAN[p] : '비어 있음'}">${p ? `<span class="stick" style="--c:${COL[p]}">${PLAN[p]}</span>` : '<span class="mut">여기에</span>'}</div></div>
-      <div class="res">${cond(r ? keeps(k, p) : null, v.stop ? '끊겨도 일을 끝냈다' : '끊기지 않았다')}${cond(r ? cost(k, p) <= cheapest(k) : null, '할 수 있는 만큼 싸게 냈다')}<p class="${r ? good(k, p) ? 'grn' : 'red' : 'mut'}">${r ? STORY[k + '-' + p] : '1년을 돌리면 결과가 나와요.'}</p></div></div>`; }).join('')}</div>
-    <div class="box bill"><h3>1년 청구서</h3>${list.map(k => s.ran && s.p[k] ? line(SRV[k].name, cost(k, s.p[k]), HOURS * 100, COL[s.p[k]]) : `<div class="ln mut"><span>${SRV[k].name}</span><b>?</b><i></i></div>`).join('')}<div class="sum"><span>합계</span><b>${s.ran ? won(sum) : '?'}</b></div><small>1시간 요금(가상): 온디맨드 100원, 스팟 30원, 1년 약정 60원. 약정은 켜지 않은 시간에도 내요.</small></div></div>`;
+  const list = ROWS[s.step], all = list.every(k => s.p[k]), on = s.ran || s.go;
+  return `<div class="wide"><div class="rt"><div class="box tk"><div class="toks">${Object.keys(PLAN).map(p => `<button type="button" class="tok" data-tok="${p}" data-fk="t-${p}" aria-pressed="false">${PLAN[p]}</button>`).join('')}</div><small>서버의 빈칸에 끌어다 붙이세요.</small><button type="button" class="btn go" data-play="year" data-fk="year" ${all && !s.ran ? '' : 'disabled'}>1년 돌려 보기</button></div>
+    <div class="box bill" data-live="yb"><h3>${s.go ? `${Math.min(12, Math.floor(s.w / 52 * 12) + 1)}월까지의 청구서` : '1년 청구서'}</h3>${list.map(k => on && s.p[k] ? line(SRV[k].name, sofar(s, k), HOURS * 100, COL[s.p[k]]) : `<div class="ln mut"><span>${SRV[k].name}</span><b>?</b><i></i></div>`).join('')}<div class="sum"><span>합계</span><b>${on ? won(list.reduce((a, k) => a + sofar(s, k), 0)) : '?'}</b></div><small>1시간 요금(가상): 온디맨드 100원, 스팟 30원, 1년 약정 60원. 약정은 켜지 않은 시간에도 내요.</small></div></div><div class="srvs">${list.map(k => { const v = SRV[k], p = s.p[k], r = s.ran && p; return `<div class="box srv${v.was ? ' turned' : ''}"><div class="srvh"><div><b>${v.name}</b>${v.was ? ` <small>원래 ${v.was}</small>` : ''}<p>${v.need[0]} · ${v.need[1]}</p></div><div class="zone slot" data-zone="${k}" role="button" tabindex="0" aria-label="${v.name}의 요금 방식. ${p ? '지금 ' + PLAN[p] : '비어 있음'}">${p ? `<span class="stick" style="--c:${COL[p]}">${PLAN[p]}</span>` : '<span class="mut">여기에</span>'}</div></div>
+      ${stage(s, k)}
+      <div class="res">${cond(r ? keeps(k, p) : null, v.stop ? '끊겨도 일을 끝냈다' : '끊기지 않았다')}${cond(r ? cost(k, p) <= cheapest(k) : null, '할 수 있는 만큼 싸게 냈다')}<p class="${r ? good(k, p) ? 'grn' : 'red' : 'mut'}">${r ? STORY[k + '-' + p] : s.go ? '지켜보세요…' : '1년을 돌리면 결과가 나와요.'}</p></div></div>`; }).join('')}</div></div>`;
 }
 
 const allGood = s => s.ran && ROWS[s.step].every(k => good(k, s.p[k]));
@@ -94,15 +116,14 @@ Lab({
   start: id => ({
     bill: { on: 24, log: [['지난달', '청구서', '변환 서버 하루 24시간 × 30일 = 72,000원', 'bad']] },
     spot: { plan: 'od', guess: null, flag: 3, t: 0, ranSpot: false, log: [['지난밤', '변환 서버', '온디맨드로 6시간 · 600원']] },
-    three: { step: 'three', p: { pay: null, conv: null, test: null }, ran: false, log: [] },
-    flip: { step: 'flip', p: { pay: 'year', live: 'spot', real: 'od' }, ran: true, log: [['지난주', '온라인 강의 회사', '변환 서버는 생방송 송출로, 시험 서버는 정식 서비스로 쓰임이 바뀜']] },
+    three: { step: 'three', p: { pay: null, conv: null, test: null }, ran: false, w: 0, log: [] },
+    flip: { step: 'flip', p: { pay: 'year', live: 'spot', real: 'od' }, ran: false, w: 0, log: [['지난주', '온라인 강의 회사', '변환 서버는 생방송 송출로, 테스트 서버는 정식 서비스로 쓰임이 바뀜']] },
     recall: { seen: {}, h: 6, stop: 'no', log: [] }
   }[id]),
   reached: (id, s) => ({ bill: () => s.on === 6, spot: () => s.ranSpot, three: () => allGood(s), flip: () => allGood(s), recall: () => Object.keys(s.seen).length === 9 }[id]()),
   board: (id, s) => BOARD[id](s),
   act: {
     guess: (s, v) => ({ ...s, guess: v }),
-    year: runPlans,
     see: (s, v) => ({ ...s, seen: { ...s.seen, [v]: true } }),
     stop: (s, v) => ({ ...s, stop: v })
   },
@@ -110,15 +131,16 @@ Lab({
   slideEnd: { on: (s, v) => ({ ...s, on: v, log: [...s.log, ['이번 달', 'EC2', v < 6 ? `하루 ${v}시간만 켬 · 영상이 남음` : `하루 ${v}시간 켬 · 켜져 있던 시간만 초 단위로 셈 · ${won(v * 3000)}`, v === 6 ? 'good' : v < 6 ? 'bad' : '']] }) },
   drop(s, tok, zone) {
     if ('plan' in s) return s.plan === tok ? null : { ...s, plan: tok, t: 0 };
-    return s.p[zone] === tok ? null : { ...s, p: { ...s.p, [zone]: tok }, ran: false };
+    return s.p[zone] === tok ? null : { ...s, p: { ...s.p, [zone]: tok }, ran: false, w: 0 };
   },
   play: {
+    year: { ms: s => WEEK * 52 + HOLD * stops(s).length, at: (s, t) => ({ ...s, go: true, ...weekAt(s, t) }), end: runPlans },
     night: {
       ms: 3600, at: (s, p) => ({ ...s, t: p * night(s, 99).end }),
       end(s) {
         const n = night(s, 99), L = s.plan === 'od' ? [['04:00', '변환 서버', '온디맨드로 끝까지 변환 · 600원']]
-          : s.flag >= 6 ? [['04:00', '변환 서버', 'AWS가 가져가기 전에 변환을 마침 · 180원', 'good']]
-            : [[hh(s.flag - 1 / 30), 'AWS', '이 스팟 서버를 2분 뒤에 가져간다고 알림'], [hh(s.flag), '변환 서버', '하던 데까지 저장하고 꺼짐', 'bad'], [hh(s.flag + .5), '새 스팟 서버', '저장한 데서 이어 변환 시작'], [hh(6.5), '새 스팟 서버', '변환 완료 · 180원', 'good']];
+          : s.flag >= 6 ? [['04:00', '변환 서버', '회수되기 전에 변환을 마침 · 180원', 'good']]
+            : [[hh(s.flag - 1 / 30), 'AWS', '이 스팟 서버를 2분 뒤에 회수한다고 알림'], [hh(s.flag), '변환 서버', '하던 데까지 저장하고 꺼짐', 'bad'], [hh(s.flag + .5), '새 스팟 서버', '저장한 데서 이어 변환 시작'], [hh(6.5), '새 스팟 서버', '변환 완료 · 180원', 'good']];
         return { ...s, t: n.end, ranSpot: s.ranSpot || (s.plan === 'spot' && s.flag < 6), log: [...s.log, ...L] };
       }
     }
@@ -126,41 +148,41 @@ Lab({
   view: (id, s) => ({
     bill() {
       const ok = s.on === 6;
-      return ok ? { title: '꺼 두기만 해도 4분의 1이 됐어요', text: coach('지금 쓰는 요금 방식은 <b>온디맨드</b>예요. 약속 없이 빌리고, <b>켜져 있던 시간만</b> 내요. 초 단위로 세고, 한 번 켜면 적어도 60초 값은 내요.') + coach('약속이 없으니 2주만 쓰고 그만둬도 되고, 도중에 빼앗기지도 않아요.', 'sunk'), goals: [['변환을 다 끝내기', true], ['일이 없을 때는 꺼 두기', true]], hint: '막대를 더 줄이면 어떻게 되는지도 볼 수 있어요.' }
+      return ok ? { title: '꺼 두기만 해도 4분의 1이 됐어요', text: coach('지금 쓰는 요금 방식은 <b>온디맨드</b>예요. 약속 없이 빌리고, <b>켜져 있던 시간만</b> 내요. 초 단위로 세고, 한 번 켜면 적어도 60초 값은 내요.') + coach('약속이 없으니 2주만 쓰고 그만둬도 되고, 내가 끌 때까지 계속 쓸 수 있어요.', 'sunk'), goals: [['변환을 다 끝내기', true], ['일이 없을 때는 꺼 두기', true]], hint: '막대를 더 줄이면 어떻게 되는지도 볼 수 있어요.' }
         : { ctx: '온라인 강의 회사 · 여러분은 서버 담당이에요', title: s.on < 6 ? '너무 일찍 껐어요' : '밤에만 일하는데 왜 이렇게 많이 나왔죠?', text: quote('“영상 변환 서버는 밤에만 일하는데, 청구서가 생각보다 너무 커요.”') + (s.on < 6 ? coach('요금은 줄었지만 변환할 영상이 남았어요. 일이 끝나는 시각까지는 켜 두어야 해요.', 'warn') : coach('<b>EC2</b>는 AWS에서 서버를 빌려 쓰는 서비스예요. 빌린 서버 한 대를 <b>인스턴스</b>라고 해요.') + coach('하루 막대의 손잡이를 끌어, 실제로 일하는 시간에만 켜 두세요.', 'sunk')),
           goals: [['변환을 다 끝내기', s.on >= 6], ['일이 없을 때는 꺼 두기', s.on <= 6]], hint: '둥근 손잡이를 왼쪽으로 끌어 보세요.', tips: ['일은 밤 10시에 시작해서 6시간 걸려요.', '손잡이를 새벽 4시 자리(6시간)까지 끌어 보세요.'] };
     },
     spot() {
       if (s.ranSpot) {
-        const same = s.guess === 'two', g = { wait: '끝날 때까지 기다려 주지는 않았어요. 2분 전에 알리고 가져갔어요.', none: '갑자기 꺼지지는 않았어요. 2분 전에 알림이 왔어요.' }[s.guess];
-        return { title: '도중에 빼앗겼는데도 아침 전에 끝났어요', text: fb(same || s.guess === 'skip', same ? '예상대로예요. 2분 전에 알리고 가져갔어요.' : s.guess === 'skip' ? '2분 전에 알리고 가져갔어요.' : '예상과 달랐어요 — 괜찮아요! ' + g) + coach('알림을 받은 변환 프로그램이 하던 데까지 저장했고, 새 스팟 서버가 거기서 이어 했어요. 그래서 이 일은 <b>끊겨도 괜찮은 일</b>이에요.', 'good') + coach('AWS가 가져가는 까닭은 주로 <b>그 자리를 다시 써야 해서</b>예요. 남는 자리를 빌려주는 거라 최대 90%까지 싸요. 여기서는 70% 싼 것으로 잡았어요.', 'sunk'), hint: '가져갈 시각을 옮겨서 다시 돌려 볼 수 있어요.' };
+        const same = s.guess === 'two', g = { wait: '끝날 때까지 기다려 주지는 않았어요. 2분 전에 알리고 회수했어요.', none: '갑자기 꺼지지는 않았어요. 2분 전에 알림이 왔어요.' }[s.guess];
+        return { title: '도중에 회수됐는데도 아침 전에 끝났어요', text: fb(same || s.guess === 'skip', same ? '예상대로예요. 2분 전에 알리고 회수했어요.' : s.guess === 'skip' ? '2분 전에 알리고 회수했어요.' : '예상과 달랐어요 — 괜찮아요! ' + g) + coach('알림을 받은 변환 프로그램이 하던 데까지 저장했고, 새 스팟 서버가 거기서 이어 했어요. 그래서 이 일은 <b>끊겨도 괜찮은 일</b>이에요.', 'good') + coach('AWS가 회수하는 까닭은 주로 <b>그 자리를 다시 써야 해서</b>예요. 남는 자리를 빌려주는 거라 최대 90%까지 싸요. 여기서는 70% 싼 것으로 잡았어요.', 'sunk'), hint: '회수할 시각을 옮겨서 다시 돌려 볼 수 있어요.' };
       }
       const on = s.plan === 'spot';
-      return { ctx: '꺼 두기만 해도 줄었어요. 더 싼 방식도 있어요.', title: on ? '새벽에 AWS가 서버를 가져가면 어떻게 될까요?' : '남는 서버를 싸게 빌려 볼까요?', text: on ? coach('깃발이 AWS가 서버를 도로 가져가는 순간이에요. 변환하던 서버는 그때 어떻게 될까요? 먼저 골라 보세요.') + (s.t && s.flag >= 6 ? coach('이번에는 가져가기 전에 일이 끝났어요. 깃발을 일하는 시간 안으로 옮겨서 다시 돌려 보세요.', 'warn') : '') : coach('<b>스팟</b>은 AWS에 남는 서버를 싸게 빌리고, <b>AWS가 필요하면 도로 내주는</b> 방식이에요. 변환 서버에 스팟 이름표를 붙여 보세요.'),
+      return { ctx: '꺼 두기만 해도 줄었어요. 더 싼 방식도 있어요.', title: on ? '새벽에 AWS가 서버를 가져가면 어떻게 될까요?' : '남는 서버를 싸게 빌려 볼까요?', text: on ? coach('깃발이 AWS가 서버를 도로 가져가는 순간이에요. 이것을 <b>회수</b>라고 해요. 변환하던 서버는 그때 어떻게 될까요? 먼저 골라 보세요.') + (s.t && s.flag >= 6 ? coach('이번에는 회수되기 전에 일이 끝났어요. 깃발을 일하는 시간 안으로 옮겨서 다시 돌려 보세요.', 'warn') : '') : coach('<b>스팟</b>은 AWS에 남는 서버를 싸게 빌리고, <b>AWS가 필요하면 도로 내주는</b> 방식이에요. 변환 서버에 스팟 이름표를 붙여 보세요.'),
         picks: on ? [...Object.entries(GUESS).map(([k, t]) => ['guess', k, t, s.guess === k]), ['guess', 'skip', '예상 없이 보기', s.guess === 'skip']] : null, cta: on && s.guess ? ['밤 돌려 보기', 'play:night'] : null, wait: on ? '예상을 하나 골라 주세요' : '스팟 이름표를 붙여 보세요', hint: on ? '깃발은 막대 아래 손잡이로 옮겨요.' : '이름표를 끌거나, 누른 뒤 서버의 칸을 누르세요.', tips: on ? ['예상은 틀려도 괜찮아요. 하나 고른 뒤 “밤 돌려 보기”를 누르세요.'] : ['“스팟” 이름표를 누른 다음, “영상 변환 서버” 옆 칸을 누르세요.'] };
     },
     three() {
       const ok = allGood(s), n = ROWS.three.filter(k => s.ran && good(k, s.p[k])).length;
-      return { ctx: '변환 서버는 해 봤어요. 회사에는 서버가 둘 더 있어요.', title: ok ? '셋 다 제자리를 찾았어요' : s.ran ? (n ? `${n}대는 맞았고, ${3 - n}대는 다시 봐야 해요` : '세 대 모두 다시 봐야 해요') : '서버마다 어떤 이름표가 어울릴까요?',
+      return { ctx: '변환 서버는 해 봤어요. 회사에는 서버가 둘 더 있어요.', title: s.go ? '1년이 흘러요. 서버마다 지켜보세요' : ok ? '셋 다 제자리를 찾았어요' : s.ran ? (n ? `${n}대는 맞았고, ${3 - n}대는 다시 봐야 해요` : '세 대 모두 다시 봐야 해요') : '서버마다 어떤 이름표가 어울릴까요?',
         text: ok ? coach('갈림길은 둘이었어요. <b>끊겨도 되는가</b>, 그리고 <b>얼마나 오래 꾸준히 쓰는가</b>.', 'good') : s.ran ? coach('✕가 켜진 줄이 놓친 조건이에요. 이름표를 바꿔 붙이고 다시 돌려 보세요.', 'warn') : coach('새 이름표 <b>1년 약정</b>은 “1년 동안 쓸게요”라고 약속하고 할인받는 방식이에요. 약속한 만큼은 <b>안 써도</b> 내요. 약정에도 종류가 있는데, 그건 다음 실습에서 골라요.') + coach('셋 다 붙이고 1년을 돌려 보세요.', 'sunk'),
         goals: ROWS.three.map(k => [`${SRV[k].name}: 끊기지 않게, 가장 싸게`.replace('끊기지 않게', SRV[k].stop ? '일을 끝내고' : '끊기지 않게'), s.ran && !!s.p[k] && good(k, s.p[k])]), hint: '틀려도 괜찮아요. 1년을 돌려 보면 무슨 일이 생기는지 나와요.', wait: '세 서버의 조건을 모두 지켜 보세요', tips: ['먼저 끊겨도 되는 서버를 찾고, 남은 둘은 쓰는 기간을 비교해 보세요.', '끊겨도 되는 것은 변환 서버뿐이에요. 1년 내내 쓰는 서버와 2주만 쓰는 서버는 서로 다른 이름표예요.'] };
     },
     flip() {
-      const ok = allGood(s), fresh = s.ran && s.p.live === 'spot' && s.p.real === 'od';
-      return { ctx: '이름표는 아까 맞힌 그대로인데, 서버가 하는 일이 바뀌었어요.', title: ok ? '이번에는 답이 서로 바뀌었어요' : fresh ? '어제까지 맞던 이름표에 ✕가 켜졌어요' : s.ran ? '아직 ✕가 남아 있어요' : '바꿔 붙이고 1년을 돌려 보세요',
-        text: ok ? coach('같은 회사, 같은 서버인데 답이 달라졌죠. 달라진 것은 <b>끊겨도 되는가</b>와 <b>얼마나 오래 쓰는가</b>뿐이에요.', 'good') + coach('시험에서는 “중단되면 안 된다”, “1년 이상 꾸준히” 같은 말이 이 조건을 알려 줘요.', 'exam') : coach('변환 서버는 <b>생방송 송출</b>을 맡았고, 시험 서버는 <b>정식 서비스</b>가 됐어요. ✕가 켜진 줄을 보고 이름표를 바꿔 붙이세요.', fresh ? '' : 'warn'),
-        goals: [['생방송 송출 서버의 두 줄 지키기', s.ran && good('live', s.p.live)], ['정식 서비스 서버의 두 줄 지키기', s.ran && good('real', s.p.real)], ['결제 서버는 그대로 지키기', s.ran && good('pay', s.p.pay)]], wait: '✕를 모두 없애 보세요', hint: '결제 서버는 바뀐 것이 없어요.', tips: ['생방송은 일주일에 6시간뿐이지만 끊기면 안 돼요.', '끊기면 안 되고 짧게 쓰면 온디맨드, 끊기면 안 되고 1년 내내 쓰면 1년 약정이에요.'] };
+      const ok = allGood(s), keep = s.p.live === 'spot' && s.p.real === 'od';
+      return { ctx: '이름표는 아까 맞힌 그대로인데, 서버가 하는 일이 바뀌었어요.', title: s.go ? '1년이 흘러요. 서버마다 지켜보세요' : ok ? '이번에는 답이 서로 바뀌었어요' : s.ran ? keep ? '어제까지 맞던 이름표에 ✕가 켜졌어요' : '아직 ✕가 남아 있어요' : keep ? '이름표를 그대로 둬도 괜찮을까요?' : '바꿔 붙이고 1년을 돌려 보세요',
+        text: ok ? coach('같은 회사, 같은 서버인데 답이 달라졌죠. 달라진 것은 <b>끊겨도 되는가</b>와 <b>얼마나 오래 쓰는가</b>뿐이에요.', 'good') + coach('시험에서는 “중단되면 안 된다”, “1년 이상 꾸준히” 같은 말이 이 조건을 알려 줘요.', 'exam') : coach('변환 서버는 <b>생방송 송출</b>을 맡았고, 테스트 서버는 <b>정식 서비스</b>가 됐어요. ' + (s.ran ? '✕가 켜진 줄을 보고 이름표를 바꿔 붙이세요.' : keep ? '아까 맞힌 이름표 그대로 1년을 돌리면 무슨 일이 생길까요?' : '다 붙였으면 1년을 다시 돌려 보세요.'), s.ran ? 'warn' : ''),
+        goals: [['생방송 송출 서버의 두 줄 지키기', s.ran && good('live', s.p.live)], ['정식 서비스 서버의 두 줄 지키기', s.ran && good('real', s.p.real)], ['결제 서버는 그대로 지키기', s.ran && good('pay', s.p.pay)]], cta: keep && !s.ran ? ['이름표 그대로 1년 돌려 보기', 'play:year'] : undefined, wait: '✕를 모두 없애 보세요', hint: '결제 서버는 바뀐 것이 없어요.', tips: ['생방송은 일주일에 6시간뿐이지만 끊기면 안 돼요.', '끊기면 안 되고 짧게 쓰면 온디맨드, 끊기면 안 되고 1년 내내 쓰면 1년 약정이에요.'] };
     },
     recall() {
       const n = Object.keys(s.seen).length, ok = n === 9;
-      return { title: ok ? '요금 방식 셋을 모두 떠올렸어요' : '안 보고 떠올려 볼까요?', text: ok ? coach('아래 칸에서 마음껏 바꿔 보세요. 하루에 몇 시간을 넘게 쓰면 <b>1년 약정</b>이 온디맨드보다 싸지나요?', 'good') + coach('다음 실습은 <b>“서버를 바꿨더니 할인이 사라졌다”</b>예요. 약정에도 종류가 있고, 무엇을 바꿔도 되는지가 저마다 달라요. 위쪽 메뉴에서 목록으로 돌아가 이어 하세요.') : coach('칸마다 먼저 속으로 답해 보고, 눌러서 맞는지 확인하세요. 말이 똑같지 않아도 돼요.'), goals: [[`칸 9개 열어 보기 (${n}/9)`, ok]], hint: '아래의 “마음대로 바꿔 보기”는 지금부터 쓸 수 있어요.' };
+      return { title: ok ? '요금 방식 셋을 모두 떠올렸어요' : '안 보고 떠올려 볼까요?', text: ok ? coach('아래 칸에서 마음껏 바꿔 보세요. 하루에 몇 시간을 넘게 쓰면 <b>1년 약정</b>이 온디맨드보다 싸지나요?', 'good') + coach('다음 실습은 <b>“서버를 바꿨더니 할인이 사라졌다”</b>예요. 약정에도 종류가 있고, 무엇을 바꿔도 되는지가 저마다 달라요. 맨 위의 ‘홈’을 눌러 목록에서 이어 하세요.') : coach('칸마다 먼저 속으로 답해 보고, 눌러서 맞는지 확인하세요. 말이 똑같지 않아도 돼요.'), goals: [[`칸 9개 열어 보기 (${n}/9)`, ok]], hint: ok ? '손잡이를 끌면 세 요금이 함께 바뀌어요.' : '아홉 칸을 다 열면 마음대로 바꿔 볼 수 있어요.' };
     }
   }[id]()),
   notes: [
     { t: '리전 · 가용 영역 · 서브넷', b: '리전은 AWS가 서버를 둔 지역, 가용 영역은 그 안에서 서로 떨어진 시설 묶음, 서브넷은 가용 영역 하나 안에 있는 내 네트워크 한 칸이에요. 서버는 서브넷 안에서 떠요.' },
     { t: '온디맨드', on: 'bill', b: '약정 없이 빌리고, 켜져 있던 시간만 초 단위로 내요(한 번 켜면 최소 60초).' },
-    { t: '스팟 인스턴스', on: 'spot', b: 'AWS에 남는 서버를 싸게(최대 90% 할인) 빌려요. AWS가 그 자리를 다시 써야 하면 2분 전에 알리고 가져가요.' },
+    { t: '스팟 인스턴스', on: 'spot', b: 'AWS에 남는 서버를 싸게(최대 90% 할인) 빌려요. AWS가 그 자리를 다시 써야 하면 2분 전에 알리고 가져가요. 이것을 회수라고 해요.' },
     { t: '1년 약정', on: 'three', b: '오래 쓰겠다고 약속하고 할인받아요. 약속한 만큼은 쓰지 않아도 내요. 1년과 3년이 있고, 종류는 다음 실습에서 골라요.' },
-    { t: '이 모형의 단순화', b: '요금은 가상 값이에요. 회수된 뒤 새 스팟 서버가 30분 만에 떴지만, 실제로는 남는 자리가 없으면 더 기다릴 수 있어요. 회수된 스팟은 종료되는 것으로만 그렸어요. 변환 프로그램이 하던 데까지 저장하도록 만들어져 있다고 가정했어요.' }
+    { t: '이 모형의 단순화', b: '요금은 가상 값이에요. 회수된 뒤 새 스팟 서버가 30분 만에 떴지만, 실제로는 남는 자리가 없으면 더 기다릴 수 있어요. 회수된 스팟은 종료되는 것으로만 그렸어요. 1년을 돌릴 때는 서버마다 한 번씩만 회수된다고 했어요. 변환 프로그램이 하던 데까지 저장하도록 만들어져 있다고 가정했어요.' }
   ]
 });

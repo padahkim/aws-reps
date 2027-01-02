@@ -1,13 +1,13 @@
 /* 실습 ⑤ 밤에 끄기. 시각은 밤 10시부터 지난 분(分). 요금은 가상 값: 서버 1시간 100원, 디스크 1시간 5원. 60일은 공식 한도다.
    꺼지는 데 10분, 다시 켜지는 데 0분으로 그린 것은 이 모형의 단순화다. */
 const END = 690, NINE = 660, READY = 680, OFF = 10;
-/** 막대의 눈금: 밤 11시간은 72%, 아침 30분은 넓게 펴서 28% 로 그린다 (20분을 기다리는 것이 보이게) */
-const UMAX = 92, U = m => m <= NINE ? m / 10 : 66 + (m - NINE) * 26 / 30, M = u => u <= 66 ? u * 10 : NINE + Math.round((u - 66) * 30 / 26);
+/** 막대의 눈금: 꺼지는 10분과 아침 30분은 넓게 펴서 그린다 (꺼지는 중과 20분을 기다리는 것이 보이게) */
+const UMAX = 94, U = m => m <= OFF ? m * 1.6 : m <= NINE ? 16 + (m - OFF) * .08 : 68 + (m - NINE) * 26 / 30, M = u => u <= 16 ? Math.round(u / 1.6) : u <= 68 ? Math.round((u - 16) / .8) * 10 + OFF : NINE + Math.round((u - 68) * 30 / 26);
 const HOW = { on: '켜 두기', stop: '중지', hib: '최대 절전' };
 const clock = m => { const h = (22 + Math.floor(m / 60)) % 24, mm = String(m % 60).padStart(2, '0'); return `${h >= 22 ? '밤 ' + (h - 12) : h === 0 ? '밤 12' : h < 6 ? '새벽 ' + h : '아침 ' + h}시${mm === '00' ? '' : ' ' + mm + '분'}`; };
 
 /** 두 줄의 시간 막대: [시작, 끝, 글, 종류] */
-const AWS = { on: [[0, END, '실행 중', 'run']], stop: [[0, NINE, '중지됨', 'off'], [NINE, END, '실행 중', 'run']], hib: [[0, 30, '', 'ing'], [30, NINE, '중지됨 (최대 절전)', 'off'], [NINE, END, '실행 중', 'run']] };
+const AWS = { on: [[0, END, '실행 중', 'run']], stop: [[0, NINE, '중지됨', 'off'], [NINE, END, '실행 중', 'run']], hib: [[0, OFF, '꺼지는 중', 'ing'], [OFF, NINE, '중지됨 (최대 절전)', 'off'], [NINE, END, '실행 중', 'run']] };
 const TEAM = { on: [[0, NINE, '안 씀', 'off'], [NINE, END, '바로 씀', 'run']], stop: [[0, NINE, '안 씀', 'off'], [NINE, READY, '20분 기다림', 'bad'], [READY, END, '씀', 'run']], hib: [[0, NINE, '안 씀', 'off'], [NINE, END, '바로 씀', 'run']] };
 /** 그 시각의 서버 속. mem: full 가득 / empty 비었음 / load 다시 올리는 중 */
 function inside(how, m) {
@@ -20,7 +20,7 @@ const nightBill = (how, m) => { const n = Math.min(m, NINE); return { srv: how =
 function server(s, o = {}) {
   const x = inside(s.how, s.m), box = (k, name, sub, body, cls) => { const g = o.guess; return `<${g ? 'button type="button" data-do="guess" data-v="' + k + '" data-fk="g-' + k + '" aria-pressed="' + !!s.guess[k] + '"' : 'div'} class="in ${cls}"><span class="ph"><b>${name}</b><small>${sub}</small></span><span class="has">${body}</span>${g ? `<em>${s.guess[k] ? '남아 있을 것 같아요' : '사라질 것 같아요'}</em>` : ''}</${g ? 'button' : 'div'}>`; };
   const mem = { full: '<u>올려 둔 분석 자료</u>', empty: '<u class="no">비어 있음</u>', load: '<u class="ld">자료를 다시 올리는 중…</u>' }[x.mem];
-  return `<div class="srv" data-live="srv"><div class="ph"><b>분석 서버</b><small class="${x.on ? 'grn' : ''}">${x.on ? '켜져 있음' : '꺼져 있음'}</small></div><div class="ins">${box('mem', '메모리', '일할 때 펼쳐 두는 책상', mem, x.mem)}<span class="arr" aria-hidden="true">${s.how === 'hib' && !o.guess ? x.on && s.m >= NINE ? '←' : x.save ? '→' : '⇄' : ''}</span>${box('disk', '디스크 (EBS)', '꺼도 남는 서랍', `<u>프로그램과 파일</u>${x.save ? '<u class="sv">메모리 내용 저장본</u>' : ''}`, 'disk')}</div></div>`;
+  return `<div class="srv" data-live="srv"><div class="ph"><b>분석 서버</b><small class="${x.on ? 'grn' : ''}">${x.on ? '켜져 있음' : s.how === 'hib' && s.m < OFF ? '메모리 내용을 디스크에 적는 중' : '꺼져 있음'}</small></div><div class="ins">${box('mem', '메모리', '일할 때 펼쳐 두는 책상', mem, x.mem)}<span class="arr" aria-hidden="true">${s.how === 'hib' && !o.guess ? x.on && s.m >= NINE ? '←' : x.save ? '→' : '⇄' : ''}</span>${box('disk', '디스크 (EBS)', '꺼도 남는 서랍', `<u>프로그램과 파일</u>${x.save ? '<u class="sv">메모리 내용 저장본</u>' : ''}`, 'disk')}</div></div>`;
 }
 const bar = (name, list, m) => `<div class="bar"><small>${name}</small><div>${list.map(([a, b, t, k]) => `<u class="${k}" style="left:${U(a) / UMAX * 100}%;width:${(U(b) - U(a)) / UMAX * 100}%">${t}</u>`).join('')}<i style="left:${U(m) / UMAX * 100}%"></i></div></div>`;
 const night = (s, lock) => `<div class="box tm"><div data-live="bars">${bar('AWS가 말하는 상태', AWS[s.how], s.m)}${bar('분석팀이 겪는 상태', TEAM[s.how], s.m)}</div>
@@ -36,7 +36,7 @@ const how = (s, t) => `<div class="box ctl"><small>${t}</small>${seg(['how', t],
 const qConds = h => [['석 달을 꺼 둬도 지원된다', h !== 'hib'], ['석 달 동안 서버 요금이 멈춘다', h !== 'on']];
 const quarter = s => { const d = s.d, over = s.how === 'hib' && d > 60; return `<div class="box tm"><div data-live="q"><div class="bar"><small>서버 상태</small><div>${s.how === 'on' ? '<u class="run" style="left:0;width:100%">실행 중</u>' : s.how === 'stop' ? '<u class="off" style="left:0;width:100%">중지됨</u>' : '<u class="off" style="left:0;width:66.7%">중지됨 (최대 절전)</u><u class="bad" style="left:66.7%;width:33.3%">지원하지 않음</u>'}<i style="left:${d / 90 * 100}%"></i></div></div></div>
   <div class="bar sl"><small data-live="qd"><b>${d ? d + '일째' : '오늘'}</b></small><input type="range" min="0" max="90" step="5" value="${d}" data-slide="d" data-fk="d" aria-label="꺼 둔 날수"></div><div class="tick q"><span>오늘</span><span>60일</span><span>90일</span></div>
-  <p class="over" data-live="qo">${over ? '최대 절전은 60일 넘게 두는 것을 지원하지 않아요.' : s.how === 'hib' ? '60일까지는 괜찮아요.' : s.how === 'on' ? '쓰지 않는 서버가 계속 돌고 있어요.' : '메모리는 비었지만, 남길 것이 없었어요.'}</p></div>
+  <p class="over" data-live="qo">${over ? '지원하는 60일을 넘겼어요. 더 꺼 두려면 켰다가 중지하고 다시 켜야 해요.' : s.how === 'hib' ? '60일까지는 괜찮아요.' : s.how === 'on' ? '쓰지 않는 서버가 계속 돌고 있어요.' : '메모리는 비었지만, 남길 것이 없었어요.'}</p></div>
   <div class="box bill" data-live="qb"><h3>${d}일 동안 <small>가상 요금</small></h3>${line('서버 요금', s.how === 'on' ? d * 2400 : 0, 216000, 'var(--blue)', s.how === 'on' && d > 0)}${line('디스크 요금', d * 120, 216000, 'var(--vio)')}</div>`; };
 
 const STEP = ['최대 절전을 건다', '메모리 내용을 디스크에 적는다', '서버가 꺼지고 서버 요금이 멈춘다', '아침에 서버를 다시 켠다', '메모리 내용이 돌아와 하던 일을 잇는다'], MIX = [3, 1, 4, 0, 2];
@@ -102,7 +102,7 @@ Lab({
   view: (id, s) => ({
     wait() {
       const ok = s.locked && s.m === END, g = !!s.guess.disk && !s.guess.mem;
-      if (!s.locked) return { ctx: '온라인 강의 회사 · 분석팀', title: '아침마다 20분을 기다려요', text: quote('“분석 서버는 켜고 나서 자료를 메모리에 올리는 데 20분이 걸려요. 요금을 아끼려고 밤 10시에 껐더니 아침마다 기다려요.”') + coach('밤 10시에 서버를 <b>중지</b>하면, 아침에 내용이 남아 있을 칸은 어디일까요? 그림의 <b>메모리</b>와 <b>디스크</b>를 눌러 정하세요. 틀려도 괜찮아요.'), cta: ['이렇게 예상하고 밤 보내기', 'play:first'], hint: '칸을 누르면 “남는다”와 “사라진다”가 바뀌어요.' };
+      if (!s.locked) return { ctx: '온라인 강의 회사 · 분석팀', title: '아침마다 20분을 기다려요', text: quote('“분석 서버는 켜고 나서 자료를 메모리에 올리는 데 20분이 걸려요. 요금을 아끼려고 밤 10시에 껐더니 아침마다 기다려요.”') + coach('밤 10시에 서버를 <b>중지</b>하면, 아침에 내용이 남아 있을 칸은 어디일까요? 그림의 <b>메모리</b>와 <b>디스크</b>를 눌러 정하세요. 틀려도 괜찮아요.') + coach('그림의 <b>EBS</b>는 EC2 서버에 붙여 쓰는 디스크 서비스예요.', 'sunk'), cta: ['이렇게 예상하고 밤 보내기', 'play:first'], hint: '칸을 누르면 “남는다”와 “사라진다”가 바뀌어요.' };
       return ok ? { title: '디스크는 남고 메모리는 비었어요', text: fb(g, g ? '예상이 맞았어요.' : '예상과 달랐어요 — 괜찮아요!') + coach('<b>중지</b>하면 메모리는 지워져요. 그래서 아침에 자료를 다시 올리느라 20분을 기다렸어요. 디스크(EBS)는 그대로예요.', 'good') + coach('요금도 보세요. 서버 요금은 멈췄지만 <b>디스크 요금은 밤새</b> 나왔어요.', 'sunk'), hint: '시간 손잡이를 끌어 밤사이를 다시 볼 수 있어요.' }
         : { title: clock(s.m), text: coach('손잡이를 오른쪽 끝까지 끌면 아침이 와요.'), hint: '' };
     },
@@ -121,7 +121,7 @@ Lab({
     flip() {
       const ok = s.did.stop, h = s.did.hib && s.how === 'hib', on = s.did.on && s.how === 'on';
       return { ctx: '새 분석 서버는 밤마다 잘 자고 있어요.', title: ok ? '이번에는 중지가 답이에요' : h ? '60일을 넘겼어요' : on ? '석 달 내내 서버 요금이 나왔어요' : '정산팀 서버는 석 달 뒤에나 켜요',
-        text: ok ? coach('최대 절전은 <b>60일까지만</b> 지원해요. 메모리에 남길 것이 없고 오래 꺼 둔다면 <b>중지</b>로 충분해요.', 'good') + coach('시험에서는 “준비가 오래 걸리는 서버를 멈췄다 빨리 이어 쓴다”가 최대 절전을 가리켜요. 꺼 둘 기간이 60일을 넘는지도 함께 보세요.', 'exam') : h ? coach('최대 절전은 60일 넘게 두는 것을 지원하지 않아요. 다른 방법으로 다시 보내 보세요.', 'warn') : on ? coach('아무도 쓰지 않는 서버가 계속 돌았어요. 다른 방법으로 다시 보내 보세요.', 'warn') : s.did.hib ? coach('고른 방법으로 석 달을 보내 보세요.') : quote('“연말 정산 서버는 석 달 뒤에나 켜요. 켤 때마다 새로 시작하니까 메모리에 남길 것은 없어요.”') + coach('방금 답이었던 최대 절전으로 먼저 석 달을 보내 보세요.'),
+        text: ok ? coach('최대 절전은 <b>60일까지만</b> 지원해요. 메모리에 남길 것이 없고 오래 꺼 둔다면 <b>중지</b>로 충분해요.', 'good') + coach('시험에서는 “준비가 오래 걸리는 서버를 멈췄다 빨리 이어 쓴다”가 최대 절전을 가리켜요. 꺼 둘 기간이 60일을 넘는지도 함께 보세요.', 'exam') : h ? coach('AWS는 최대 절전 상태로 60일 넘게 두는 것을 지원하지 않아요. 석 달을 꺼 두려면 중간에 켜고, 중지하고, 다시 켜는 일을 챙겨야 해요. 다른 방법으로 다시 보내 보세요.', 'warn') : on ? coach('아무도 쓰지 않는 서버가 계속 돌았어요. 다른 방법으로 다시 보내 보세요.', 'warn') : s.did.hib ? coach('고른 방법으로 석 달을 보내 보세요.') : quote('“연말 정산 서버는 석 달 뒤에나 켜요. 켤 때마다 새로 시작하니까 메모리에 남길 것은 없어요.”') + coach('방금 답이었던 최대 절전으로 먼저 석 달을 보내 보세요.'),
         goals: [['두 조건을 모두 지키는 방법 찾기', ok]], cta: s.d === 90 ? undefined : [`“${HOW[s.how]}”${ro(s.how)} 석 달 보내기`, 'play:months'], wait: '다른 방법을 골라 보세요', hint: '분석 서버와 무엇이 달라졌는지 보세요.', tips: ['남길 메모리가 없다면 최대 절전이 필요할까요?', '“중지”를 고르고 석 달을 보내 보세요.'] };
     },
     order() {
@@ -136,7 +136,7 @@ Lab({
     { t: '중지', on: 'wait', b: '서버 요금이 멈춰요. 메모리는 지워지고 EBS 디스크는 남아요. 디스크 요금은 계속 나와요.' },
     { t: '최대 절전', on: 'save', b: '메모리 내용을 루트 디스크에 적고 꺼요. 다시 켜면 하던 일을 이어요. 꺼진 동안 서버 요금은 멈추고 디스크 요금은 나와요.' },
     { t: '최대 절전의 조건', on: 'late', b: '처음 만들 때만 켤 수 있어요. 루트 디스크는 암호화된 EBS여야 하고, 메모리 내용을 담을 만큼 커야 해요.' },
-    { t: '60일까지', on: 'flip', b: '최대 절전 상태로 60일 넘게 두는 것은 지원하지 않아요.' },
-    { t: '이 모형의 단순화', b: '요금은 가상 값이에요. 시간 막대는 아침 9시부터를 넓게 그렸어요. 꺼지는 데 10분이 걸리고 다시 켜지는 것은 곧바로라고 그렸지만, 실제 시간은 메모리 크기와 프로그램에 따라 달라요. 최대 절전을 쓸 수 있는 서버 종류와 운영 체제도 정해져 있어요.' }
+    { t: '60일까지', on: 'flip', b: '최대 절전 상태로 60일 넘게 두는 것은 지원하지 않아요. 더 오래 두려면 켰다가 중지하고 다시 켜야 해요. 넘기면 무슨 일이 생기는지는 공식 문서에 나와 있지 않아요.' },
+    { t: '이 모형의 단순화', b: '요금은 가상 값이에요. 시간 막대는 꺼지는 10분과 아침 9시부터를 넓게 그렸어요. 꺼지는 데 10분이 걸리고 다시 켜지는 것은 곧바로라고 그렸지만, 실제 시간은 메모리 크기와 프로그램에 따라 달라요. 최대 절전을 쓸 수 있는 서버 종류와 운영 체제도 정해져 있어요.' }
   ]
 });

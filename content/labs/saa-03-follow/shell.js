@@ -12,6 +12,7 @@
      slide              막대 { 이름(s, 숫자) → 새 상태 } (input data-slide="이름")
      drop(s, tok, zone) 끌어 놓기 → 새 상태 또는 null (data-tok, data-zone)
      play               시간이 흐르는 조작 { 이름: { ms, at(s, 0~1) → 그 순간의 상태, end(s) → 끝난 상태 } } (data-play="이름")
+                        ms 는 숫자나 (s) → 숫자. act 와 drop 이 { ...상태, then: '이름' } 을 돌려주면 그 상태에서 바로 재생한다
      notes              개념 노트 [{ t, b, on }] — on 단계를 해내면 열린다 */
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const coach = (t, k) => `<p class="coach ${k || ''}">${t}</p>`;
@@ -31,15 +32,18 @@ const sayAct = { mark: (s, v) => ({ ...s, marks: { ...s.marks, [v]: !s.marks[v] 
 function Lab(def) {
   const $ = q => document.querySelector(q), N = def.steps;
   const FAST = /[?&]fast=1/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let cur = 0, done = {}, hist = {}, hintN = 0, busy = null, live = null, armed = null, last = null;
+  let cur = 0, done = {}, hist = {}, hintN = 0, busy = null, live = null, armed = null, last = null, back = null;
   try { const v = JSON.parse(localStorage.getItem(def.key)); if (v) { N.forEach(n => { if (v.done && v.done[n.id] === true) done[n.id] = true; }); cur = Math.max(0, N.findIndex(n => n.id === v.at)); } } catch { /* 저장 없이 계속 */ }
   const save = () => { try { localStorage.setItem(def.key, JSON.stringify({ done, at: N[cur].id })); } catch { /* 저장 없이 계속 */ } };
   const id = () => N[cur].id, H = () => hist[id()] || (hist[id()] = [def.start(id())]);
   const S = () => live || H()[H().length - 1];
-  const push = s => { if (!s || s === S()) return; live = null; hintN = 0; H().push(s); render(); };
+  const push = s => { if (!s || s === S()) return; if (s.then) { const { then, ...from } = s; return play(then, from); } live = null; hintN = 0; H().push(s); render(); };
+
+  /** 지금 초점이 있는 단추나 칸. 다시 그린 뒤 같은 곳으로 돌려놓는다. */
+  const held = () => { const d = document.activeElement && document.activeElement.dataset || {}; return d.fk ? `[data-fk="${d.fk}"]` : d.zone ? `[data-zone="${d.zone}"]` : d.cta ? '#foot .cta' : null; };
 
   function render(o) {
-    const s = S(), k = id(), at = document.activeElement && document.activeElement.dataset || {}, fk = at.fk ? `[data-fk="${at.fk}"]` : at.zone ? `[data-zone="${at.zone}"]` : null;
+    const s = S(), k = id(), fk = !busy && back || held(); if (!busy) back = null;
     const ok = !busy && def.reached(k, s); if (ok && !done[k]) done[k] = true;
     save();
     const v = def.view(k, s), pass = ok || done[k], end = cur === N.length - 1;
@@ -64,9 +68,10 @@ function Lab(def) {
     const on = def.notes.filter(n => !n.on || done[n.on]);
     $('#cnt').textContent = on.length; $('#notes').innerHTML = on.map(n => `<div><b>${n.t}</b>${n.b}</div>`).join('');
     if (armed) arm(armed);
-    const e = last !== k && !(o && o.pager) ? $('#foot .cta:not(:disabled)') : fk && document.querySelector(fk);
+    // 초점을 잃지 않게: 있던 곳 → (재생 중이면) 건너뛰기 → 큰 단추 → 장면 제목 순서로 찾는다
+    const moved = last !== k && !(o && o.pager), was = !moved && fk && document.querySelector(fk);
     if (last !== k) { $('#body').scrollTop = 0; $('#dg').scrollTop = 0; if (last !== null) scrollTo(0, 0); }
-    if (e && !e.disabled) e.focus({ preventScroll: true }); else if (fk && !busy) { const b = $('#foot .cta:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
+    if (moved || fk) (was && !was.disabled ? was : busy ? $('#foot .sub') : $('#foot .cta:not(:disabled)') || $('#ttl')).focus({ preventScroll: true });
     last = k;
   }
   /** 끌거나 재생하는 동안에는 data-live 조각만 갈아 끼운다 (손에 쥔 막대를 놓치지 않게). */
@@ -80,16 +85,16 @@ function Lab(def) {
     if (busy) t.content.querySelectorAll('input[data-slide]').forEach(n => { const o = $(`#dg input[data-slide="${n.dataset.slide}"]`); if (o) o.value = n.getAttribute('value'); });
   }
   /** setInterval 을 쓰는 까닭: 보이지 않는 탭에서는 requestAnimationFrame 이 멈춰 재생이 끝나지 않는다. */
-  function play(name) {
+  function play(name, from) {
     const p = def.play[name]; if (!p || busy) return;
-    const s0 = S(), t0 = performance.now(), finish = () => { clearInterval(busy.timer); busy = null; live = null; push(p.end(s0)); };
-    busy = { finish, timer: 0 };
+    const s0 = from || S(), ms = typeof p.ms === 'function' ? p.ms(s0) : p.ms, t0 = performance.now(), finish = () => { clearInterval(busy.timer); busy = null; live = null; push(p.end(s0)); };
+    back = held(); hintN = 0; busy = { finish, timer: 0 };
     if (FAST) return finish();
     live = p.at(s0, 0); render();
-    if (innerWidth < 900) document.querySelector('.board').scrollIntoView({ block: 'start' });
-    busy.timer = setInterval(() => { const t = (performance.now() - t0) / p.ms; if (t >= 1) return finish(); live = p.at(s0, t); patch(); }, 30);
+    if (innerWidth < 900 && !from) document.querySelector('.board').scrollIntoView({ block: 'start' });
+    busy.timer = setInterval(() => { const t = (performance.now() - t0) / ms; if (t >= 1) return finish(); live = p.at(s0, t); patch(); }, 30);
   }
-  function stop() { if (busy) clearInterval(busy.timer); busy = null; live = null; armed = null; hintN = 0; }
+  function stop() { if (busy) clearInterval(busy.timer); busy = null; live = null; armed = null; back = null; hintN = 0; }
   function go(i, pager) { if (!N[i]) return; stop(); cur = i; render({ pager }); }
   function undo() { if (busy || H().length < 2) return; H().pop(); stop(); render(); }
   function restart() { stop(); cur = 0; done = {}; hist = {}; last = null; render(); scrollTo(0, 0); }
@@ -142,5 +147,6 @@ function Lab(def) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.zone) { e.preventDefault(); return armed && put(armed, e.target.dataset.zone); }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); go(cur + (e.key === 'ArrowLeft' ? -1 : 1), true); }
   });
+  $('#ttl').tabIndex = -1;
   render({ pager: true });
 }

@@ -4,7 +4,7 @@ import type { CardDeck } from "./types.ts";
 export const saa03Cards: CardDeck = {
   id: "saa-03-cards",
   name: "EC2",
-  about: "‘밤에만 일하는 서버의 청구서’ 실습을 먼저 하면 더 쉬워요. 카드마다 그림을 눌러 차이를 확인해 보세요.",
+  about: "‘밤에만 일하는 서버의 청구서’ 실습을 먼저 하면 더 쉬워요. 휴대폰이라면 ‘서버를 바꿨더니 할인이 사라졌다’부터 해 보세요. 카드마다 그림을 눌러 차이를 확인해 보세요.",
   cards: [
     {
       id: "family",
@@ -34,8 +34,8 @@ export const saa03Cards: CardDeck = {
       options: { m: "m", five: "5", size: "large" },
       views: {
         m: { title: "m · 용도", items: [["m", "범용", "live"], ["c", "컴퓨팅 최적화"], ["r", "메모리 최적화"]], find: ["첫 글자가 용도를 알려 줘요", "c5.large는 컴퓨팅 최적화, r5.large는 메모리 최적화 서버예요."] },
-        five: { title: "5 · 세대", items: [["m5", "다섯 번째 세대", "live"], ["m6i", "여섯 번째 세대, i는 Intel"], ["m7g", "일곱 번째 세대, g는 AWS Graviton"]], find: ["숫자가 클수록 새로 나온 서버예요", "숫자 뒤의 글자는 프로세서 종류 같은 특징이에요. m5와 m6i는 서로 다른 패밀리예요."] },
-        size: { title: "large · 크기", items: [["large", "CPU 2개, 메모리 8GB", "live"], ["xlarge", "CPU 4개, 메모리 16GB"], ["2xlarge", "CPU 8개, 메모리 32GB"]], find: ["한 칸 커지면 두 배가 돼요", "m5 패밀리의 사양이에요. 여기서 CPU는 AWS가 세는 가상 CPU(vCPU)예요."] },
+        five: { title: "5 · 세대", items: [["m5", "다섯 번째 세대", "live"], ["m6i", "여섯 번째 세대, i는 Intel"], ["m7g", "일곱 번째 세대, g는 AWS가 만든 프로세서 Graviton"]], find: ["숫자가 클수록 새로 나온 서버예요", "숫자 뒤의 글자는 프로세서 종류 같은 특징이에요. m5와 m6i는 서로 다른 패밀리예요."] },
+        size: { title: "large · 크기", items: [["large", "CPU 2개, 메모리 8GiB", "live"], ["xlarge", "CPU 4개, 메모리 16GiB"], ["2xlarge", "CPU 8개, 메모리 32GiB"]], find: ["한 칸 커지면 두 배가 돼요", "m5 패밀리의 사양이에요. 여기서 CPU는 AWS가 세는 가상 CPU(vCPU)이고, GiB는 GB보다 조금 큰 단위예요."] },
       },
       exam: "m5 같은 이름과 ‘메모리 최적화’ 같은 용도를 모두 패밀리라고 부를 수 있어요. Savings Plans 이야기에 나오는 패밀리는 m5 쪽이에요.",
       doc: "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-type-names.html",
@@ -85,7 +85,7 @@ export const saa03Cards: CardDeck = {
         key: { title: "액세스 키를 서버에 저장", items: [["서버 안의 파일", "오래가는 키", "bad"], ["바꿔 주는 사람", "내가 직접", "warn"], ["새어 나가면", "지울 때까지 쓸 수 있음", "bad"]], find: ["파일 하나가 새면 끝이에요", "서버마다 키를 넣고 바꾸는 일도 내 몫이에요."] },
         role: { title: "역할을 인스턴스에 연결", items: [["앱이 받는 것", "임시 자격 증명", "live"], ["바꿔 주는 사람", "AWS가 자동으로", "live"], ["붙일 수 있는 수", "인스턴스마다 역할 하나"]], find: ["저장한 키가 없어요", "이미 켜져 있는 서버에도 붙일 수 있어요. 역할은 신분이고, 인스턴스 프로파일은 그것을 끼우는 통이에요."] },
       },
-      exam: "EC2의 앱이 S3나 DynamoDB를 부르는 문제에서 “액세스 키를 서버나 코드에 저장한다”는 보기는 오답이에요. 역할을 연결하는 보기를 고르세요.",
+      exam: "EC2의 앱이 S3 같은 다른 AWS 서비스를 부르는 문제에서 “액세스 키를 서버나 코드에 저장한다”는 보기는 오답이에요. 역할을 연결하는 보기를 고르세요.",
       doc: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html",
     },
     {
@@ -97,7 +97,7 @@ export const saa03Cards: CardDeck = {
       hint: "둘을 눌러 서버가 어디에 놓이는지 비교해 보세요.",
       options: { out: "Outposts", wave: "Wavelength" },
       views: {
-        out: { title: "AWS Outposts", items: [["놓이는 곳", "우리 회사 건물 안", "live"], ["관리", "AWS가 함"], ["쓰는 방법", "리전과 같은 API와 도구"]], find: ["AWS의 서버가 회사로 와요", "AWS 서버는 보통 회사 밖에 있지만, Outposts만은 실제로 회사 건물에 설치돼요."] },
+        out: { title: "AWS Outposts", items: [["놓이는 곳", "우리 회사 건물 안", "live"], ["관리", "AWS가 함"], ["쓰는 방법", "리전과 같은 API와 도구"]], find: ["AWS의 서버가 회사로 와요", "AWS 서버는 보통 회사 밖에 있지만, Outposts는 실제로 회사 건물에 설치돼요."] },
         wave: { title: "AWS Wavelength", items: [["놓이는 곳", "통신사 망 안", "live"], ["관리", "AWS가 함"], ["맞는 일", "휴대폰에 아주 빨리 답하기", "live"]], find: ["휴대폰에서 가장 가까운 AWS예요", "요청이 통신사 망을 벗어나 인터넷을 돌지 않아서 지연이 짧아요."] },
       },
       exam: "“데이터를 회사 건물 안에 두고 같은 AWS API로” → Outposts. “5G 기기에 매우 낮은 지연” → Wavelength.",
