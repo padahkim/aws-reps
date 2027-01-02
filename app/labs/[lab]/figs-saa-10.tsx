@@ -9,7 +9,7 @@ const FAIL = "fail" as const;
 
 const REFUSE = { queue: "큐 두기", call: "바로 부르기", mail: "이메일 알림" };
 const SCALE = { per: "한 대에 밀린 수", cpu: "CPU 사용률", total: "쌓인 수 그대로" };
-const HIDE = { long: "숨김 늘리기", short: "숨김 줄이기", first: "먼저 지우기" };
+const HIDE = { long: "숨김 늘리기", short: "숨김 줄이기", first: "바로 지우기" };
 const STUCK = { dlq: "DLQ로 빼기", back: "되돌리기", keep: "보존 늘리기" };
 const EMPTY = { long: "롱 폴링", delay: "지연 큐", hide: "숨김 늘리기" };
 const LINES = { each: "FIFO, 주문마다", one: "FIFO, 한 줄", std: "표준 큐" };
@@ -70,7 +70,7 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
       after: {
         per: { title: "셀 것이 없음", state: FAIL, items: [["밀린 수", "잴 수 없음", "bad"], ["서버", "그대로", "bad"]], find: ["큐가 없는 서버예요", "잴 수 없는 숫자로는 못 늘려요."] },
         cpu: { title: "CPU 50%로 내려감", items: [["서버", "2대 → 4대", "live"], ["CPU", "50%쯤", "live"]], find: ["바쁜 만큼 늘었어요", "계산이 많은 일은 CPU에 바로 나타나요."] },
-        total: { title: "셀 것이 없음", state: FAIL, items: [["큐에 쌓인 수", "잴 수 없음", "bad"], ["서버", "그대로", "bad"]], find: ["큐가 없는 서버예요", "손님이 바로 화면을 기다리는 일이에요."] },
+        total: { title: "셀 것이 없음", state: FAIL, items: [["큐에 쌓인 수", "잴 수 없음", "bad"], ["서버", "그대로", "bad"]], find: ["쌓이는 곳이 없어요", "이 요청은 쌓이지 않고 그 자리에서 느려져요."] },
       },
     },
   },
@@ -104,13 +104,13 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
     base: {
       hint: "방법을 고르고, 한 시간 뒤의 큐를 보세요.",
       options: STUCK,
-      before: { title: "깨진 주문 하나가 든 큐", items: [["멀쩡한 주문", "20건"], ["깨진 주문", "1건, 꺼낼 때마다 실패"]] },
+      before: { title: "이모지 주문 하나가 든 큐", items: [["멀쩡한 주문", "20건"], ["이모지 주문", "1건, 꺼낼 때마다 실패"]] },
       run: "한 시간 돌려 보기",
       ask: "헛일이 멈출까요?",
       after: {
-        dlq: { title: "깨진 것만 빠짐", items: [["멀쩡한 주문", "20건 끝남", "live"], ["DLQ", "1건", "warn"]], find: ["세 번 해 보고 옮겼어요", "왜 깨졌는지는 나중에 열어 봐요."] },
-        back: { title: "되돌릴 것이 없음", state: FAIL, items: [["DLQ", "비어 있음", "dead"], ["깨진 주문", "또 실패", "bad"]], find: ["먼저 빼 둔 것이 있어야 해요", "깨진 주문은 아직 원래 큐에 있어요."] },
-        keep: { title: "더 오래 되풀이됨", state: FAIL, items: [["깨진 주문", "14일까지 실패", "bad"]], find: ["헛일하는 날만 늘었어요", "오래 둔다고 고쳐지지 않아요."] },
+        dlq: { title: "그 주문만 빠짐", items: [["멀쩡한 주문", "20건 끝남", "live"], ["DLQ", "1건", "warn"]], find: ["세 번 해 보고 옮겼어요", "왜 실패했는지는 나중에 열어 봐요."] },
+        back: { title: "되돌릴 것이 없음", state: FAIL, items: [["DLQ", "비어 있음", "dead"], ["이모지 주문", "또 실패", "bad"]], find: ["먼저 빼 둔 것이 있어야 해요", "그 주문은 아직 원래 큐에 있어요."] },
+        keep: { title: "더 오래 되풀이됨", state: FAIL, items: [["이모지 주문", "14일까지 실패", "bad"]], find: ["헛일하는 날만 늘었어요", "오래 둔다고 고쳐지지 않아요."] },
       },
     },
     flip: {
@@ -156,13 +156,13 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
     base: {
       hint: "큐를 고르고, 서버 세 대로 주문을 처리해 보세요.",
       options: LINES,
-      before: { title: "큐에 든 메시지", items: [["2730번", "주문 → 글 고침"], ["2731번", "주문"], ["2732번", "주문"]] },
+      before: { title: "큐에 든 메시지", items: [["2730번", "주문"], ["2731번", "주문"], ["2732번", "주문 → 글 고침"]] },
       run: "세 대로 처리하기",
       ask: "순서도 맞고, 세 대가 다 일할까요?",
       after: {
-        each: { title: "세 대가 함께 일함", items: [["2730번", "주문 → 글 고침", "live"], ["일한 서버", "3대", "live"]], find: ["같은 번호끼리만 기다렸어요", "2731번과 2732번은 바로 나왔어요."] },
-        one: { title: "한 대만 일함", state: FAIL, items: [["2730번", "주문 → 글 고침"], ["일한 서버", "1대", "bad"]], find: ["모두 한 줄에 섰어요", "앞의 것이 끝나야 다음 것이 나와요."] },
-        std: { title: "옛 글로 덮임", state: FAIL, items: [["2730번", "글 고침 → 주문", "bad"], ["일한 서버", "3대"]], find: ["순서가 바뀔 수 있어요", "세 대가 일해도 결과가 틀려요."] },
+        each: { title: "세 대가 함께 일함", items: [["2732번", "주문 → 글 고침", "live"], ["일한 서버", "3대", "live"]], find: ["같은 번호끼리만 기다렸어요", "2730번과 2731번은 바로 나왔어요."] },
+        one: { title: "한 대만 일함", state: FAIL, items: [["2732번", "주문 → 글 고침"], ["일한 서버", "1대", "bad"]], find: ["모두 한 줄에 섰어요", "앞의 것이 끝나야 다음 것이 나와요."] },
+        std: { title: "옛 글로 덮임", state: FAIL, items: [["2732번", "글 고침 → 주문", "bad"], ["일한 서버", "3대"]], find: ["순서가 바뀔 수 있어요", "세 대가 일해도 결과가 틀려요."] },
       },
     },
     flip: {
@@ -194,13 +194,13 @@ const SCENES: Record<Saa10Fig, Record<Cond, TryScene>> = {
     flip: {
       hint: "모양을 고르고, 카드 서버 세 대에 주문 30건을 보내 보세요.",
       options: TEAMS,
-      before: { title: "카드 서버 세 대", items: [["주문", "30건"], ["있어야 할 카드", "30장"]] },
+      before: { title: "카드 서버 세 대", items: [["주문", "30건"], ["있어야 할 카드", "30벌"]] },
       run: "30건 보내기",
-      ask: "카드가 30장만 나올까요?",
+      ask: "카드가 30벌만 나올까요?",
       after: {
-        fan: { title: "90장이 나옴", state: FAIL, items: [["서버마다", "30장", "bad"], ["나온 카드", "90장", "bad"]], find: ["세 대가 모두 받았어요", "같은 주문의 카드가 세 장이에요."] },
-        one: { title: "30장이 나옴", items: [["서버마다", "10장쯤", "live"], ["나온 카드", "30장", "live"]], find: ["한 건을 한 대가 맡았어요", "꺼낸 메시지는 다른 두 대에게 안 보여요."] },
-        direct: { title: "90장이 나옴", state: FAIL, items: [["서버마다", "30장", "bad"], ["나온 카드", "90장", "bad"]], find: ["주제는 모두에게 보내요", "나눠 주지는 않아요."] },
+        fan: { title: "90벌이 나옴", state: FAIL, items: [["서버마다", "30벌", "bad"], ["나온 카드", "90벌", "bad"]], find: ["세 대가 모두 받았어요", "같은 주문의 카드가 세 벌이에요."] },
+        one: { title: "30벌이 나옴", items: [["서버마다", "10벌쯤", "live"], ["나온 카드", "30벌", "live"]], find: ["한 건을 한 대가 맡았어요", "꺼낸 메시지는 다른 두 대에게 안 보여요."] },
+        direct: { title: "90벌이 나옴", state: FAIL, items: [["서버마다", "30벌", "bad"], ["나온 카드", "90벌", "bad"]], find: ["주제는 모두에게 보내요", "나눠 주지는 않아요."] },
       },
     },
   },
