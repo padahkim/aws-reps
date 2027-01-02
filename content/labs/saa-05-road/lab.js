@@ -11,7 +11,7 @@ const ui = {
   fb: (kind, head, body) => `<div class="fb ${kind}" role="status"><b>${head}</b>${body ? `<p>${body}</p>` : ''}</div>`,
   exam: (t) => `<p class="exam">${t}</p>`,
   opts: (name, cur, list, label, off) => `<div class="opts" role="group" aria-label="${label || ''}">${label ? `<small>${label}</small>` : ''}${list.map(([v, t, d]) => `<button type="button" class="opt" data-act="${name}" data-val="${v}" aria-pressed="${cur === v}" ${off ? 'disabled' : ''}><span><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span></button>`).join('')}</div>`,
-  seg: (name, cur, list, label, off) => `<div class="seg" role="group" aria-label="${label || ''}">${list.map(([v, t]) => `<button type="button" data-act="${name}" data-val="${v}" aria-pressed="${cur === v}" ${off ? 'disabled' : ''}>${t}</button>`).join('')}</div>`,
+  seg: (name, cur, list, label, off, head) => `${head ? `<p class="cap">${label}</p>` : ''}<div class="seg" role="group" aria-label="${label || ''}">${list.map(([v, t]) => `<button type="button" data-act="${name}" data-val="${v}" aria-pressed="${cur === v}" ${off ? 'disabled' : ''}>${t}</button>`).join('')}</div>`,
   sw: (name, on, t, d, off) => `<button type="button" class="sw" role="switch" data-act="${name}" aria-checked="${!!on}" ${off ? 'disabled' : ''}><span>${t}${d ? `<small>${d}</small>` : ''}</span><i></i></button>`,
   go: (name, t, off) => `<button type="button" class="go" data-act="${name}" ${off ? 'disabled' : ''}>${t}</button>`,
 };
@@ -45,7 +45,7 @@ function startLab({ key, steps, words: W, notes }) {
       $('#tell').innerHTML = words(`${v.ctx ? `<p class="ctx">${v.ctx}</p>` : ''}<h2 tabindex="-1">${v.title}</h2>${v.text || ''}`);
       $('#board').innerHTML = words(v.board || ''); $('#ask').innerHTML = words(v.ask || '');
     }
-    sum(); place();
+    sum(); place(); $('.page').classList.toggle('last', d.id === 'say');
     const last = S.cur === steps.length - 1, pass = v.ok || S.done[d.id], skipped = steps.slice(0, S.cur).filter((x) => !S.done[x.id]).length;
     $('#skip').textContent = skipped ? `안 해 본 장면이 ${skipped}개 있어요.` : '';
     $('#again').hidden = JSON.stringify(s) === JSON.stringify(d.init());
@@ -59,7 +59,7 @@ function startLab({ key, steps, words: W, notes }) {
     shown = d.id;
     if (v.ok && !wasOk && !fresh) reveal();
   }
-  /* 그림 속 줄마다 이름과 결과만 모아 결과 글 위에 붙인다(휴대폰에서만 보인다) */
+  /* 그림 속 줄마다 이름과 결과만 모아 결과 글 위에 붙인다. 큰 화면에서는 그림의 줄이 다 보이면 감춘다 */
   function sum() {
     const fb = result(), L = [...document.querySelectorAll('#board .lane')];
     if (!fb || !L.length || fb.previousElementSibling?.className === 'sum') return;
@@ -83,6 +83,8 @@ function startLab({ key, steps, words: W, notes }) {
     if (!e) return step().id === 'say' && st().open ? up($('#ask'), 'start') : undefined;
     if ($('#ask').contains(e)) up($('#ask').lastElementChild, 'nearest');
     up(e, e.offsetHeight > $('#scroll').clientHeight ? 'start' : 'nearest');
+    const c = $('.sum'), v = $('#scroll').getBoundingClientRect();
+    if (c && innerWidth >= 900 && [...document.querySelectorAll('#board .lane')].every((x) => { const r = x.getBoundingClientRect(); return r.top >= v.top && r.bottom <= v.bottom; })) c.hidden = true;
   }
   function go(i) { if (!steps[i]) return; S.cur = i; pressed = null; hidePop(); render(); }
   function act(name, val, el) { hidePop(); pressed = el && $('#board').contains(el) ? [name, val] : null; step().act(st(), name, val); render(); if (name !== 'mark' && name !== 'text') reveal(); }

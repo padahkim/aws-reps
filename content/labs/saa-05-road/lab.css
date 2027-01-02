@@ -91,9 +91,9 @@ svg{display:block}
   .foot{padding-inline:20px}
 }
 .side{display:grid;gap:12px;align-content:start;min-width:0}.side,.board,.tell,.ask{min-width:0}.ask{display:grid;gap:11px}
-/* 휴대폰: 그림이 화면 위로 밀려나도 결과 글 곁에서 누가 됐는지 보인다 */
+/* 그림이 화면 위로 밀려나도 결과 글 곁에서 누가 됐는지 보인다 */
 .sum{display:flex;flex-wrap:wrap;gap:6px}.sum span{padding:4px 9px;border-radius:9px;background:var(--sunken);font-size:13px;font-weight:600;color:var(--ink-2)}.sum b{margin-left:5px}.sum .yes b{color:var(--ok)}.sum .alarm,.sum .sad{background:var(--bad-soft)}.sum .alarm b,.sum .sad b{color:var(--bad)}
-@media (min-width:900px){.sum{display:none}}
-@media (max-width:899px){.side{display:contents}.tell{order:1}.board{order:2}.ask{order:3}}
+.sum[hidden]{display:none}
+@media (max-width:899px){.side{display:contents}.tell{order:1}.board{order:2}.ask{order:3}.page.last .ask{order:2}.page.last .board{order:3}}
 @media (max-width:480px){.top h1 span{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
