@@ -70,6 +70,7 @@ function rich(s, used, ct) {
     return esc(seg).replace(re, m => btn(m, m));
   }).join('');
 }
+const xl = c => [[null, c.one], [null, c.more], ...(c.fig.st || []).map(s => [s.b, s.m])].filter(x => x[1]); // 표에 적는 줄. 단추마다의 글에는 단추 이름을 붙인다
 const termNote = () => { const t = ui.term && D.terms.find(x => x.t === ui.term); return t ? `<p class="termnote xnote" role="note"><b>${esc(t.t)}</b>${code(t.d)}</p>` : ''; };
 
 /* ── 그림 글자의 뜻. 그림을 그리는 동안 TIPS 에 있는 글자를 만나면 누를 수 있게 감싼다. */
@@ -532,7 +533,7 @@ function examRows(tab, q) {
   D.needs.forEach(n => { if (hit(plain(n.need + ' ' + n.pick + ' ' + n.why))) out.needs.push(`<li><p class="need">${mark(n.need)}</p><p class="pick">${code(n.pick)}</p><p class="whyx">${code(n.why)}</p></li>`); });
   D.pairs.forEach(p => { if (hit(plain(p.names.join(' ') + ' ' + p.opts.map(o => o.c + ' ' + o.why).join(' ')))) out.pairs.push(`<li><h3>${p.names.map(code).join(' · ')}</h3><dl>${p.opts.map(o => `<div><dt>${esc(o.c)}</dt><dd>${o.pick.length ? `<b>${o.pick.map(i => code(p.names[i])).join(' + ')}</b> · ` : ''}${code(o.why)}</dd></div>`).join('')}</dl></li>`); });
   let lastSt = '';
-  D.concepts.forEach(c => { if (hit(plain(c.t + ' ' + (c.ex || '') + ' ' + c.x))) { if (c.s !== lastSt) { lastSt = c.s; out.concepts.push(`<li class="head" data-st="${c.s}"><h2>${esc(stageOf(c.s).name)}</h2></li>`); } out.concepts.push(`<li class="crow"><b>${code(c.t)}${c.ex ? ` <i>${esc(c.ex)}</i>` : ''}</b><span>${code(c.x)}</span></li>`); } });
+  D.concepts.forEach(c => { if (hit(plain([c.t, c.ex, ...xl(c).flat()].filter(Boolean).join(' ')))) { if (c.s !== lastSt) { lastSt = c.s; out.concepts.push(`<li class="head" data-st="${c.s}"><h2>${esc(stageOf(c.s).name)}</h2></li>`); } out.concepts.push(`<li class="crow"><b>${code(c.t)}${c.ex ? ` <i>${esc(c.ex)}</i>` : ''}</b><span>${xl(c).map(([b, t]) => `${b ? `<b>${esc(b)}</b> ` : ''}${code(t)}`).join('<br>')}</span></li>`); } });
   const n = { needs: out.needs.length, pairs: out.pairs.length, concepts: out.concepts.filter(x => !x.startsWith('<li class="head"')).length };
   return { html: out[tab].length ? `<ul class="rows">${out[tab].join('')}</ul>` : `<p class="empty">“${esc(q)}”에 맞는 줄이 없어요. 다른 탭도 눌러 보세요.</p>`, n };
 }
