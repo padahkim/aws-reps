@@ -745,7 +745,7 @@ function view() {
   }
   const L = Sim.lesson(id, s), can = Sim.met(id, s) || (!!done[id] && idle()), showWay = way.length && (L.way || s.traced);
   let body = L.coach.map(c => coach(c.t, c.c)).join('');
-  if (L.done) body += wayBox(way, false) + L.tail.map(c => coach(c.t, c.c)).join('');
+  if (L.done) body += (can ? '' : goalBox('', Sim.goals(id, s))) + wayBox(way, false) + L.tail.map(c => coach(c.t, c.c)).join(''); // 통과한 뒤 값이 틀려져 잠기면 목표를 다시 보여 준다
   else {
     if (showWay) body = coach(L.coach[0].t, L.coach[0].c) + wayBox(way, false);
     body += goalBox(showWay ? '' : L.now, Sim.goals(id, s)) + (showWay ? '' : wayBox(way, true));
