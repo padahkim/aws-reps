@@ -137,7 +137,7 @@ const questions: ReviewQuestion<Saa02Fig>[] = [
     why:{adc:"로그인 요청을 회사 명부로 넘겨 줄 뿐, 계정을 만들거나 기준을 적용하지 않아요.", mad:"직원 명부를 AWS 안에 두는 서비스예요. 계정 환경과는 다른 일이에요."},
     more:"", doc:"controltower/latest/userguide/what-is-control-tower.html"},
   flip:{answer:"adc", key:"AWS에 새 명부를 두지 않고",
-    text:"직원 명부는 회사 서버의 [[Active Directory|ad]]에 있어요. {AWS에 새 명부를 두지 않고}, AWS의 업무용 앱에 같은 아이디로 로그인하게 하고 싶어요.", ask:"이번엔 무엇을 쓸까요?",
+    text:"직원 명부는 회사 서버의 [[Active Directory|ad]]에 있어요. {AWS에 새 명부를 두지 않고}, AWS의 원격 데스크톱(WorkSpaces)에 같은 아이디로 로그인하게 하고 싶어요.", ask:"이번엔 무엇을 쓸까요?",
     lead:"‘AWS에 새 명부를 두지 않고’가 답을 정해요.",
     body:"AD Connector는 로그인 요청을 회사의 Active Directory로 넘겨 줘요. 명부를 AWS에 저장하지 않아요.",
     why:{tower:"여러 계정의 환경을 꾸리는 도구예요. 회사 명부로 로그인을 이어 주지는 않아요.", mad:"AWS 안에 새 명부를 만들어 운영하는 서비스예요. 회사 명부와 이을 수도 있지만, 새 명부를 두지 않겠다는 조건과 맞지 않아요."},

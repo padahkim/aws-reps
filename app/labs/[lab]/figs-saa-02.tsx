@@ -214,7 +214,7 @@ const SCENES: Record<Saa02Fig, Record<Cond, TryScene>> = {
       },
     },
     flip: {
-      hint: "도구를 고르고, 직원이 업무용 앱에 로그인하게 해 보세요.",
+      hint: "도구를 고르고, 직원이 원격 데스크톱에 로그인하게 해 보세요.",
       options: DESK,
       before: { title: "로그인 전", items: [["회사 서버", "직원 명부가 있음"], ["AWS", "명부를 두면 안 됨"]] },
       run: "회사 아이디로 로그인",
