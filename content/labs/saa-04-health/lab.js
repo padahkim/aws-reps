@@ -1,7 +1,7 @@
 /* 섹션 4 · 실습 2 — 멈춘 서버가 왜 그대로죠?
    이야기: 서버가 통째로 꺼졌을 때는 저절로 바뀌었는데(off), 프로그램만 멈춘 서버는 아침까지 남았다(hang).
-   그룹이 로드 밸런서의 판정도 보게 켜면(who) 바뀌기는 하지만, 준비 중인 새 서버까지 없앤다 → 유예 기간(grace), 준비가 길어지면 다시 맞춘다(slow).
-   동작의 근거: Auto Scaling health-checks-overview(기본은 EC2 상태 확인, ELB 판정은 켜야 본다, running 이 아니면 곧바로 교체) ·
+   그룹이 로드 밸런서의 확인 결과도 보게 켜면(who) 바뀌기는 하지만, 준비 중인 새 서버까지 없앤다 → 유예 기간(grace), 준비가 길어지면 다시 맞춘다(slow).
+   동작의 근거: Auto Scaling health-checks-overview(기본은 EC2 상태 확인, ELB 확인 결과은 켜야 본다, running 이 아니면 곧바로 교체) ·
    health-check-grace-period(콘솔 기본 300초, 너무 길면 효과가 준다) · ELB target-group-health-checks(비정상이면 요청을 보내지 않는다) */
 (() => {
   "use strict";
@@ -13,7 +13,7 @@
   const HEAD = '<div class="ro hd"><span><b>서버</b>지금 상태</span><span><b>로드 밸런서</b>손님을 보낼까?</span><span><b>Auto Scaling 그룹</b>서버를 바꿀까?</span></div>';
   const line = (k, sv, a, b) => `<div class="ro" data-k="${k}"><div class="sv ${sv[0]}"><b>${sv[1]}</b>${sv[2]}</div><div class="jd ${a[0]}">${a[1]}<small>${a[2]}</small></div><div class="jd ${b[0]}">${b[1]}<small>${b[2]}</small></div></div>`;
 
-  /** s = { t, hit, kind: "off" | "hang", elb } · 바뀌기 시작하는 때는 1분(통째로 꺼짐) 또는 2분(로드 밸런서의 판정을 보고). */
+  /** s = { t, hit, kind: "off" | "hang", elb } · 바뀌기 시작하는 때는 1분(통째로 꺼짐) 또는 2분(로드 밸런서의 확인 결과을 보고). */
   const seen = s => s.t < 1 ? ["wait", "아직 보내요", "확인하는 중이에요"] : ["stop", "안 보내요", "답이 없어요"]; // 연달아 답이 없어야 비정상으로 본다
   function rows(s, button) {
     const swap = s.kind === "off" ? 1 : s.elb ? 2 : Infinity;
@@ -41,7 +41,7 @@
     more: "서버를 네 대에서 여섯 대로 늘린다",
     often: "로드 밸런서가 서버를 더 자주 확인하게 한다",
     hand: "내가 아침마다 멈춘 서버를 직접 없앤다",
-    elb: "그룹이 로드 밸런서의 판정도 보게 한다"
+    elb: "그룹이 로드 밸런서의 확인 결과도 보게 한다"
   };
   const NIGHTS = {
     more: d => [[d, 0, 6], [d, 0, 6]], often: d => [[d, 0, 4], [d, 0, 4]], hand: () => [[1, 0, 4], [0, 0, 4]], elb: d => [[0, d, 4], [0, d, 4]]
@@ -69,7 +69,7 @@
   const setG = (s, v) => { s.g = v; s.moved = true; };
 
   const WHAT = { err: "네 명 가운데 한 명은 멈춘 서버로 가서 오류를 본다", idle: "모두 나머지 세 대로만 간다", all: "사이트가 통째로 멈춘다" };
-  const sw = on => `<button type="button" class="sw" role="switch" aria-checked="${on}" data-act="elb"><i></i>ELB 상태 확인 (로드 밸런서의 판정도 본다)</button>`;
+  const sw = on => `<button type="button" class="sw" role="switch" aria-checked="${on}" data-act="elb"><i></i>ELB 상태 확인 (로드 밸런서의 확인 결과도 본다)</button>`;
 
   Lab.start({
     key: "saa-04-health.v1",
@@ -108,7 +108,7 @@
         act: { hang: (s, n) => { if (!s.guess) return false; s.hit = +n; return { play: ["time", 0, 10, 2600] }; } },
         goals: s => [["예상을 고르고 프로그램을 멈춰 본다", s.t >= 10]],
         tell: s => s.t < 10 ? null : [s.guess === "idle" ? "ok" : "no", s.guess === "idle" ? "예상대로 나머지 세 대로만 가요" : "예상과 달랐어요 — 나머지 세 대로만 가요",
-          "로드 밸런서가 짧은 요청을 보내 답을 보는 일을 <b>상태 확인</b>이라고 해요. 멈춘 뒤 1분쯤은 오류를 본 손님도 있었지만, 계속 답이 없자 손님을 보내지 않았어요. 하지만 서버를 바꾸는 것은 그룹의 일이에요. 그룹은 <b>서버가 켜져 있는지, 컴퓨터에 이상이 없는지</b>만 보고, 프로그램이 답하는지는 몰라요. 그래서 세 대가 네 대 몫을 하느라 아침까지 느렸어요."],
+          "로드 밸런서가 짧은 요청을 보내 답을 보는 일을 <b>상태 확인</b>이라고 해요. 멈춘 뒤 1분쯤은 오류를 본 손님도 있었지만, 계속 답이 없자 손님을 보내지 않았어요. 하지만 서버를 바꾸는 것은 그룹의 일이에요. 그룹은 <b>서버가 켜져 있는지, 기계에 이상이 없는지</b>만 보고, 프로그램이 답하는지는 몰라요. 그래서 세 대가 네 대 몫을 하느라 아침까지 느렸어요."],
         board: s => (s.hit ? "" : `<div class="set first"><p>프로그램이 멈추고 몇 분이 지나면 손님은</p>${opts(WHAT, s.guess, "guess")}<button type="button" class="do main" data-act="hang" data-arg="3" ${s.guess ? "" : "disabled"}>${s.guess ? "서버 3의 프로그램 멈추기" : "먼저 예상을 골라 주세요"}</button></div>`) + now(s.t, 10) + `<div class="eye">${rows(s)}</div>` + log(s),
         hint: ["맞히지 않아도 괜찮아요. 하나를 고르면 멈춰 볼 수 있어요.", "예상을 고르고 ‘서버 3의 프로그램 멈추기’를 누르세요."],
         next: "오늘 밤에도 또 멈출 수 있어요"
@@ -128,7 +128,7 @@
           elb: ["ok", "멈춘 서버는 하나도 안 남았어요. 그런데…", "그룹에서 <b>ELB 상태 확인</b>을 켰어요. ELB는 로드 밸런서 서비스의 이름이에요. 이제 그룹도 로드 밸런서의 확인 결과를 보고 멈춘 서버를 없애요. 그런데 새 서버는 아침 10시까지도 <b>준비 중</b>이라, 일하는 서버는 오히려 줄었어요. 6분이면 된다더니 왜일까요?"]
         }[s.plan],
         board: s => days(s) + `<div class="set"><p>어떻게 할까요?</p>${opts(PLANS, s.plan, "plan")}</div>`,
-        hint: ["바꾸는 일은 그룹만 할 수 있어요. 그룹이 모르는 것을 누가 알고 있었죠?", "‘그룹이 로드 밸런서의 판정도 보게 한다’를 고르세요."],
+        hint: ["바꾸는 일은 그룹만 할 수 있어요. 그룹이 모르는 것을 누가 알고 있었죠?", "‘그룹이 로드 밸런서의 확인 결과도 보게 한다’를 고르세요."],
         next: "새 서버에 무슨 일이 있었는지 보기"
       },
       {
@@ -170,8 +170,8 @@
         text: says("지우", "고객 상담", "그러니까 로드 밸런서가 멈춘 서버를 찾아내서, 로드 밸런서가 새 서버로 바꿔 주는 거죠?") + "<p>그림에서 서버를 끄거나 프로그램을 멈춰 보고 답해도 돼요.</p>",
         say: {
           ask: "지우 님에게 뭐라고 답할까요?",
-          checks: ["로드 밸런서는 답이 없는 서버로 <b>손님을 안 보낼 뿐</b>이다", "서버를 <b>바꾸는 것은 Auto Scaling 그룹</b>이다", "그룹은 따로 켜 줘야 <b>로드 밸런서의 판정</b>도 본다"],
-          answer: "반만 맞아요. 로드 밸런서는 답이 없는 서버를 알아채고 손님을 다른 서버로 보내요. 거기까지예요. 서버를 새로 만드는 것은 Auto Scaling 그룹이에요. 그룹은 원래 서버가 켜져 있고 컴퓨터에 이상이 없는지만 봐서, 로드 밸런서의 판정도 보게 켜 줬어요. 그리고 새 서버가 준비될 시간도 기다려 주게 했어요."
+          checks: ["로드 밸런서는 답이 없는 서버로 <b>손님을 안 보낼 뿐</b>이다", "서버를 <b>바꾸는 것은 Auto Scaling 그룹</b>이다", "그룹은 따로 켜 줘야 <b>로드 밸런서의 확인 결과</b>도 본다"],
+          answer: "반만 맞아요. 로드 밸런서는 답이 없는 서버를 알아채고 손님을 다른 서버로 보내요. 거기까지예요. 서버를 새로 만드는 것은 Auto Scaling 그룹이에요. 그룹은 원래 서버가 켜져 있고 기계에 이상이 없는지만 봐서, 로드 밸런서의 확인 결과도 보게 켜 줬어요. 그리고 새 서버가 준비될 시간도 기다려 주게 했어요."
         },
         init: () => ({ t: 0, hit: null, kind: "off", elb: true, ready: 12 }),
         act: {

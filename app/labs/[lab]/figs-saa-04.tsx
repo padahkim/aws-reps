@@ -13,7 +13,7 @@ const STOPPED = { elb: "ELB 상태 확인", grace: "유예 기간", more: "서�
 const LB = { alb: "ALB", nlb: "NLB", gwlb: "GWLB" };
 const FIXED = { alb: "ALB", nlb: "NLB", both: "NLB 뒤에 ALB" };
 const ZONES = { six: "3곳 × 2대", nine: "3곳 × 3대", twelve: "2곳 × 6대" };
-const WATCH = { cpu: "평균 CPU", all: "밀린 일 전체", per: "한 대 앞" };
+const WATCH = { cpu: "평균 CPU", all: "전체 수", per: "한 대당 수" };
 const AHEAD = { sched: "예약 조정", pred: "예측 조정", step: "단계 조정" };
 const WAIT = { drain: "등록 취소 지연", warm: "워밍업", grace: "유예 기간" };
 const RELEASE = { canary: "카나리", bg: "블루/그린", inplace: "직접 고치기" };
@@ -35,7 +35,7 @@ const SCENES: Record<Saa04Fig, Record<Cond, TryScene>> = {
     flip: {
       hint: "한 가지를 고르고, 그룹이 새 서버를 만들게 해 보세요.",
       options: MAKES,
-      before: { title: "지금", items: [["켜진 서버", "새 프로그램(손으로 고침)"], ["시작 템플릿", "옛 이미지"]] },
+      before: { title: "지금", items: [["켜진 서버", "새 프로그램(손으로 고침)"], ["그룹이 만든 서버", "옛 프로그램"]] },
       run: "새 서버 만들기",
       ask: "새 서버에는 어느 프로그램이 들어 있을까요?",
       after: {
@@ -73,13 +73,13 @@ const SCENES: Record<Saa04Fig, Record<Cond, TryScene>> = {
   },
   stopped: {
     base: {
-      hint: "한 가지를 고치고, 프로그램을 멈춰 보세요.",
+      hint: "한 가지를 고치고, 몇 분 뒤로 가 보세요.",
       options: STOPPED,
-      before: { title: "서버 1 · 켜져 있음", items: [["로드 밸런서", "손님을 보냄"], ["Auto Scaling 그룹", "그대로 둠"]] },
-      run: "프로그램만 멈추기",
+      before: { title: "서버 1 · 프로그램이 멈춤", items: [["로드 밸런서", "손님을 안 보냄"], ["Auto Scaling 그룹", "그대로 둠"]] },
+      run: "몇 분 뒤로 가기",
       ask: "새 서버로 바뀔까요?",
       after: {
-        elb: { title: "서버 1이 바뀜", items: [["로드 밸런서", "답이 없어요", "warn"], ["Auto Scaling 그룹", "새 서버로 바꿈", "live"]], find: ["그룹도 알게 됐어요", "로드 밸런서의 결과를 보고 바꿨어요."] },
+        elb: { title: "서버 1이 바뀜", items: [["로드 밸런서", "답이 없어요", "warn"], ["Auto Scaling 그룹", "새 서버로 바꿈", "live"]], find: ["그룹도 알게 됐어요", "로드 밸런서의 확인 결과를 보고 바꿨어요."] },
         grace: { title: "서버 1이 그대로", state: FAIL, items: [["로드 밸런서", "답이 없어요", "warn"], ["Auto Scaling 그룹", "켜져 있네. 그대로", "bad"]], find: ["그룹은 아직 몰라요", "새로 만든 서버를 기다려 주는 시간만 늘었어요."] },
         more: { title: "서버 1이 그대로", state: FAIL, items: [["더한 서버", "일하는 중"], ["서버 1", "멈춘 채로 남음", "bad"]], find: ["멈춘 서버는 그대로예요", "다음에 또 멈추면 하나씩 쌓여요."] },
       },
@@ -179,13 +179,13 @@ const SCENES: Record<Saa04Fig, Record<Cond, TryScene>> = {
     base: {
       hint: "볼 숫자를 고르고, 주문을 밀리게 해 보세요.",
       options: WATCH,
-      before: { title: "서버 2대", items: [["밀린 주문", "0건"], ["CPU", "30%"]] },
-      run: "주문 40건 밀리기",
+      before: { title: "서버 2대", items: [["밀린 주문", "10건"], ["CPU", "30%"]] },
+      run: "40건까지 밀리기",
       ask: "이 숫자가 서버를 얼마나 늘릴지 알려 줄까요?",
       after: {
         cpu: { title: "40건이 밀림", state: FAIL, items: [["평균 CPU", "30% 그대로", "bad"], ["서버", "2대 그대로", "bad"]], find: ["한가한 줄 알아요", "기다리는 일이 대부분이라 CPU가 오르지 않아요."] },
         all: { title: "40건이 밀림", state: FAIL, items: [["2대일 때", "40건"], ["4대로 늘려도", "40건", "bad"]], find: ["늘려도 바로 내려가지 않아요", "몇 대가 알맞은지 알 수 없어요."] },
-        per: { title: "40건이 밀림", items: [["2대일 때", "한 대 앞에 20건", "warn"], ["4대로 늘리면", "한 대 앞에 10건", "live"]], find: ["늘린 만큼 내려가요", "손님이 기다릴 시간도 절반이 돼요."] },
+        per: { title: "40건이 밀림", items: [["2대일 때", "한 대당 20건", "warn"], ["4대로 늘리면", "한 대당 10건", "live"]], find: ["늘린 만큼 내려가요", "손님이 기다릴 시간도 절반이 돼요."] },
       },
     },
     flip: {
@@ -196,8 +196,8 @@ const SCENES: Record<Saa04Fig, Record<Cond, TryScene>> = {
       ask: "이 숫자가 바쁜 것을 알려 줄까요?",
       after: {
         cpu: { title: "손님이 두 배", items: [["4대일 때", "CPU 90%", "warn"], ["8대로 늘리면", "CPU 45%", "live"]], find: ["바쁜 만큼 움직여요", "늘리면 그만큼 내려가요."] },
-        all: { title: "손님이 두 배", state: FAIL, items: [["쌓인 일", "0건", "bad"], ["화면", "느림"]], find: ["언제나 0이에요", "웹 서버 앞에는 큐가 없어요."] },
-        per: { title: "손님이 두 배", state: FAIL, items: [["한 대 앞에 쌓인 일", "0건", "bad"], ["화면", "느림"]], find: ["나눌 것이 없어요", "쌓인 일이 없으니 나눠도 0이에요."] },
+        all: { title: "손님이 두 배", state: FAIL, items: [["4대일 때", "1분에 8천 건"], ["8대로 늘려도", "1분에 8천 건", "bad"]], find: ["늘려도 그대로예요", "몇 대가 알맞은지 알 수 없어요."] },
+        per: { title: "손님이 두 배", state: FAIL, items: [["한 대당 밀린 수", "0건", "bad"], ["화면", "느림"]], find: ["나눌 것이 없어요", "쌓인 일이 없으니 나눠도 0이에요."] },
       },
     },
   },
@@ -222,7 +222,7 @@ const SCENES: Record<Saa04Fig, Record<Cond, TryScene>> = {
       ask: "사람이 적지 않아도 미리 늘어 있을까요?",
       after: {
         sched: { title: "내일 아침", items: [["미리 늘리기", "됨"], ["시각과 대수", "사람이 요일마다 적음", "bad"]], find: ["손이 많이 가요", "달라질 때마다 다시 적어야 해요."] },
-        pred: { title: "내일 아침", items: [["지난 기록", "되풀이되는 모양을 찾음", "live"], ["몰리기 전", "미리 늘림", "live"]], find: ["사람이 적지 않았어요", "줄이는 일은 다른 정책이 맡아요."] },
+        pred: { title: "내일 아침", items: [["지난 기록", "되풀이되는 모양을 찾음", "live"], ["몰리기 전", "미리 늘림", "live"]], find: ["사람이 적지 않았어요", "줄이는 일은 대상 추적이 맡아요."] },
         step: { title: "내일 아침", state: FAIL, items: [["몰리기 전", "그대로", "bad"], ["기준을 넘은 뒤", "늘림", "warn"]], find: ["늘 한발 늦어요", "기준을 넘어야 움직여요."] },
       },
     },
