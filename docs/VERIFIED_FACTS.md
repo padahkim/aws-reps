@@ -329,3 +329,15 @@
 | VPC | ⚠️ IPv6 주소 | 공개·프라이빗 IPv6 둘 다 있음. 프라이빗 IPv6는 IGW·외부 전용 IGW로도 인터넷에 못 나감 | https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html | 2027-01-01 |
 | VPC | 막은 설정 찾기 | Flow Logs는 ACCEPT/REJECT만, 막은 구성 요소는 Reachability Analyzer가 짚어 줌 | https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html | 2027-01-01 |
 | VPC | 인터넷 게이트웨이 | 자체 요금 없음(EC2 데이터 전송 요금은 별도). 수평 확장·이중화되어 가용성 위험을 만들지 않음 | https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html | 2027-01-01 |
+| SQS | DLQ로 옮긴 메시지의 보존 기간 | 표준 큐는 원래 큐에 넣은 시각부터 계속 센다 → DLQ 보존 기간을 원래 큐보다 길게. FIFO 큐는 옮길 때 시각이 새로 시작 | https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html | 2027-01-02 |
+| SQS | DLQ 재처리(redrive) | DLQ의 메시지를 원래 큐로 한꺼번에 되돌릴 수 있음 | https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html | 2027-01-02 |
+| SQS | 가시성 타임아웃 늘리기 | `ChangeMessageVisibility`로 처리 중에 연장. 최대 12시간은 처음 받은 때부터 세며 연장해도 새로 시작하지 않음 | https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html | 2027-01-02 |
+| SQS | FIFO 메시지 그룹 | 같은 그룹의 앞 메시지가 지워지거나 다시 보일 때까지 다음 메시지를 주지 않음. 다른 그룹은 함께 처리 | https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-understanding-logic.html | 2027-01-02 |
+| SQS | FIFO 중복 제거 | 5분 안에 같은 중복 제거 ID로 다시 보낸 메시지는 큐에 더하지 않음. 지우지 않은 메시지가 다시 보이는 것은 막지 않음 | https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html | 2027-01-02 |
+| SQS | 표준 큐 → FIFO 전환 | 기존 표준 큐를 FIFO로 바꿀 수 없음. 새로 만들어 옮김 | https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-moving.html | 2027-01-02 |
+| SQS | 지연 큐 | 새 메시지를 0초~15분 숨김 | https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-delay-queues.html | 2027-01-02 |
+| Auto Scaling | SQS 기준 확장 | 큐의 메시지 수만 목표로 삼으면 서버 수를 반영하지 못함. 인스턴스당 밀린 수(backlog per instance)를 목표로 | https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html | 2027-01-02 |
+| SNS | 전송 재시도 | SQS·Lambda는 23일에 걸쳐 100,015회. HTTP/S는 기본 3회, 정책으로 늘려도 합계 3,600초. 끝내 실패하면 구독에 DLQ가 없을 때 버림 | https://docs.aws.amazon.com/sns/latest/dg/sns-message-delivery-retries.html | 2027-01-02 |
+| SNS | ⚠️ FIFO 주제의 보관 | 표준 주제는 보관하지 않지만 FIFO 주제는 보관 정책을 켜면 1~365일 보관·재전송 가능 | https://docs.aws.amazon.com/sns/latest/dg/message-archiving-and-replay-topic-owner.html | 2027-01-02 |
+| SNS | SQS 구독의 권한 | 큐 정책에서 주제에 `sqs:SendMessage`를 허락해야 전달됨 | https://docs.aws.amazon.com/sns/latest/dg/subscribe-sqs-queue-to-sns-topic.html | 2027-01-02 |
+| Step Functions | Standard와 Express | Standard 최대 1년·exactly-once·상태 전환 수로 과금, Express 최대 5분·실행 수와 시간·메모리로 과금. 만든 뒤 종류를 못 바꿈. 콜백(`.waitForTaskToken`)은 Standard만 | https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html · https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html | 2027-01-02 |
