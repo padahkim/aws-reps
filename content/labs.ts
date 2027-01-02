@@ -15,6 +15,7 @@ import type { TrackId } from "./tracks.ts";
 export const LAB_SECTIONS = [
   { id: "saa-01", title: "섹션 1 · VPC" },
   { id: "saa-02", title: "섹션 2 · IAM과 다중 계정" },
+  { id: "saa-05", title: "섹션 5 · S3" },
   { id: "saa-13", title: "섹션 13 · CloudFormation" },
 ] as const;
 
@@ -85,6 +86,30 @@ export const labs: LabDef[] = [
     kind: "review",
     title: `출퇴근 복습 ${saa02.questions.length}문제`,
     summary: "거부 이유, 다른 계정, 본사 규칙 상황을 떠올리며 IAM을 되짚어요.",
+  },
+  {
+    id: "saa-05-leak",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "visual",
+    title: "열두 번 팔린 영상이 삼천 번 다운로드됐어요",
+    summary: "파일 저장소의 영상 주소가 커뮤니티에 퍼졌어요. 돈을 안 낸 사람은 막고, 산 손님과 예고편을 보는 방문자에게는 계속 보여 주려면 어떻게 할까요?",
+  },
+  {
+    id: "saa-05-lock",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "visual",
+    title: "허락했다는데 안 열려요",
+    summary: "우리 영상을 극장에서 틀 상영관 회사가 파일을 못 읽어요. 자기 쪽에는 읽기 허락을 분명히 적었대요. 허락을 어디에 더 적어야 할까요?",
+  },
+  {
+    id: "saa-05-road",
+    trackId: "saa-c03",
+    sectionId: "saa-05",
+    kind: "visual",
+    title: "원본 영상은 집에서 안 열려야 해요",
+    summary: "우리 VPC 안에서만 열기로 한 원본 영상이 집 노트북에서도 열려요. 편집용 컴퓨터에서는 그대로 열리고 집에서는 안 열리게 하려면 무엇을 적어야 할까요?",
   },
   {
     id: "saa-13-stack",

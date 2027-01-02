@@ -1,0 +1,32 @@
+/* 이 실습의 그림: 같은 역할이 세 컴퓨터에서 세 길로 버킷에 온다 */
+.map{padding:10px;border-radius:13px;background:#fff;border:1px solid var(--line)}
+.map svg{width:100%;max-width:540px;height:auto;margin:0 auto}.map text{font-family:var(--sans);font-weight:700}.map .mn{font-family:var(--mono);font-weight:600}
+.map .rd{fill:none;stroke-width:3.500;stroke-linecap:round;stroke-linejoin:round}.map .rd.go{stroke-dasharray:7 6;animation:run .7s linear 3}@keyframes run{to{stroke-dashoffset:-26}}
+.lanes{display:grid;gap:8px}
+.lane{display:grid;grid-template-columns:10px minmax(0,1fr) 86px;gap:9px;align-items:center;padding:8px 10px 8px 12px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-size:13px;line-height:1.4}
+.lane>i{width:10px;height:10px;border-radius:50%}.lane b{display:block;font-size:14px}.lane small{display:block;font-size:12.5px;color:var(--ink-2)}
+.lane .r{text-align:center;padding:4px 3px;border-radius:8px;font-size:12.5px;font-weight:700}
+.lane.yes .r{background:var(--ok-soft);color:var(--ok)}.lane.no .r{background:var(--sunken);color:var(--ink-2)}
+.lane.alarm{border-color:var(--bad-line);background:var(--bad-soft)}.lane.alarm .r{background:var(--bad);color:#fff}
+.lane.sad{border-color:var(--bad-line)}.lane.sad .r{background:var(--bad-soft);color:var(--bad)}
+.logs{display:grid;gap:7px}
+.logs>button{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 9px;min-height:46px;padding:9px 12px;border-radius:11px;border:1.5px solid var(--line-strong);background:#fff;font-size:13px;line-height:1.5}
+.logs>button:hover{border-color:var(--cobalt)}.logs>button[aria-pressed=true]{border-color:var(--cobalt);background:var(--cobalt-soft)}
+.logs time{grid-row:1/3;font:700 13px/1.5 var(--mono);color:var(--ink-2)}.logs b{font:700 13px/1.5 var(--mono);letter-spacing:-.04em}.logs span{color:var(--ink-2)}.logs code{color:var(--ink);font-weight:700}
+.doc{display:grid;gap:8px;padding:10px 12px;border-radius:11px;background:#fff;border:1.5px solid var(--pol-line)}
+.doc>b{font-size:13.5px;color:var(--pol-ink)}.doc>b small{margin-left:6px;font-size:12.5px;font-weight:600;color:var(--ink-3)}
+.doc.net{border-color:var(--aws-line)}.doc.net>b{color:var(--aws-ink)}
+.ln1{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:start;font-size:13.5px;line-height:1.5}
+.ln1>em{font-style:normal;text-align:center;border-radius:6px;font-size:12px;line-height:21px;font-weight:700;background:var(--ok-soft);color:var(--ok)}.ln1>em.d{background:var(--bad-soft);color:var(--bad)}
+.ln1 code{display:block;font-size:12px;color:var(--ink-3)}.ln1.new{margin:0 -6px;padding:4px 6px;border-radius:8px;background:var(--cobalt-soft)}.ln1.off{opacity:.55;text-decoration:line-through}
+.rt{display:grid;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);gap:6px;font-size:13px;line-height:1.5}.rt::before{content:"→";grid-column:2;grid-row:1;color:var(--ink-3)}.rt span:first-child{grid-column:1;grid-row:1}.rt span:last-child{grid-column:3}
+.rt.new{margin:0 -6px;padding:4px 6px;border-radius:8px;background:var(--ok-soft);font-weight:700}
+.fixes{display:flex;flex-wrap:wrap;gap:7px}
+.fix{justify-self:start;min-height:42px;padding:5px 13px;border-radius:10px;border:1.5px dashed var(--cobalt);background:var(--cobalt-soft);color:var(--cobalt-ink);font-size:13.5px;font-weight:700;line-height:1.4}
+.fix:hover{background:#e1e8fd}.fix[aria-pressed=true]{border-style:solid;background:#fff}
+.pol{padding:10px 12px;border-radius:11px;background:#fff;border:1.5px solid var(--pol-line)}.pol>small{display:block;font-size:12.5px;font-weight:700;color:var(--pol-ink)}
+.pol pre{margin:5px 0 0;font:12.5px/1.65 var(--mono);letter-spacing:-.05em;white-space:pre-wrap;overflow-wrap:anywhere;color:#3d4354}.pol mark{background:#ece4fc;color:var(--pol-ink);font-weight:700;border-radius:4px;padding:1px 3px}
+.sen{display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:#fff;border:1.5px solid var(--pol-line);font-weight:600;line-height:1.5}
+.sen>small{font-size:12.5px;font-weight:700;color:var(--pol-ink)}
+@media (min-width:900px){.lanes{grid-template-columns:1fr 1fr}}
+.map.small svg{max-width:400px}
