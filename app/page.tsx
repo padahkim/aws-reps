@@ -1,3 +1,4 @@
+import { availableHere, languageLinks } from "@/lib/language-links";
 import {
   chapterParts,
   DEFAULT_TRACK_ID,
@@ -13,6 +14,8 @@ import {
 } from "@/lib/content";
 import { chapterQuestionKeys, questionKeys } from "@/lib/question-bank";
 import { HomeTracks, type TrackChapterView, type TrackViewModel } from "./home-tracks";
+
+export const metadata = languageLinks("/");
 
 export default function Home() {
   // 챕터별 문항 키 (#224) — 완료 배지의 finalQ 분모와 "복습 n" 의 모집단. 키 문자열만 실으므로
@@ -53,7 +56,7 @@ export default function Home() {
       })),
       emptyMessage: track.emptyMessage,
       labs: labs
-        .filter((l) => l.trackId === track.id)
+        .filter((l) => l.trackId === track.id && availableHere(`/labs/${l.id}`))
         .map(({ id, sectionId, kind, title, summary }) => ({ id, sectionId, kind, title, summary })),
     };
   });

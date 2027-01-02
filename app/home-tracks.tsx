@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { availableHere } from "@/lib/language-links";
 import { useEffect, useRef, useState } from "react";
 import type { ChapterQuestionKeys } from "@/lib/question-bank";
 import { CompletionBadge } from "./completion-badge";
@@ -250,7 +251,7 @@ export function HomeTracks({
             <ul style={{ listStyle: "none", display: "grid", gap: "0.5rem" }}>
               {chapters.map((ch) => (
                 <li key={ch.id}>
-                  <Link href={`/chapters/${ch.id}`}>
+                  <Link href={`/chapters/${ch.id}`} prefetch={availableHere(`/chapters/${ch.id}`) ? null : false}>
                     {ch.id} · {ch.title}
                   </Link>{" "}
                   <span style={{ color: "var(--muted)", fontSize: "0.85rem" }}>
