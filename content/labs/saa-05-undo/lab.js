@@ -31,13 +31,12 @@
   }
 
   /* ── 그리기 ── */
-  const phone = s => { const p = seen(s); return `<figure class="phone ${p ? "" : "gone"}"><figcaption>손님 화면</figcaption><div>${p ? art(p) + `<b>봄밤 콘서트</b><span>${POSTER[p][0]}</span>` : `<i>404</i><span>${s.pile.length || s.emptied ? "파일을 찾을 수 없어요" : "아직 비어 있어요"}</span>`}</div></figure>`; };
-  function sheets(s, { drag, pick } = {}) {
+  const phone = s => { const p = seen(s); return `<figure class="phone ${p ? "" : "gone"}"><figcaption>손님이 보는 사이트</figcaption><div>${p ? art(p) + `<b>봄밤 콘서트</b><span>${POSTER[p][0]}</span>` : `<i>404</i><span>${s.pile.length || s.emptied ? "파일을 찾을 수 없어요" : "아직 비어 있어요"}</span>`}</div></figure>`; };
+  function sheets(s, { drag } = {}) {
     return s.pile.map((x, i) => {
-      const [date, sub] = x.mark ? ["삭제 마커", "‘지웠다’는 표시만 있어요"] : POSTER[x.p];
-      const body = `${x.mark ? '<span class="tomb" aria-hidden="true">삭제</span>' : art(x.p)}<span class="what"><b>${date}</b><small>${sub}${x.from ? " · 복사한 것" : ""}</small></span><em>${i ? "이전 버전" : "맨 위"}</em>`;
+      const [date, sub] = x.mark ? ["삭제 마커", "‘지웠다’는 표시예요. 포스터가 아니에요"] : POSTER[x.p];
+      const body = `${x.mark ? '<span class="tomb" aria-hidden="true">삭제</span>' : art(x.p)}<span class="what"><b>${date}</b><small>${sub}${x.from ? " · 복사한 것" : ""}</small></span><em>${i ? "이전 버전" : "맨 위 · 손님이 봄"}</em>`;
       const cls = `sheet ${x.mark ? "mark" : ""} ${i ? "" : "first"}`;
-      if (pick) return `<li data-k="s${x.id}"><button type="button" class="${cls}" data-act="guess" data-arg="${x.id}" aria-pressed="${!!pick[x.id]}">${body}<i class="box">${pick[x.id] ? OK : ""}</i></button></li>`;
       if (drag) return `<li data-k="s${x.id}"><button type="button" class="${cls}" data-drag="${x.id}">${body}</button></li>`;
       return `<li data-k="s${x.id}"><div class="${cls}">${body}</div></li>`;
     }).join("");
@@ -46,11 +45,12 @@
       <div class="lid"><b>버킷</b><code>poster.png</code>${o.sw || (s.ver ? '<span class="on">버전 관리 켜짐</span>' : "")}</div>
       ${o.slot ? `<div class="slot" data-drop="top">옛 종이를 여기 놓으면 맨 위에 <b>복사</b>돼요</div>` : ""}
       <ol class="pile">${o.closed ? `<li><button type="button" class="closed" data-act="find">poster.png 열어서 어제 것 찾기</button></li>` : sheets(s, o) || '<li class="none">아무것도 없어요</li>'}</ol>
-      ${o.slot ? `<div class="bin" data-drop="bin">여기 놓으면 그 종이만 <b>영영</b> 지워요</div>` : ""}
+      ${o.slot ? `<div class="bin" data-drop="bin">여기 놓으면 그 한 장만 <b>영영</b> 지워요</div>` : ""}
     </div>`;
   const cost = s => { const n = s.pile.filter(x => x.p).length; return `<div class="cost"><span>보관료</span><i aria-hidden="true">${"<u></u>".repeat(n)}</i><b>${n}장 값</b></div>`; };
   const scene = (s, o) => `<div class="desk"><div class="left">${phone(s)}${o.noCost ? "" : cost(s)}</div>${bucket(s, o)}</div>${o.below || ""}`;
   const tray = (list, label) => `<div class="tray"><span>${label}</span><div>${list.map(p => `<button type="button" class="card" data-k="n${p}" data-drag="new:${p}">${art(p)}<span class="what"><b>${POSTER[p][0]}</b><small>${POSTER[p][1]}</small></span></button>`).join("")}</div></div>`;
+  const AFTER = { none: "석 장 다 사라진다", top: "맨 위 한 장만 사라진다", all: "석 장 다 그대로 남는다" };
   const MAP = `<div class="map" role="img" aria-label="서울 리전 안에 S3 버킷과 VPC가 나란히 있다. 버킷은 VPC 밖에 있다."><b>서울 리전</b><span class="here">S3 버킷<small>지금 보는 곳</small></span><span>VPC<small>섹션 1에서 본 내 네트워크</small></span></div>`;
 
   /* ── 옛 버전 남기기(bill) ──
@@ -108,40 +108,41 @@
         next: "이번에는 켜 두고 덮어써 보기"
       },
       {
-        id: "stack", drag: true, nav: "쌓이는 종이", title: "켜 둔 버킷에서 지우면 무엇이 남을까요?",
+        id: "stack", drag: s => s.pile.length < 3, nav: "쌓이는 종이", title: "켜 둔 버킷에서 지우면 무엇이 남을까요?",
         ctx: "버전 관리를 켰어요. 어제 것은 민서 님이 다시 만들어 줬어요",
-        text: s => s.done ? "<p>손님 화면과 더미를 견줘 보세요.</p>" : s.pile.length < 3
-          ? "<p>새 포스터 두 장을 <b>한 장씩 차례로</b> 버킷에 올려 보세요. 이름은 모두 <code>poster.png</code>예요.</p>"
-          : "<p>누가 <code>poster.png</code>를 지우려고 해요. 지우고 나면 더미에 <b>남아 있을 종이를 모두</b> 눌러 보세요.</p>",
-        init: () => ({ ...pile("typo"), guess: {}, zero: false, done: false }),
+        text: s => s.done ? "<p>왼쪽 손님 화면과 오른쪽 버킷을 견줘 보세요. 포스터는 <b>석 장 다</b> 그대로 있어요.</p>" : s.pile.length < 3
+          ? "<p>새 포스터 두 장을 <b>한 장씩 차례로</b> 버킷에 올려 보세요. 이름은 모두 <code>poster.png</code>예요.</p><p>손님이 사이트를 열면 버킷은 <b>맨 위 한 장만</b> 보여 줘요.</p>"
+          : says("민서", "공연 기획팀", "이 포스터는 이제 안 써요. poster.png를 지워 주세요.") + `<p>파일 이름 <code>poster.png</code>로 지우면, 버킷에 있던 석 장은 어떻게 될까요?</p><div class="opts">${Object.entries(AFTER).map(([k, t]) => `<button type="button" data-act="guess" data-arg="${k}" aria-pressed="${s.guess === k}">${t}</button>`).join("")}</div>`,
+        init: () => ({ ...pile("typo"), guess: null, done: false }),
         act: {
-          guess: (s, id) => { s.guess[id] = !s.guess[id]; s.zero = false; },
-          zero: s => { s.zero = !s.zero; s.guess = {}; },
-          cut: s => { s.n0 = Object.values(s.guess).filter(Boolean).length; erase(s); s.done = true; }
+          guess: (s, k) => { if (s.guess === k) return false; s.guess = k; },
+          cut: s => { if (!s.guess) return false; erase(s); s.done = true; }
         },
-        goals: s => [["포스터를 두 번 덮어쓴다", s.pile.length >= 3], ["남을 종이를 예상하고 지워 본다", s.done]],
-        tell: s => s.done ? [s.n0 === 3 ? "ok" : "", s.n0 === 3 ? "예상대로 모두 남았어요" : "예상과 달랐어요 — 괜찮아요!", `${s.n0 ? `${s.n0}장` : "하나도 안"} 남는다고 봤죠. 실제로는 종이 석 장이 그대로 있고, 그 위에 <b>삭제 마커</b>가 얹혔어요. ‘지웠다’는 표시예요. 손님은 맨 위만 보니까 파일이 없다고 나와요.`]
-          : s.pile.length > 1 ? ["", `${s.pile.length}장이 됐어요`, `손님은 맨 위 것만 봐요. 보관료는 <b>버전마다</b> 내요. 바뀐 부분이 아니라 파일 전체 값이에요.`] : null,
+        goals: s => [["포스터를 두 번 덮어쓴다", s.pile.length >= 3], ["어떻게 될지 예상하고 poster.png를 지운다", s.done]],
+        tell: s => s.done ? [s.guess === "all" ? "ok" : "", s.guess === "all" ? "예상대로 석 장 다 남았어요" : "예상과 달랐어요 — 석 장 다 남았어요", "이름으로 지우면 포스터를 없애지 않아요. 맨 위에 ‘지웠다’는 표시인 <b>삭제 마커</b>를 한 장 얹을 뿐이에요. 손님은 맨 위만 보는데 거기에 포스터가 없으니 404가 나와요."]
+          : s.pile.length === 2 ? ["", `${s.pile.length}장이 됐어요`, `손님은 맨 위 것만 봐요. 보관료는 <b>버전마다</b> 내요. 바뀐 부분이 아니라 파일 전체 값이에요.`] : null,
         board: s => scene(s, {
-          tray: s.pile.length < 3, pick: s.pile.length >= 3 && !s.done ? s.guess : null,
+          tray: s.pile.length < 3,
           below: s.done ? "" : s.pile.length < 3 ? tray(["good", "hot"].filter(p => !has(s, p)).slice(0, 1), has(s, "good") ? "이어서 올릴 포스터" : "올릴 포스터")
-            : `<div class="below"><button type="button" class="do" data-act="zero" aria-pressed="${s.zero}">하나도 안 남아요</button><button type="button" class="do main" data-act="cut" ${s.zero || Object.values(s.guess).some(Boolean) ? "" : "disabled"}>이 예상으로 지워 보기</button></div>`
+            : `<div class="below"><button type="button" class="do main" data-act="cut" ${s.guess ? "" : "disabled"}>${s.guess ? "poster.png 지우기" : "먼저 예상을 골라 주세요"}</button></div>`
         }),
-        hint: s => s.pile.length < 3 ? ["아래의 포스터를 버킷 위로 가져가세요.", "포스터를 한 번 누르고 버킷을 누르세요. 두 장 모두 올리면 돼요."] : ["맞히지 않아도 괜찮아요. 남을 것 같은 종이를 누르세요.", "종이를 누르거나 ‘하나도 안 남아요’를 누르면 지우기 버튼이 켜져요."],
+        hint: s => s.pile.length < 3 ? ["아래의 포스터를 버킷 위로 가져가세요.", "포스터를 한 번 누르고 버킷을 누르세요. 두 장 모두 올리면 돼요."] : ["맞히지 않아도 괜찮아요. 하나를 고르면 지우기 버튼이 켜져요.", "예상을 하나 고르고 ‘poster.png 지우기’를 누르세요."],
         next: "지운 포스터 되살리기"
       },
       {
         id: "back", drag: true, nav: "되살리기", title: "지운 포스터를 다시 보여 주세요",
         ctx: "방금 지워서 손님 화면이 비었어요",
-        text: says("민서", "공연 기획팀", "앗, 지우면 안 되는 거였어요. 지우기 직전 포스터가 다시 나오게 해 주세요.") + "<p>종이와 삭제 마커를 끌어서 옮길 수 있어요. <b>위</b>에 놓으면 복사되고, <b>아래</b>에 놓으면 그것만 영영 지워져요.</p>",
+        text: says("민서", "공연 기획팀", "앗, 지우면 안 되는 거였어요. 지우기 직전 포스터가 다시 나오게 해 주세요.") + "<p>지우는 방법은 둘이에요. 조금 전에는 첫째 방법으로 지웠어요.</p>" +
+          word("파일 이름으로 지우기", "포스터는 다 남고, 맨 위에 삭제 마커가 얹혀요.") + word("한 장을 골라 지우기", "고른 한 장만 영영 사라져요. 삭제 마커도 한 장으로 쳐요.") +
+          "<p>손님은 <b>맨 위 한 장만</b> 봐요. 어떻게 하면 ‘매진 임박’이 맨 위에 올까요?</p>",
         init: () => pile("mark", "hot", "good", "typo"),
         goals: s => [["손님에게 ‘매진 임박’ 포스터가 보인다", seen(s) === "hot"]],
-        tell: s => !s.last ? null : seen(s) === "hot" ? ["ok", s.last.did === "peel" ? "마커를 떼니 바로 아래 것이 보여요" : "복사한 종이가 마커 위로 올라갔어요", s.last.did === "peel" ? "지우기를 <b>지운</b> 셈이에요. 옛 종이를 맨 위에 복사해도 돼요. 둘 다 맞는 방법이에요." : "손님은 맨 위 것을 봐요. 삭제 마커만 떼어 내도 돼요. 둘 다 맞는 방법이에요."]
+        tell: s => !s.last ? null : seen(s) === "hot" ? ["ok", s.last.did === "peel" ? "마커를 떼니 바로 아래 것이 보여요" : "복사한 종이가 마커 위로 올라갔어요", s.last.did === "peel" ? "‘지웠다’는 표시를 없앴으니 지우기가 <b>취소된</b> 셈이에요. ‘매진 임박’을 맨 위에 복사해도 돼요. 둘 다 맞는 방법이에요." : "손님은 맨 위 것을 봐요. 삭제 마커만 떼어 내도 돼요. 둘 다 맞는 방법이에요."]
           : !has(s, "hot") ? ["no", "‘매진 임박’ 포스터가 영영 사라졌어요", "버전을 콕 집어 지우면 마커도 남지 않아요. 실제로는 되돌릴 수 없어요. 여기서는 ‘한 번 전으로’를 누르세요."]
           : seen(s) ? ["no", "포스터는 나오는데 직전 것이 아니에요", `지금은 ${POSTER[seen(s)][0]} 포스터(${POSTER[seen(s)][1]})가 보여요. 지우기 직전에는 ‘매진 임박’이 맨 위였어요.`]
-          : ["no", "손님 화면은 아직 비어 있어요", "맨 위에 삭제 마커가 그대로 있어요. 아래 종이를 지워도 맨 위는 바뀌지 않아요."],
+          : ["no", `${POSTER[s.last.p][0]}(${POSTER[s.last.p][1]}) 포스터 한 장만 사라졌어요`, `맨 위에 있던 것이 아니라서 손님 화면은 그대로예요. 맨 위에는 아직 <b>삭제 마커</b>가 있어서 손님은 404를 봐요. 손님 화면을 바꾸려면 <b>맨 위</b>를 바꿔야 해요.`],
         board: s => scene(s, { slot: true, drag: true }),
-        hint: ["손님은 맨 위만 봐요. 맨 위에 무엇이 있나요?", "맨 위의 삭제 마커를 아래쪽 ‘영영 지워요’ 칸으로 끌어 보세요."],
+        hint: ["맨 위를 막고 있는 것이 무엇인가요? 그것도 골라 지울 수 있어요.", "맨 위의 삭제 마커를 아래쪽 ‘영영 지워요’ 칸으로 끌어 보세요."],
         next: "지운 게 아니라 덮어썼다면?"
       },
       {

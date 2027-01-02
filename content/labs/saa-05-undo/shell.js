@@ -135,7 +135,7 @@
       paint($("#steps"), `<button type="button" class="ar" data-go="${cur - 1}" ${cur ? "" : "disabled"} aria-label="앞 장면">${svg("M10 3.5 5.5 8l4.5 4.5")}</button>
         <div class="at"><span><b>${cur + 1}/${scenes.length}</b> ${S.nav}</span><ol>${scenes.map((x, i) => `<li><button type="button" data-go="${i}" class="${P.done[x.id] ? "fin" : ""}" ${i === cur ? 'aria-current="step"' : ""} aria-label="${i + 1}번 장면 ${x.nav}${P.done[x.id] ? ", 해 봄" : ""}"></button></li>`).join("")}</ol></div>
         <button type="button" class="ar" data-go="${cur + 1}" ${last ? "disabled" : ""} aria-label="다음 장면">${svg("M6 3.5 10.5 8 6 12.5")}</button>`);
-      paint($("#brief"), `${skipped ? `<p class="skip">안 해 본 장면이 ${skipped}개 있어요. 앞의 일이 이미 일어난 것으로 보여 드려요.</p>` : ""}<p class="ctx">${val(S.ctx, s) || ""}</p><h2 id="ttl" tabindex="-1">${S.title}</h2><div class="text">${val(S.text, s)}${S.drag ? '<p class="how">끌어서 옮겨요. 한 번 눌러 집고, 놓을 곳을 눌러도 돼요.</p>' : ""}</div>${S.say ? sayBox(S.say) : ""}`);
+      paint($("#brief"), `${skipped ? `<p class="skip">안 해 본 장면이 ${skipped}개 있어요. 앞의 일이 이미 일어난 것으로 보여 드려요.</p>` : ""}<p class="ctx">${val(S.ctx, s) || ""}</p><h2 id="ttl" tabindex="-1">${S.title}</h2><div class="text">${val(S.text, s)}${val(S.drag, s) ? '<p class="how">끌어서 옮겨요. 한 번 눌러 집고, 놓을 곳을 눌러도 돼요.</p>' : ""}</div>${S.say ? sayBox(S.say) : ""}`);
       paint($("#board"), S.board(s, { busy: !!busy, held }));
       const tip = val(S.hint, s), end = last && open;
       paint($("#result"), `<div class="tell ${tell ? tell[0] : "idle"}">${busy ? "<b>시간이 흐르고 있어요</b>" : tell ? `<b>${tell[1]}</b><p>${tell[2]}</p>` : ""}</div>` +
