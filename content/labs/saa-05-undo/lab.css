@@ -1,4 +1,4 @@
-/* 되살리기 실습: 종이가 쌓이는 버킷 */
+/* 되살리기 실습: 사진이 쌓이는 버킷 */
 .map{display:grid;grid-template-columns:auto 1fr 1fr;align-items:center;gap:8px;margin-bottom:14px;padding:8px 8px 8px 14px;border:1.5px dashed var(--rule-2);border-radius:12px;font-size:14px}
 .map span{padding:7px 12px;border-radius:8px;background:#efece4;font-weight:600;line-height:1.35}.map small{display:block;font-size:12.5px;font-weight:500;color:var(--ink-3)}
 .map .here{background:var(--tint);color:var(--accent-2)}.map .here small{color:inherit}

@@ -94,8 +94,8 @@ export const labs: LabDef[] = [
     trackId: "saa-c03",
     sectionId: "saa-05",
     kind: "visual",
-    title: "어제 포스터를 돌려주세요",
-    summary: "덮어쓰고 지운 파일을 되살리고, 옛것을 며칠이나 남길지 정해요.",
+    title: "어제 사진을 돌려주세요",
+    summary: "덮어쓰고 지운 사진을 되살리고, 옛것을 며칠이나 남길지 정해요.",
   },
   {
     id: "saa-05-shelf",
