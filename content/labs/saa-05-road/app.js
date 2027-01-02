@@ -21,7 +21,7 @@ function map(r, rt, go) {
     + road('M104 57H258', 'one', 244, 57) + (rt ? road('M104 128h14q12 0 12-12v-32q0-12 12-12h118', 'two', 244, 72) : road('M104 128h94q12 0 18 10l14 24h40q12 0 12-12V108', 'two', 280, 122)) + road('M104 232h124q12 0 12-12v-26q0-10 10-10h48q12 0 12-12V108', 'home', 308, 122)
     + pc(12, 36, '편집용 1호', '10.0.1.15') + pc(12, 107, '편집용 2호', '10.0.2.20') + pc(12, 211, '집 노트북', '203.0.113.50')
     + `<rect x="146" y="${rt ? 44 : 45}" width="68" height="${rt ? 40 : 25}" rx="8" fill="#0e7f96"/><text x="180" y="${rt ? 68 : 62}" font-size="11.500" text-anchor="middle" fill="#fff">엔드포인트</text>${`<rect x="156" y="115" width="48" height="25" rx="8" fill="#fff" stroke="#8b93a7" stroke-width="1.500"/><text x="180" y="132" font-size="11.500" text-anchor="middle" fill="#4b5262">NAT</text><text class="mn" x="100" y="156" font-size="10" fill="#4b5262">${rt ? '' : '198.51.100.7'}</text>`}`
-    + '<rect x="222" y="158" width="100" height="30" rx="15" fill="#fff" stroke="#c9c6ba" stroke-width="1.500"/><text x="272" y="178" font-size="12" text-anchor="middle" fill="#4b5262">인터넷</text>'
+    + '<rect x="222" y="158" width="100" height="30" rx="15" fill="#fff" stroke="#c9c6ba" stroke-width="1.500"/><text x="272" y="178" font-size="12" text-anchor="middle" fill="#4b5262">S3의 공개 주소</text>'
     + '<path d="M258 38h74l-7 58q-1 6-7 6h-46q-6 0-7-6z" fill="#fff" stroke="#6b46c1" stroke-width="2"/><text x="295" y="62" font-size="12.500" text-anchor="middle" fill="#5733a6">S3 버킷</text><text class="mn" x="295" y="80" font-size="11.500" text-anchor="middle" fill="#5733a6">raw/</text>' + marks.join('') + '</svg></div>';
 }
 const lane = (who, how, on, want) => { const t = tone(on, want); return `<div class="lane ${t}"><i style="background:${COL[t]}"></i><div><b>${who}</b><small>${how}</small></div><span class="r">${on ? '열려요' : '거부됨'}</span></div>`; };
@@ -149,12 +149,12 @@ const steps = [
 
 const WORDS = {
   role: ['역할(Role)', '프로그램이나 사람이 잠깐 맡는 AWS의 신분이에요. 무엇을 해도 되는지는 역할에 붙인 IAM 정책에 적어요. 편집용 컴퓨터와 편집자가 모두 <code>film-edit</code>을 맡아요.'],
-  iam: ['IAM 정책', '요청하는 쪽, 여기서는 역할에 붙이는 문서예요. “이 역할은 무엇을 해도 된다”를 적어요.'],
+  iam: ['IAM 정책', 'IAM(Identity and Access Management)은 AWS에서 신분과 허용을 관리하는 서비스예요. 그 정책은 요청하는 쪽, 여기서는 역할에 붙이는 문서예요. “이 역할은 무엇을 해도 된다”를 적어요.'],
   bucketpolicy: ['버킷 정책', '버킷에 붙이는 문서예요. 누가, 어떤 조건에서, 무엇을 해도 되는지 또는 하면 안 되는지 적어요. 버킷은 S3에서 파일을 담는 통이에요.'],
-  trail: ['CloudTrail', 'AWS에서 누가 무엇을 했는지 남기는 기록이에요. 파일을 읽은 것까지 남기려면 따로 켜야 해요. 온 주소와, 엔드포인트를 지났다면 그 번호도 남아요.'],
-  vpc: ['VPC (Virtual Private Cloud)', 'AWS 안에 만든 우리만의 네트워크예요. 가상 서버(EC2)를 여기에 띄워요. 사무실의 네트워크와는 다른 곳이에요.'],
-  vpce: ['VPC 엔드포인트', 'VPC에서 인터넷을 거치지 않고 S3로 바로 가는 문이에요. 문마다 번호가 있고, 이 문으로 온 요청에는 그 번호가 함께 와요. 다른 길로 온 요청에는 번호가 없어요. 번호는 AWS가 붙여서, 보내는 쪽이 지어내 넣을 수 없어요.'],
-  nat: ['NAT 게이트웨이', 'VPC 안의 컴퓨터가 인터넷으로 나갈 때 지나는 문이에요. 밖에서는 컴퓨터의 주소 대신 이 문의 주소가 보여요.'],
+  trail: ['CloudTrail', 'AWS에서 누가 무엇을 했는지 남기는 기록이에요. 파일을 읽은 것까지 남기려면 따로 켜야 해요. 온 주소와, 엔드포인트를 지났다면 그 번호도 남아요. 지나지 않았다면 실제 기록에는 그 칸이 아예 없을 수 있어요.'],
+  vpc: ['VPC (Virtual Private Cloud)', 'AWS 안에 만든 우리만의 네트워크예요. 가상 서버인 EC2(Elastic Compute Cloud)를 여기에 띄워요. 사무실의 네트워크와는 다른 곳이에요.'],
+  vpce: ['VPC 엔드포인트', 'VPC에서 인터넷을 거치지 않고 S3로 바로 가는 문이에요. 문마다 번호가 있고, 이 문으로 온 요청에는 그 번호가 함께 와요. 다른 길로 온 요청에는 번호가 없어요. 번호는 요청에 적어 보내는 값이 아니라, 지나온 길을 보고 AWS가 정하는 값이에요.'],
+  nat: ['NAT 게이트웨이 (Network Address Translation)', 'VPC 안의 컴퓨터가 인터넷으로 나갈 때 지나는 문이에요. 밖에서는 컴퓨터의 주소 대신 이 문의 주소가 보여요.'],
   subnet: ['서브넷', 'VPC를 나눈 구역이에요. 1호와 2호는 서로 다른 구역에 있어요.'],
   rtb: ['라우팅 테이블', '서브넷에서 나가는 길을 적은 표예요. “어디로 갈 때 어느 문으로”가 한 줄씩 적혀 있어요.'],
   account: ['AWS 계정', 'AWS를 쓰는 회사나 팀마다 따로 갖는 공간이에요. 다른 계정의 버킷을 읽으려면 그쪽과 이쪽이 모두 허용해야 해요.'],

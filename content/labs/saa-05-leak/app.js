@@ -96,7 +96,7 @@ const steps = [
         text: `<p>누가 스위치를 꺼도 새지 않게, 정책의 “누구나” 줄도 지웠어요. 정책이 비어도 우리 서버는 읽을 수 있어요. 서버의 허락은 버킷이 아니라 <b>역할 쪽</b>에 적혀 있거든요.</p><p>누가 결제했는지 아는 것도 우리 서버뿐이에요.</p><p>영상은 한 편에 4GB라 메일에 붙일 수 없고, 서버는 예고편을 만드느라 이미 바쁜 작은 컴퓨터예요.</p>`,
         board: lanes([lane('buyer', '영상을 산 손님', buyer[1], buyer[0], true, '', show), lane('stranger', '돈을 안 낸 사람', '퍼진 옛 주소', can.plain(w, 'paid'), false, '', show)])
           + `<div class="meter ${t === 'relay' ? 'hot' : ''}"><span>우리 서버가 바쁜 정도 (가상 값)</span><div><i style="width:${t === 'relay' ? 100 : 45}%"></i></div></div>` + (t === 'sign' ? address(PAID, '<i>?X-Amz-Expires=…&amp;X-Amz-Signature=…</i>') : '') + bucket(w),
-        ask: ui.opts('way', s.way, [['off', '차단을 끄고 정책에 “누구나”를 다시 적는다'], ['user', '손님마다 IAM 유저를 만들어 준다', 'IAM: AWS에서 누가 무엇을 할 수 있는지 관리하는 곳'], ['relay', '서버가 파일을 받아 손님에게 보내 준다'], ['sign', '서버가 그 파일만 여는 기한 있는 주소를 만들어 준다']], '어떻게 열어 줄까요?')
+        ask: ui.opts('way', s.way, [['off', '차단을 끄고 정책에 “누구나”를 다시 적는다'], ['user', '손님마다 IAM 유저를 만들어 준다', 'IAM(Identity and Access Management): AWS에서 누가 무엇을 할 수 있는지 관리하는 곳'], ['relay', '서버가 파일을 받아 손님에게 보내 준다'], ['sign', '서버가 그 파일만 여는 기한 있는 주소를 만들어 준다']], '어떻게 열어 줄까요?')
           + ui.go('run', s.way && s.way === t ? '이 방법으로 해 봤어요' : '이 방법으로 해 보기', !s.way || s.way === t)
           + (R && s.way === t ? ui.fb(R[0], R[1], R[2]) : ''),
         ok: t === 'sign', next: '이 주소가 또 퍼지면?', wait: '방법을 골라 해 보세요',
@@ -114,7 +114,7 @@ const steps = [
       const x = (h) => { for (let k = 1; k < PT.length; k++) if (h <= PT[k][0]) { const [p, q] = [PT[k - 1], PT[k]]; return p[1] + (q[1] - p[1]) * (h - p[0]) / (q[0] - p[0]); } return 306; };
       const bar = (y, t) => `<path d="M14 ${y}h292" stroke="#e2dfd5" stroke-width="3" stroke-linecap="round"/><path d="M${x(from(t))} ${y}H${Math.max(x(from(t) + life), x(from(t)) + 9)}" stroke="#2f56d9" stroke-width="10" stroke-linecap="round"/>`;
       const dot = (y, t, c, txt, dx) => `<circle cx="${x(t)}" cy="${y}" r="6" fill="#fff" stroke="${c}" stroke-width="3"/><text x="${x(t) + (dx || 0)}" y="${y - 13}" fill="${c}" text-anchor="middle">${txt}</text>`;
-      const temp = s.i > 1 ? `</p><p>${L[s.i][0]}로 정했는데 6시간에 끊겼죠? 서버의 역할은 잠깐 쓰는 [[임시 자격 증명|temp]]으로 서명해요. 이것이 끝나면 주소도 함께 끝나요.` : '';
+      const temp = s.i > 1 ? `</p><p>${L[s.i][0]}로 정했는데 6시간쯤에 끊겼죠? 서버의 역할은 잠깐 쓰는 [[임시 자격 증명|temp]]으로 서명해요. 이것이 끝나면 주소도 함께 끝나요.` : '';
       const R = !seen ? '' : click
         ? (s.i < 2 ? ui.fb('ok', '두 손님은 받고, 퍼진 주소는 못 쓰게 됐어요', '주소는 누른 뒤 <b>받기 시작할 때까지만</b> 살아 있으면 돼요. 그러니 짧을수록 좋아요. 4GB를 받는 도중에 기한이 지나도 받던 것은 이어져요. 끊겨서 다시 시작할 때만 ‘받기’를 한 번 더 누르면 돼요.</p><p>다만 기한 안에는 주소를 가진 사람 누구나 열 수 있고, 산 손님이 <b>받은 파일을 다시 올리는 것</b>도 이 방법으로는 못 막아요.')
           : ui.fb('', '돈을 안 낸 사람도 받았어요', `서명된 주소는 <b>가진 사람 누구나</b> 쓸 수 있어요. 누를 때 만드니 길게 둘 까닭이 없는데, 세 시간 뒤에 퍼진 주소가 아직 살아 있었어요.${temp}`))
@@ -198,7 +198,7 @@ const WORDS = {
   oac: ['OAC (Origin Access Control, 오리진 액세스 제어)', 'CloudFront가 원본(여기서는 버킷)에 갈 때 자기 서명을 붙이게 하는 설정이에요. 그래야 버킷이 “우리 CloudFront가 왔다”고 알아봐요.'],
 };
 const NOTES = [
-  { t: '버킷은 처음부터 비공개', b: '새 버킷은 아무나 열 수 없어요. 버킷 정책에 “누구나”를 적고 차단까지 꺼야 공개돼요.' },
+  { t: '버킷은 처음부터 비공개', b: '새 버킷은 아무나 열 수 없어요. 이 실습처럼 버킷 정책으로 공개하려면 “누구나”를 적고 차단까지 꺼야 해요.' },
   { on: 'leak', t: '버킷 정책의 Principal', b: '누구에게 허락하는지 적는 칸이에요. <code>"*"</code>는 로그인하지 않은 사람까지 누구나예요.' },
   { on: 'block', t: '퍼블릭 액세스 차단', b: '공개 정책을 눌러 두는 안전장치예요. 버킷 하나에도, 계정 전체에도 켤 수 있어요. 같은 계정의 허락받은 역할은 막지 않아요.' },
   { on: 'give', t: '미리 서명된 URL', b: 'AWS 계정이 없는 사람에게 파일 하나를 잠깐 열어 줄 때 써요. 올리기용 주소도 만들 수 있어요.' },
