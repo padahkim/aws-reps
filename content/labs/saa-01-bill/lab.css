@@ -1,0 +1,15 @@
+/* 청구서와 세 서브넷 */
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+.meter{display:grid;gap:5px;margin-bottom:12px;padding:9px 14px;border:1.5px solid var(--rule);border-radius:12px;font-size:13.5px}
+.meter>p{display:flex;justify-content:space-between;gap:12px;font-weight:700}.meter>p span{font-weight:600;color:var(--ink-3);font-size:12.5px}
+.bar2{display:flex;height:26px;border-radius:7px;overflow:hidden;background:#e7ecef}
+.bar2 i{display:grid;place-items:center;color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;transition:width .4s}
+.bar2 .p{background:#b4560b}.bar2 .q{background:#5c4a8a}
+.meter small{font-size:12.5px;color:var(--ink-2)}
+.ep{position:relative;display:grid;gap:1px;padding:8px 12px;border-radius:10px;background:#1b6b5a;color:#fff;font-size:13.5px;font-weight:800;line-height:1.4}
+.ep code{font-weight:500;font-size:12.5px;color:#c5eade}
+.tbl{display:grid;gap:6px;border-radius:10px}.tbl .slot{min-height:44px}
+.del{display:inline-block;min-height:36px;padding:5px 12px;border:1.5px solid var(--no);border-radius:8px;color:var(--no);font-size:13px;font-weight:700}
+.gone{opacity:.35;text-decoration:line-through}
+.down .cols .rt td:first-child{white-space:normal}
+@media(max-width:900px){.cols{grid-template-columns:1fr}.down .net .who{flex-basis:30%}}

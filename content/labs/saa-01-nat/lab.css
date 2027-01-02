@@ -1,0 +1,12 @@
+/* AZ 두 칸 */
+.azs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.az{position:relative;display:grid;gap:10px;align-content:start;padding:8px 10px 10px;border:2px dotted #8fa0ac;border-radius:14px}
+.az>header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:14px}
+.az.off{background:#dfe4e7}.az.off .sn{background:#eceff1;border-color:#c3ccd2}.az.off :is(.sub-n,.rt,.srv,.slot,.nat:not(.stop)){filter:grayscale(1);opacity:.5}
+.az>header em{font-style:normal;padding:1px 10px;border-radius:9px;background:var(--no);color:#fff;font-size:12.5px}
+.one{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;align-items:start}
+.sn .in.col{grid-template-columns:1fr}
+.note-s{font-size:13px;font-weight:600;color:var(--ink-2)}
+.coin{display:flex;gap:5px;align-items:center;font-size:13.5px;font-weight:700}.coin i{width:34px;height:14px;border-radius:4px;background:#c98a1b}.coin i.s{width:12px}
+.rules{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:var(--tint)}
+@media(max-width:900px){.azs,.one{grid-template-columns:1fr}}
