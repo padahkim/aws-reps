@@ -7,6 +7,7 @@ import { CompletionBadge } from "./completion-badge";
 import { HomeDashboard, type DashboardDomainLabel } from "./home-dashboard";
 import { HomeProgress } from "./home-progress";
 import { LabList, type TrackLabView } from "./lab-list";
+import { PlayStrip } from "./play-strip";
 import { ReviewCard } from "./review-card";
 import { ReviewLink } from "./review-link";
 
@@ -130,6 +131,7 @@ export function HomeTracks({
   const foundationTrack = tracks.find((t) => t.id === "foundation" && t.chapters.length > 0);
   const practiceCount = (t: TrackViewModel) => t.labs.filter((l) => l.kind !== "review" && l.kind !== "today").length;
   const reviewCount = (t: TrackViewModel) => t.labs.filter((l) => l.kind === "review").length;
+  const hasReviewCard = active.labs.some((l) => l.kind === "today");
   // 챕터 없이 실습만 있는 트랙은 "챕터 0개" 대신 실습 수를 말한다
   const countLabel =
     active.chapters.length === 0 && active.labs.length > 0
@@ -187,6 +189,9 @@ export function HomeTracks({
         .map((l) => (
           <ReviewCard key={l.id} labId={l.id} />
         ))}
+
+      {/* 놀기방 입구 — 안 해도 되는 것이라 복습 카드보다 아래. 복습 카드가 없는 트랙은 챕터 목록 뒤에 둔다 */}
+      {hasReviewCard && <PlayStrip />}
 
       {/*
         진도 대시보드 (#235) — 챕터 목록 **위**에 둔다. 빈 트랙이어도 전역 복습 문항이 있으면
@@ -287,6 +292,8 @@ export function HomeTracks({
           </section>
         ))
       )}
+
+      {!hasReviewCard && <PlayStrip />}
 
       {active.chapters.length > 0 && (
         <p style={{ fontSize: "0.78rem", color: "var(--muted)" }}>{freqEvidenceNote}</p>

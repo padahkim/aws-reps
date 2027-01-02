@@ -34,6 +34,8 @@ function builtRoutes(dir, base = dir) {
     const rel = relative(base, full).split(sep).join("/");
     // /_source 는 dev 검수 도구다 — preview 빌드에만 있고 실유저 화면이 아니라 대조 대상이 아니다.
     const [head] = rel.split("/");
+    // /ja 는 따로 지어 public/ 으로 들어온 일본어판이다 — 제 워커(sw-ja.js)와 제 검사가 있다 (scripts/ja/build.ts).
+    if (head === "ja" || head === "ja.html") continue;
     if (head === "_source" || head.startsWith("_source.") || head === "_next") continue;
     if (entry.isDirectory()) found.push(...builtRoutes(full, base));
     else if (entry.name.endsWith(".html")) {

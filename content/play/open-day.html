@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>티켓 오픈 날</title>
+<style>
+:root{--ink:#173042;--sub:#55707d;--paper:#fffdf7;--line:#d9e2dc;--red:#d63d32;--green:#178a63;--sun:#ffc53d;--teal:#0f7f8c}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:#bfe3e6;word-break:keep-all;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+header{position:fixed;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+header h1{font-size:24px;letter-spacing:-.03em;line-height:1.2}header p{font-size:14px;font-weight:600;color:#36586a;margin-top:2px}
+.nums{display:flex;background:var(--paper);border-radius:14px;box-shadow:0 4px 0 rgba(23,48,66,.14);padding:9px 4px;font-variant-numeric:tabular-nums}
+.nums div{padding:0 14px;border-left:1px solid var(--line)}.nums div:first-child{border:0}
+.nums dt{font-size:12px;color:var(--sub)}.nums dd{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
+a{color:var(--teal);font-weight:700}.bad{color:var(--red)}.good{color:var(--green)}
+#panel{position:fixed;right:16px;top:86px;bottom:16px;width:392px;background:var(--paper);border-radius:20px;box-shadow:0 16px 44px rgba(15,52,66,.24);padding:20px;overflow:auto}
+#panel h2{font-size:22px;letter-spacing:-.03em;line-height:1.3}#panel h2:focus{outline:0}
+#panel .lead{font-size:15px;line-height:1.55;color:#3c5765;margin:6px 0 12px}
+#panel h3{font-size:15px;margin:16px 0 4px}#panel .s{font-size:13px;line-height:1.5;color:var(--sub)}
+.btn{background:var(--sun);border-radius:12px;font-weight:800;padding:13px 18px;min-height:48px;box-shadow:0 3px 0 #d99f1c;font-size:16px}
+.btn:hover{background:#ffd163}.btn:disabled{opacity:.5;cursor:default}.wide{width:100%;margin-top:16px}
+.ghost{background:#eaf1f0;box-shadow:none;font-weight:700}.ghost:hover{background:#dbe8e6}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0}
+.row b{font-size:15px}.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:12px;background:#e4eeec;font-size:22px;font-weight:700;line-height:1}.step button:hover{background:#d2e3df}.step button:disabled{opacity:.35;cursor:default}
+.step output{min-width:46px;text-align:center;font-weight:800;font-size:17px}
+.seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:14px;padding:6px}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.bar{height:12px;border-radius:6px;background:#e4ebe7;overflow:hidden;margin:6px 0 4px}.bar i{display:block;height:100%;background:var(--green);border-radius:6px}.bar.over i{background:var(--red)}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px;margin-top:8px;font-weight:700;font-size:15px;min-height:48px}.opt:hover{border-color:var(--ink)}
+.box{border-radius:14px;padding:13px 15px;margin-top:12px;font-size:15px;line-height:1.55;background:#eaf1f4}.box.r{background:#fdebe6}.box.g{background:#e2f4ea}.box.y{background:#fff3cf}
+.goal{display:flex;gap:8px;margin:4px 0 8px}.goal div{flex:1;background:#eef4f2;border-radius:12px;padding:9px 12px;font-size:13px;color:var(--sub)}.goal b{display:block;font-size:17px;color:var(--ink)}.goal b.good{color:var(--green)}.goal b.bad{color:var(--red)}
+canvas.ch{width:100%;height:120px;display:block}
+.key{display:flex;gap:14px;font-size:12px;color:var(--sub);flex-wrap:wrap}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#live{position:fixed;left:16px;right:16px;bottom:16px;max-width:980px;margin:auto;background:var(--paper);border-radius:18px;box-shadow:0 10px 32px rgba(15,52,66,.22);padding:12px 16px;display:grid;grid-template-columns:128px 1fr auto;gap:16px;align-items:center}
+#clock{font-size:32px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}#live small{font-size:13px;color:var(--sub);font-weight:600}
+#live .btn{display:block;width:100%;font-size:14px;padding:8px 14px;min-height:44px}#live .btn+.btn{margin-top:8px}
+#say{position:fixed;left:50%;top:92px;transform:translate(-50%,8px);opacity:0;transition:.25s;background:var(--ink);color:#fff;font-weight:700;border-radius:14px;padding:11px 20px;font-size:16px;max-width:calc(100vw - 32px);text-align:center;pointer-events:none}
+#say.on{opacity:1;transform:translate(-50%,0)}#say.r{background:var(--red)}#say.g{background:var(--green)}
+#rep{position:fixed;left:16px;right:16px;bottom:16px;max-width:860px;margin:auto;background:var(--ink);color:#fff;border-radius:18px;box-shadow:0 10px 32px rgba(15,52,66,.3);padding:18px 22px;display:grid;grid-template-columns:96px 1fr auto;gap:20px;align-items:center;min-height:132px}
+#rep .btn{color:var(--ink)}#rep .ck{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}#rep small{color:#a9c4d0;font-size:13px;font-weight:600}#rep h2{font-size:20px;line-height:1.35;letter-spacing:-.02em}#rep h2:focus{outline:0}#rep p{font-size:15px;line-height:1.55;color:#d7e5eb;margin-top:5px}#rep ol{display:flex;gap:8px;list-style:none;padding:0;margin-top:9px;flex-wrap:wrap}#rep li{background:#2b4b5e;border-radius:8px;padding:6px 11px;font-size:14px;font-weight:700}#rep li.on{background:var(--sun);color:var(--ink)}
+#meter{position:relative;height:16px;border-radius:8px;background:#e4ebe7;margin:0 0 20px}#meter i{position:absolute;left:0;top:0;bottom:0;background:var(--green);border-radius:8px}#meter em{position:absolute;right:0;top:0;bottom:0;background:var(--red);border-radius:8px}#meter span{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink)}#meter b{position:absolute;top:18px;font-size:12px;transform:translateX(-100%);white-space:nowrap}
+#live canvas.ch{height:96px}#streak{font-size:14px;font-weight:700;margin-top:4px;min-height:20px;color:var(--green)}
+.res{display:block;font-size:13px;font-weight:600;margin-top:4px;line-height:1.5}.opt:disabled{cursor:default}.opt.pass{border-color:var(--green);background:#eefaf3}.opt.fail{border-color:#eccdc6;background:#fdf4f1}.opt.me{box-shadow:0 0 0 2px var(--ink)}
+details{margin-top:14px}summary{cursor:pointer;font-weight:700;font-size:15px;padding:8px 0}#home{position:fixed;left:16px;top:112px;z-index:3}#mute,#home{pointer-events:auto;background:var(--paper);border-radius:10px;padding:6px 12px;font-size:13px;font-weight:700;margin-top:8px;min-height:34px}#mute{position:relative}#mute::after,#home::after{content:"";position:absolute;inset:-5px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}td,th{text-align:left;padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}th{font-size:12px;color:var(--sub)}
+#name{width:100%;font-size:18px;font-weight:700;padding:12px 14px;border:2px solid var(--ink);border-radius:12px;background:#fff;margin-top:6px}
+@media(max-width:860px){
+ header{left:12px;right:12px;top:10px;display:block}header h1{font-size:18px;display:inline}header p{display:inline;margin-left:8px;font-size:12px}
+ .nums{margin-top:6px;padding:7px 0;justify-content:space-between}.nums div{padding:0 8px;flex:1;text-align:center}.nums dd{font-size:15px}
+ #panel{left:0;right:0;bottom:0;top:42vh;width:auto;border-radius:20px 20px 0 0;padding:16px 16px 24px}
+ #live{left:8px;right:8px;bottom:8px;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px}#live .mid{grid-column:1/-1;grid-row:1}#live .btn{padding:6px 8px}#clock{font-size:26px}
+ #rep{left:8px;right:8px;bottom:8px;grid-template-columns:1fr;gap:8px;padding:14px 16px}#rep .ck{font-size:20px;display:inline;margin-right:8px}#mute{position:absolute;right:0;top:-8px;margin:0}#mute::after{inset:-2px 0 -8px}#home{left:12px;top:90px;margin:0}header{position:fixed}#streak{font-size:12px}
+ #say{top:88px;font-size:14px;width:max-content}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="하늘의 AWS 지도. 가용 영역 두 곳에 서버와 DB가 있고 손님이 줄을 섭니다."></canvas>
+<header><div><h1 id="co"></h1><p id="sub"></p><button id="mute"></button></div>
+<dl class="nums"><div><dt>회사 순위</dt><dd id="n-rank"></dd></div><div><dt>판 표</dt><dd id="n-ok"></dd></div><div><dt>떠난 손님</dt><dd id="n-left"></dd></div><div><dt>AWS 요금</dt><dd id="n-cost"></dd></div></dl></header>
+<section id="panel" aria-live="off"></section>
+<section id="live" hidden><div><small id="phase"></small><div id="clock"></div><div id="streak"></div></div>
+<div class="mid"><div id="meter" role="img" aria-label="표 판매 목표"><i></i><em></em><span></span><b></b></div><canvas class="ch" id="lch"></canvas><div class="key"><span><i style="background:#8fc6d8"></i>들어온 손님</span><span><i style="background:#173042;height:3px;vertical-align:3px"></i>받을 수 있는 손님</span><span><i style="background:#d63d32"></i>못 받는 손님</span></div></div>
+<div><button class="btn" id="sos"></button><button class="btn ghost" id="fast" aria-pressed="false">2배속</button></div></section>
+<button id="home" hidden>게임 고르기</button><section id="rep" hidden></section><div id="say" role="status"></div>
+<script>
+'use strict';
+/*SIM-START*/
+/* 게임용 숫자: 서버 1대 = 1분에 100명, 서버 준비 4분, 손님은 2분까지 기다림, 서버 1대 1분 = 1만 원, DB 한 시간 30만 원(예비 포함 60만 원) */
+const CAP=100,WARM=4,PAT=2,LIMIT=10,END=60,SLOT=10,DYNMAX=10;
+const lerp=(a,b,k)=>a+(b-a)*Math.min(1,Math.max(0,k));
+const ROUNDS=[
+ {id:'small',budget:280,allow:{},demand:t=>t<30?30:t<34?lerp(30,330,(t-30)/4):t<48?330:lerp(330,60,(t-48)/6)},
+ {id:'rush',limit:5,budget:390,allow:{sched:1},demand:t=>t<30?30:t<42?900:t<50?300:60},
+ {id:'viral',budget:430,allow:{sched:1,dyn:1},starts:[3,37],demand:(t,s)=>{const u=t-s;return u<0?30:u<14?lerp(30,900,u/14):u<22?900:lerp(900,60,(u-22)/6)}},
+ {id:'tour',budget:560,allow:{sched:1,dyn:1,db2:1},outage:35,demand:t=>t<30?30:t<44?700:t<50?300:60}
+];
+function newSim(ri,plan,o={}){const r=ROUNDS[ri],s={ri,r,plan,t:0,start:r.starts?(o.start??r.starts[0]):0,outage:o.noOutage?null:r.outage||null,sv:[],q:0,Q:[],ok:0,left:0,all:0,cost:0,dark:null,dbUntil:0,extra:0,sosT:[],sos:3,util:0,low:0,dyn:0,why:{db:0,late:0,short:0,zone:0},log:[],ev:[],next:0,id:0};
+ ['A','B'].forEach(z=>{for(let i=0;i<plan[z];i++)add(s,z,-9)});return s}
+function add(s,z,ready){s.sv.push({z,ready,id:s.id++,born:s.t})}
+const auto=p=>p.sched!=='off'||p.dyn;
+const zones=s=>['A','B'].filter(z=>s.plan[z]>0&&s.dark!==z);
+function launch(s,n){const zs=zones(s);let k=0;for(;k<n;k++){const c=zs.map(z=>[s.sv.filter(v=>v.z===z).length,z]).filter(x=>x[0]<SLOT).sort((a,b)=>a[0]-b[0])[0];if(!c)break;add(s,c[1],s.t+WARM)}return k}
+const schedAt=p=>p.sched==='1950'?20:p.sched==='2000'?30:99;
+function minute(s){const p=s.plan,base=p.A+p.B;if(!auto(p))return;
+ const ready=s.sv.filter(v=>v.ready<=s.t).length;let want=base;
+ if(s.t>=schedAt(p)&&s.t<50)want=Math.max(want,p.n);
+ if(p.dyn)want=Math.max(want,Math.min(DYNMAX,Math.ceil(ready*s.util/.6)));
+ want+=s.extra;const have=s.sv.length;if(want>have){const k=launch(s,want-have);s.low=0;if(k)s.ev.push({t:s.t,k:'launch',n:k})}
+ else if(want<have){if(++s.low>=3&&!s.sv.some(v=>v.ready>s.t)){const n=have-want;s.sv.sort((a,b)=>a.id-b.id);for(let i=0;i<n;i++){const ca=s.sv.filter(v=>v.z==='A').length,cb=s.sv.length-ca,z=ca>=cb?'A':'B';s.sv.splice(s.sv.findLastIndex(v=>v.z===z),1)}s.low=0;s.ev.push({t:s.t,k:'in',n})}}else s.low=0}
+function step(s,dt){ // dt: 게임 속 분
+ if(s.outage!==null&&!s.dark&&s.t>=s.outage){const a=s.sv.filter(v=>v.z==='A').length,b=s.sv.length-a;s.dark=b>a?'B':'A';s.lost=s.sv.filter(v=>v.z===s.dark).length;s.sv=s.sv.filter(v=>v.z!==s.dark);if(s.dark==='A')s.dbUntil=s.plan.db2?s.t+1.5:999;s.ev.push({t:s.t,k:'dark',z:s.dark})}
+ if(s.t>=s.next){minute(s);s.next+=1}
+ const d=s.r.demand(s.t,s.start),n=s.sv.filter(v=>v.ready<=s.t).length,db=s.t>=s.dbUntil,cap=db?n*CAP:0,inn=d*dt;
+ s.all+=inn;const Q=s.Q,l=Q.at(-1);if(l&&s.t-l[0]<.1)l[1]+=inn;else Q.push([s.t,inn]);
+ let can=cap*dt,sold=0,gone=0;while(Q.length&&can>1e-9){const c=Q[0],k=Math.min(c[1],can);c[1]-=k;can-=k;sold+=k;if(c[1]<1e-9)Q.shift()}
+ while(Q.length&&s.t-Q[0][0]>PAT)gone+=Q.shift()[1];s.ok+=sold;s.left+=gone;s.q=Q.reduce((a,c)=>a+c[1],0);
+ if(gone&&s.first===undefined)s.first=s.t;if(gone)s.why[s.dark&&!n?'zone':!db?'db':s.sv.length>n?'late':'short']+=gone;
+ s.util+=((cap?Math.min(1,(d+s.q*.5)/cap):1)-s.util)*Math.min(1,dt/1);
+ s.cost+=(s.sv.length+(s.plan.db2?1:.5))*dt;s.t+=dt;s.sold=sold;s.gone=gone;s.log.push([s.t,d,cap,s.sv.length,s.left,n]);return s}
+const lim=r=>r.limit||LIMIT;
+const pct=s=>s.all?s.left/s.all*100:0;
+function run(ri,plan,o){const s=newSim(ri,plan,o);while(s.t<END-1e-6)step(s,.1);return s}
+const result=s=>{const a=pct(s)<=lim(s.r),b=s.cost<=s.r.budget;const w=s.why.late>s.left*.3&&s.why.late>s.why.zone&&s.why.late>s.why.db?'late':Object.entries(s.why).sort((x,y)=>y[1]-x[1])[0][0];return{win:a&&b,guests:a,money:b,why:a?'cost':w}};
+const BEST=[{A:3},{A:2,sched:'1950',n:8},{A:3,dyn:true},{A:2,B:2,sched:'1950',n:8,db2:true}],BASE={A:2,B:0,sched:'off',n:6,dyn:false,db2:false};
+const worst=(ri,p)=>(ROUNDS[ri].starts||[0]).map(start=>run(ri,p,{start})).sort((a,b)=>score(b)-score(a))[0];
+const score=s=>Math.max(0,pct(s)-lim(s.r))+Math.max(0,(s.cost-s.r.budget)/s.r.budget*100);
+function fixes(ri,p,why){const al=ROUNDS[ri].allow,tot=p.A+p.B,on=p.sched!=='off',one=!p.A||!p.B,C=[],add=(l,ch,note,w=0,yes)=>C.push({l,p:{...p,...ch},note,w,yes});
+ const half={A:Math.max(1,Math.ceil(tot/2)),B:Math.max(1,Math.floor(tot/2))},big=p.A>=p.B?'A':'B';
+ if(!ri&&p[big]+1<=SLOT)add('처음부터 켜 둘 서버를 1대 늘리기',{[big]:p[big]+1},'조금 더 받을 수 있습니다. 가장 바쁠 때를 받기에 충분한지가 중요합니다.',1,'가장 바쁠 때 오는 손님을 받을 만큼만 늘렸습니다.');
+ if(!ri&&tot>1)add('처음부터 켜 둘 서버를 1대 줄이기',{[big]:Math.max(p[big]===tot?1:0,p[big]-1)},'요금은 줄지만 받을 수 있는 손님도 줄어듭니다.',1,'쉬던 서버를 줄여 요금을 아꼈고, 손님은 그대로 받습니다.');
+ if(p[big]+2<=SLOT)add('처음부터 켜 둘 서버를 2대 늘리기',{[big]:p[big]+2},al.db2&&one?'같은 구역에 더 두면, 그 구역이 꺼질 때 함께 사라집니다.':al.db2&&!p.db2?'서버가 많아도 DB가 멈추면 예매를 저장하지 못합니다.':p.sched==='2000'?'줄은 조금 짧아지지만, 8시에 빌린 서버가 4분 늦는 것은 그대로입니다.':'언제나 더 받을 수 있지만, 한가할 때도 요금이 나갑니다.');
+ if(tot>2)add(`처음부터 켜 둘 서버를 ${Math.min(2,tot-1)}대 줄이기`,{[big]:Math.max(p[big]===tot?1:0,p[big]-2)},'요금은 줄지만 처음에 받을 수 있는 손님도 줄어듭니다.',0,'쉬던 서버를 줄여 요금을 아꼈고, 손님은 기준 안에서 지킵니다.');
+ if(al.sched&&p.sched!=='1950')add(`7시 50분에 ${Math.max(p.n,8)}대로 미리 늘리기`,{sched:'1950',n:Math.max(p.n,8)},ri===2?'몰리는 시각이 7시 50분이 아니면 소용이 없습니다.':'8시 전에 4분 준비가 끝나 있습니다.',3);
+ if(al.sched&&!on&&ri!==2)add('8시 정각에 8대로 늘리기',{sched:'2000',n:8},'몰리는 순간에 빌리면 준비 시간 4분만큼 늦습니다.');
+ if(on){add(`늘릴 대수를 ${p.n+2}대로 올리기`,{n:Math.min(16,p.n+2)},'받을 수 있는 손님은 늘지만, 준비에 걸리는 4분은 줄지 않습니다.');if(p.n>4)add(`늘릴 대수를 ${p.n-2}대로 낮추기`,{n:p.n-2},'요금이 줄지만 몰릴 때 받을 수 있는 손님도 줄어듭니다.')}
+ if(al.dyn&&!p.dyn)add('바쁘면 저절로 늘리기',ri===2?{dyn:true,sched:'off'}:{dyn:true},ri===2?'시각을 몰라도 손님이 늘어나는 대로 서버가 따라 늘어납니다.':'바빠진 것을 본 뒤에 늘리므로, 한꺼번에 몰리면 늦습니다.',ri===2?3:0);
+ if(al.db2&&one)add('서버만 두 구역에 나누기',half,p.db2?'한쪽이 꺼져도 다른 쪽 서버가 살아남습니다.':'서버는 절반이 살아남습니다. 하지만 DB가 한 곳뿐이면 예매를 저장하지 못합니다.',2);
+ if(al.db2&&!p.db2)add('예매 내역 DB만 다중 AZ로 두기',{db2:true},one?'DB는 살아남습니다. 하지만 서버가 모두 꺼진 구역에 있으면 손님을 받을 곳이 없습니다.':'서버를 나눠 둔 덕분에, DB만 이어지면 계속 팔 수 있습니다.',2);
+ if(al.db2&&one&&!p.db2)add('서버를 두 구역에 나누고 DB도 다중 AZ로',{...half,db2:true},'한 구역이 꺼져도 다른 구역의 서버와 예비 DB가 이어받습니다.',3);
+ const L=['처음부터 3대만 켜 두기','처음에는 2대만 켜고, 7시 50분에 8대로 늘리기','3대로 시작하고, 바쁘면 저절로 늘리기','두 구역에 2대씩, 7시 50분에 모두 8대, DB는 다중 AZ'],N=['가장 바쁠 때를 받으면서 남는 서버가 없습니다.','한가할 때는 적게, 몰리기 전에는 준비를 마칩니다.','시각을 몰라도 손님을 따라 서버가 늘어납니다.','한 구역이 꺼져도 서버 절반과 예비 DB가 남습니다.'];
+ C.forEach(c=>{c.s=worst(ri,c.p);c.ok=result(c.s).win});const ok=C.filter(c=>c.ok).sort((a,b)=>b.w-a.w),no=C.filter(c=>!c.ok).sort((a,b)=>score(a.s)-score(b.s));
+ if(!ok.length){const q={...BASE,...BEST[ri]},z=worst(ri,q);ok.push({l:L[ri],p:q,note:N[ri],s:z,ok:true})}
+ const pick=[ok[0],no[0],no[no.length>2?Math.floor(no.length/2):1]||ok[1]].filter(Boolean);return pick.sort((a,b)=>(a.l.length*7+ri)%5-(b.l.length*7+ri)%5)}
+/*SIM-END*/
+const TXT=[
+ {who:'인디 밴드 소극장 공연',p:'첫 계약입니다. 저녁 8시에 예매가 열리고, 손님 수는 거의 예상대로입니다. 서버를 몇 대 둘까요?',say:'서버는 많을수록 좋죠! 한 대만 더… 아, 예산이 있네요.',
+  learn:['손님 수를 알면','필요한 만큼만 서버(EC2)를 둔다','모자라면 손님이 떠나고, 남으면 돈이 샌다','auto-scaling-benefits.html','Auto Scaling의 장점']},
+ {who:'인기 가수 단독 공연',p:'저녁 8시 정각에 손님이 한꺼번에 몰립니다. 온종일 서버를 많이 켜 두기에는 예산이 모자라고, 소속사 기준도 더 까다롭습니다.',say:'새 서버는 켜자마자 일하지 못해요. 준비에 4분이 걸려요.',
+  learn:['몰리는 시각을 알면','예약된 크기 조정으로 미리 늘린다','새 서버가 준비되는 시간만큼 앞당겨야 한다','ec2-auto-scaling-scheduled-scaling.html','예약된 크기 조정']},
+ {who:'갑자기 입소문 난 공연',p:'영상 하나가 퍼져 언제 몰릴지 아무도 모릅니다. 대신 손님은 조금씩 늘어납니다.',say:'지난번 작전을 그대로 쓰면 될까요? 이번엔 시각을 모르는데…',
+  learn:['언제 몰릴지 모르면','동적 크기 조정으로 바쁠 때 늘린다','바빠진 뒤에 늘리므로, 손님이 천천히 늘 때 잘 맞는다','as-scale-based-on-demand.html','동적 크기 조정']},
+ {who:'월드투어 마지막 공연',p:'8시 정각에 몰리고, 그 사이 가용 영역 한 곳이 꺼질 수 있습니다. 가장 나쁜 경우로 시험합니다. 서버가 더 많은 쪽이 꺼지고, 수가 같으면 A가 꺼집니다. 늘리기 설정은 두 번째 공연에서 쓴 것을 가져왔습니다. 정전에 대비할 것만 더 정하세요.',say:'서버를 나눠 놔도 DB가 한 곳뿐이면… 그다음은 대표님이 생각해 주세요.',
+  learn:['한 구역이 꺼져도 팔아야 하면','서버를 두 구역에 나누고 DB는 다중 AZ로 둔다','남은 구역의 서버만으로 버틸 여유도 필요하다','','DB의 다중 AZ 전환']}];
+const doc=l=>l[3]?'https://docs.aws.amazon.com/autoscaling/ec2/userguide/'+l[3]:'https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html';
+const $=q=>document.querySelector(q),KEY='saa-game-openday-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let S={name:'',r:0,rank:100,tries:0,hit:0,plans:{},prev:null,best:{},gs:{},mute:false};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+let oldName='';try{oldName=JSON.parse(localStorage.getItem('saa-game-home-demo-3')||'{}').name||''}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const fresh=()=>({A:2,B:0,sched:'off',n:6,dyn:false,db2:false});
+let plan=fresh(),sim=null,mode='intro',guess=null,speed=1,T=0,last=0,agents=[],pops={},acc={in:0,ok:0,left:0};
+const won=m=>Math.round(m).toLocaleString()+'만 원',clock=t=>{const m=19*60+30+Math.floor(t+1e-6);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+function say(t,c=''){const e=$('#say');e.textContent=t;e.className='on '+c;clearTimeout(say.t);say.t=setTimeout(()=>e.className=c,2600)}
+/* ── 그래프 ── */
+function chart(cv,log,o={}){const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const d=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ const mx=o.max||1000,X=t=>34+t/END*(w-40),Y=v=>h-18-Math.min(v,mx)/mx*(h-28);g.font='11px "Apple SD Gothic Neo",sans-serif';g.fillStyle='#55707d';g.strokeStyle='#e3eae6';g.lineWidth=1;
+ for(const v of[0,mx/2,mx]){g.beginPath();g.moveTo(34,Y(v));g.lineTo(w-6,Y(v));g.stroke();g.textAlign='right';g.textBaseline='middle';g.fillText(v,29,Y(v))}
+ g.textAlign='center';g.textBaseline='alphabetic';for(const t of[0,15,30,45])g.fillText(clock(t),X(t)+(t?0:8),h-4);
+ const area=(f,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(X(log[0][0]),Y(0));log.forEach(p=>g.lineTo(X(p[0]),Y(f(p))));g.lineTo(X(log.at(-1)[0]),Y(0));g.fill()};
+ if(o.mystery){g.fillStyle='#eef4f2';g.fillRect(34,10,w-40,h-28);g.fillStyle='#36586a';g.font='800 16px "Apple SD Gothic Neo",sans-serif';g.fillText('언제 몰릴지 모름. 최대 900명쯤',34+(w-40)/2,h/2)}
+ if(log.length>1){area(p=>p[1],o.cap?'#d63d32':'#8fc6d8');if(o.cap){area(p=>Math.min(p[1],p[2]),'#8fc6d8');g.strokeStyle='#173042';g.lineWidth=2.5;g.beginPath();log.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[2])):g.moveTo(X(p[0]),Y(p[2])));g.stroke()}}
+ if(o.line){g.strokeStyle='#173042';g.lineWidth=2.5;g.setLineDash([6,4]);g.beginPath();g.moveTo(X(0),Y(o.line));g.lineTo(X(END),Y(o.line));g.stroke();g.setLineDash([])}
+ for(const[t,c,l]of o.marks||[]){g.strokeStyle=c;g.lineWidth=1.5;g.beginPath();g.moveTo(X(t),6);g.lineTo(X(t),h-18);g.stroke();g.fillStyle=c;g.textAlign=t>42?'right':'left';g.font='700 11px "Apple SD Gothic Neo",sans-serif';g.fillText(l,X(t)+(t>42?-4:4),14)}}
+/* ── 오른쪽 판 ── */
+function hud(){const s=sim;$('#co').textContent=S.name||'티켓 오픈 날';$('#sub').textContent=mode==='intro'?'':`${S.r+1}번째 공연, ${TXT[S.r].who}`;$('header').style.visibility=mode==='intro'?'hidden':'visible';
+ $('#n-rank').textContent=S.rank+'위';$('#n-ok').textContent=s?Math.round(s.ok).toLocaleString()+'명':'0명';const p=s?pct(s):0,l=$('#n-left');l.textContent=p.toFixed(p<10?1:0)+'%';l.className=p>lim(ROUNDS[S.r])?'bad':'';const c=$('#n-cost');c.textContent=s?won(s.cost):'0원';c.className=s&&s.cost>s.r.budget?'bad':''}
+function put(h){const p=$('#panel');p.innerHTML=h;p.hidden=false;p.scrollTop=0;$('#live').hidden=true;$('#rep').hidden=true;const t=p.querySelector('h2');if(t){t.tabIndex=-1;t.focus({preventScroll:true})}hud()}
+function intro(){mode='intro';sim=null;put(`<h2>티켓 오픈 날</h2><p class="lead">공연 예매 회사의 대표가 되어 공연 네 번을 치릅니다. 문을 열기 전에 AWS에 서버를 준비하고, 손님이 몰리는 한 시간을 지켜보세요.</p>
+ <div class="box"><b>이기는 방법</b><br>떠난 손님은 기준 이하, AWS 요금은 예산 안. 둘 다 지켜야 합니다.</div><div class="box y"><b>질 수 있습니다.</b> 지면 순위가 내려가고, 준비를 고쳐 다시 열 수 있습니다.</div>
+ <h3><label for="name">회사 이름</label></h3><input id="name" maxlength="10" value="" placeholder="티켓로켓" autocomplete="off"><button class="btn wide" id="go">창업하기</button><p class="s" style="margin-top:12px">손님은 2분까지 기다리다 떠납니다. 손님 수, 요금, 준비 시간은 게임용으로 정한 숫자입니다. 실제 AWS에는 연결되지 않습니다.</p>`);
+ $('#name').value=oldName;const f=()=>{S.name=$('#name').value.trim()||'티켓로켓';S.r=0;S.rank=100;S.tries=0;S.hit=0;S.plans={};S.prev=null;S.best={};S.gs={};save();prep()};$('#go').onclick=f;$('#name').onkeydown=e=>{if(e.key==='Enter')f()}}
+function prep(keep){mode='prep';if(!keep)plan=S.plans[S.r]?{...S.plans[S.r]}:S.r===3&&S.plans[1]?{...S.plans[1]}:fresh();sim=null;agents=[];guess=null;const r=ROUNDS[S.r],x=TXT[S.r];
+ const sec=(t,s,h)=>`<h3>${t}</h3><p class="s">${s}</p>${h}`,seg=(k,a)=>`<div class="seg">${a.map(([v,l])=>`<button data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+ put(`<h2>${x.who}</h2><p class="lead">${x.p}</p><div class="goal"><div>떠난 손님<b>${lim(r)}% 이하</b></div><div>예산<b>${won(r.budget)}</b></div></div>
+ <canvas class="ch" id="pch" aria-label="시각별 예상 손님 수"></canvas><div class="key"><span><i style="background:#8fc6d8"></i>1분에 오는 손님</span><span><i style="background:#173042;height:3px;vertical-align:3px"></i>처음 켜 둔 서버가 받는 수</span></div>
+ ${sec('처음부터 켜 둘 서버','서버(EC2) 1대가 1분에 100명을 받고, 1시간에 60만 원입니다. 가용 영역은 서로 떨어진 데이터센터 묶음입니다. 로드 밸런서가 손님을 켜진 서버로 나눠 보냅니다.',['A','B'].map(z=>`<div class="row"><b>가용 영역 ${z}</b><span class="step"><button data-z="${z}" data-d="-1" aria-label="${z} 서버 빼기">−</button><output id="o${z}"></output><button data-z="${z}" data-d="1" aria-label="${z} 서버 더하기">+</button></span></div>`).join(''))}
+ ${r.allow.sched?sec('시각을 정해 미리 늘리기','정한 시각에 아래 대수까지 늘리고 8시 20분에 줄입니다. AWS 이름은 예약된 크기 조정입니다.',seg('sched',[['off','안 씀'],['1950','7시 50분'],['2000','8시 정각']])+`<div class="row" id="nrow"><b>모두 몇 대까지</b><span class="step"><button data-n="-1" aria-label="줄이기">−</button><output id="oN"></output><button data-n="1" aria-label="늘리기">+</button></span></div>`):''}
+ ${r.allow.dyn?sec('바쁘면 저절로 늘리기',`서버가 바빠지면 최대 ${DYNMAX}대까지 늘리고, 한가하면 줄입니다. AWS 이름은 동적 크기 조정입니다.`,seg('dyn',[['','안 씀'],['1','씀']])):''}
+ ${r.allow.db2?sec('예매 내역 DB','DB는 가용 영역 A에 있습니다. 다중 AZ로 두면 B에 예비 DB를 두고, A가 꺼질 때 저절로 바꿉니다. 1시간에 30만 원이 더 듭니다.',seg('db2',[['','한 곳'],['1','다중 AZ']])):''}
+ <h3>예상 요금</h3><div class="bar" id="bar"><i></i></div><p class="s" id="est"></p>
+ <div class="box y"><b>한대만, 서버 담당</b><br>“${x.say}”</div><button class="btn wide" id="open">${S.gs[S.r]?'바로 다시 열기':'준비 끝, 문 열기'}</button>`);
+ const p=$('#panel');p.onclick=e=>{const b=e.target.closest('button');if(!b||mode!=='prep')return;const d=b.dataset;
+  if(d.z){plan[d.z]=Math.max(0,Math.min(SLOT,plan[d.z]+ +d.d));pops={}}else if(d.n)plan.n=Math.max(2,Math.min(16,plan.n+ +d.n));else if(d.k)plan[d.k]=d.k==='sched'?d.v:!!d.v;else return;draw()};
+ const draw=()=>{const tot=plan.A+plan.B;for(const z of'AB'){$('#o'+z).textContent=plan[z]+'대';p.querySelector(`[data-z=${z}][data-d="-1"]`).disabled=!plan[z]||tot<2;p.querySelector(`[data-z=${z}][data-d="1"]`).disabled=plan[z]>=SLOT}
+  p.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(plan[b.dataset.k]||'')===(b.dataset.k==='sched'?b.dataset.v:b.dataset.v?'true':'')||(!plan[b.dataset.k]&&!b.dataset.v)));
+  if($('#nrow')){$('#nrow').hidden=plan.sched==='off';$('#oN').textContent=plan.n+'대'}
+  const es=(r.starts||[0]).map(s=>run(S.r,plan,{start:s,noOutage:1}).cost),c=Math.max(...es),o=c>r.budget;$('#bar').className='bar'+(o?' over':'');$('#bar i').style.width=Math.min(100,c/r.budget*100)+'%';$('#est').innerHTML=`<b class="${o?'bad':''}">${won(c)}</b> / 예산 ${won(r.budget)}. DB 요금이 들어 있습니다.`;
+  const lg=[];for(let t=0;t<=END;t+=.5)lg.push([t,r.demand(t,0)]);chart($('#pch'),r.starts?[[0,0]]:lg,{line:tot*CAP,mystery:!!r.starts});S.plans[S.r]={...plan};save()};prep.draw=draw;draw();$('#open').onclick=e=>{e.stopPropagation();audio();S.gs[S.r]?open():ask()}}
+const GUESS={late:'새 서버가 늦게 준비된다',short:'서버가 모자란다',zone:'한 구역이 꺼져 멈춘다',cost:'예산을 넘긴다',ok:'끝까지 버틴다'};
+function ask(){mode='ask';const r=ROUNDS[S.r],k=['short',...(r.allow.sched?['late']:[]),...(r.outage?['zone']:[]),'cost','ok'];
+ put(`<h2>문을 열기 전에, 어떻게 될까요?</h2><p class="lead">내 준비의 가장 약한 곳을 먼저 짚어 보세요. 틀려도 불이익은 없습니다.</p>${k.map(v=>`<button class="opt" data-g="${v}">${GUESS[v]}</button>`).join('')}<button class="btn ghost wide" id="back">준비 다시 보기</button>`);
+ $('#panel').onclick=null;document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{guess=b.dataset.g;S.gs[S.r]=1;save();open()});$('#back').onclick=()=>prep(1)}
+const SEC=.8,total=(ri,st)=>{let a=0;for(let t=0;t<END;t+=.1)a+=ROUNDS[ri].demand(t,st)*.1;return a};
+let seen=0,flags={},rp=null,streak=0,base0=0,shake=0,red=0,doom=0,lastSim=null;
+const quick=(s,t)=>{while(s.t<t-1e-6)step(s,Math.min(.1,t-s.t))};
+function begin(s,t0){quick(s,t0);sim=s;agents=[];lanes=LN();acc={in:0,ok:0,left:0};fx=[];seen=s.ev.length;flags={};streak=0;base0=s.ok;doom=0;red=0;for(let i=0;i<s.q/U;i++)enter(1);$('#panel').hidden=true;hud()}
+function open(){const r=ROUNDS[S.r];mode='live';rp=null;const st=r.starts&&r.starts[Math.floor(Math.random()*r.starts.length)];begin(newSim(S.r,plan,{start:st}),r.starts?Math.max(0,st-8):17);sim.total=total(S.r,sim.start);if(r.outage===undefined&&plan.sched!=='off'&&sim.sv.some(v=>v.ready>sim.t))say('예약해 둔 서버를 빌리고 있습니다');
+ const L=lim(r);$('#meter span').style.left=(100-L)+'%';$('#meter b').style.left=(100-L)+'%';$('#meter b').textContent=`목표 ${100-L}% 판매`;$('#rep').hidden=true;$('#live').hidden=false;$('#sos').focus({preventScroll:true})}
+function events(){const s=sim;for(;seen<s.ev.length;seen++){const e=s.ev[seen];if(e.k==='launch'){say(`서버 ${e.n}대를 더 빌렸습니다. 준비에 4분`);blip(300,.12,.04)}if(e.k==='in')say(`한가해져 서버 ${e.n}대를 돌려줬습니다`);if(e.k==='dark'){say(`가용 영역 ${e.z}가 꺼졌습니다!`,'r');shake=1.4;boom()}}
+ const f=(k,c,t,cl,fn)=>{if(c&&!flags[k]){flags[k]=1;say(t,cl);fn&&fn()}};if(!s.r.starts)f('open',s.t>=30,'저녁 8시, 예매가 열렸습니다!','g',()=>{chime([523,659,784]);shake=.5});
+ const w=s.sv.filter(v=>v.ready>s.t).length;if(flags.w>w&&!s.ev.slice(-1).some(e=>e.k==='dark'&&s.t-e.t<.3)){say('새 서버가 일을 시작했습니다!','g');chime([660,880])}flags.w=w;
+ f('left',s.left>60,'기다리던 손님이 떠나기 시작합니다','r',()=>shake=.5);f('db',s.dark&&s.dbUntil>900&&s.t>s.outage+2,'DB가 멈춰 예매를 저장할 수 없습니다','r');f('db2',s.dark==='A'&&s.plan.db2&&s.t>=s.dbUntil,'예비 DB가 이어받았습니다','g',()=>chime([660,880]));
+ if(s.gone>0){if(s.ok-base0>1000&&!flags.cut)flags.cut=1;base0=s.ok}streak=s.ok-base0;for(const n of[1000,3000,6000,10000])f('s'+n,streak>=n,`한 명도 안 놓치고 ${n.toLocaleString()}명!`,'g',()=>chime([784,988,1175]));
+ const L=lim(s.r);f('goal',s.ok>=s.total*(1-L/100),'판매 목표 달성!','g',()=>{chime([523,659,784,1047]);confetti(50)});if(!doom&&s.left>s.total*L/100){doom=s.t;say(`손님 ${L}%를 놓쳤습니다. 이번 공연은 실패입니다`,'r');boom()}}
+function finish(){const s=sim;quick(s,END);const re=result(s),near=!re.win&&score(s)<5;lastSim=s;mode='end';$('#say').className='';S.tries++;const act=re.win?['ok']:[...(re.guests?[]:[re.why==='db'?'zone':re.why]),...(re.money?[]:['cost'])];if(s.dark&&!re.guests&&!act.includes('zone'))act.push('zone');const hit=guess&&act.includes(guess);if(hit)S.hit++;
+ const was=S.rank;S.rank=re.win?Math.min(was,[60,25,8,1][S.r]):Math.min(100,was+5);const x=TXT[S.r],ob=S.best[S.r],rec=re.win&&(!ob||s.cost<ob-.5);if(rec)S.best[S.r]=s.cost;
+ const tl=timeline(s),NM={A:['A의 서버',v=>v+'대'],B:['B의 서버',v=>v+'대'],sched:['미리 늘리기',v=>({off:'안 씀','1950':'7시 50분','2000':'8시 정각'})[v]],n:['늘릴 대수',v=>v+'대'],dyn:['바쁘면 늘리기',v=>v?'씀':'안 씀'],db2:['DB',v=>v?'다중 AZ':'한 곳']},pv=S.prev&&S.prev.r===S.r?S.prev:null,df=pv?Object.keys(NM).filter(k=>pv.p[k]!==plan[k]&&!(k==='n'&&plan.sched==='off')):[];
+ const diff=pv&&df.length?`<div class="box"><b>지난번과 바꾼 점</b><br>${df.map(k=>`${NM[k][0]}: ${NM[k][1](pv.p[k])} → ${NM[k][1](plan[k])}<br>`).join('')}떠난 손님 ${pv.l.toFixed(1)}% → ${pct(s).toFixed(1)}%, 요금 ${won(pv.c)} → ${won(s.cost)}</div>`:'';S.prev={r:S.r,p:{...plan},l:pct(s),c:s.cost};save();
+ const marks=s.dark?[[s.outage,'#d63d32','정전']]:[];
+ const lead=re.win?(S.rank<was?`회사 순위 ${was}위 → <b class="good">${S.rank}위</b>`:`회사 순위 ${S.rank}위를 지켰습니다`):near?`<b class="bad">아깝습니다!</b> 조금만 고치면 됩니다.`:S.rank>was?`회사 순위 ${was}위 → <b class="bad">${S.rank}위</b>`:'어디서 무너졌는지 그 순간으로 돌아가 볼까요?';
+ put(`<h2>${re.win?'버텼습니다!':!re.guests?`손님 ${Math.round(s.left).toLocaleString()}명을 놓쳤습니다`:'손님은 지켰지만 예산을 넘겼습니다'}</h2><p class="lead">${lead}</p>
+ <div class="goal"><div>떠난 손님, 기준 ${lim(s.r)}%<b class="${re.guests?'good':'bad'}">${pct(s).toFixed(1)}%</b></div><div>AWS 요금, 예산 ${won(s.r.budget)}<b class="${re.money?'good':'bad'}">${won(s.cost)}</b></div></div>
+ <canvas class="ch" id="rch" aria-label="손님 수와 받을 수 있는 수를 비교한 그래프"></canvas><div class="key"><span><i style="background:#8fc6d8"></i>들어온 손님</span><span><i style="background:#173042;height:3px;vertical-align:3px"></i>받을 수 있는 수</span><span><i style="background:#d63d32"></i>못 받는 수</span></div>
+ ${re.win?`<div class="box g"><b>${x.learn[0]}, ${x.learn[1]}.</b><br>${x.learn[2]}.<br><a href="${doc(x.learn)}" target="_blank" rel="noopener">AWS 문서: ${x.learn[4]} ↗</a></div><div class="box y">${ob?rec?`<b>요금 새 기록!</b> ${won(ob)} → ${won(s.cost)}`:`<b>이 공연의 최저 요금</b> ${won(ob)}. 이번에는 ${won(s.cost)}`:`<b>이 공연의 최저 요금</b> ${won(s.cost)}. 더 싸게 버틸 수 있을까요?`}</div>`:''}
+ ${re.win?'':`<button class="btn wide" id="rpb">무너진 순간 다시 보기</button>`}${guess?`<div class="box"><b>${hit?'예상이 맞았습니다.':'예상과 달랐습니다.'}</b> 내 예상: ${GUESS[guess]}</div>`:''}
+ ${re.win?diff+`<button class="btn wide" id="nx">${S.r<3?'다음 공연 계약하기':'1위 축하 파티'}</button>`:''}<button class="btn wide ghost" id="again">${re.win?'더 싸게 다시 해 보기':'바로 준비 고치기'}</button>
+ <details><summary>시간표로 보기</summary><table>${tl.map(e=>`<tr><td style="width:60px"><b>${clock(e[0])}</b></td><td>${e[1]}</td></tr>`).join('')}</table></details><p class="s" style="margin-top:10px">서버 준비 4분, 1대에 100명, 손님이 기다리는 2분, 요금은 이 게임의 가정입니다. 외우지 않아도 됩니다.</p>`);
+ guess=null;$('#panel').onclick=null;finish.ch=()=>$('#rch')&&chart($('#rch'),s.log,{cap:1,marks});requestAnimationFrame(finish.ch);if(re.win){confetti(rec&&ob?140:90);chime([523,659,784,1047,1319])}else blip(150,.5,.06,'sawtooth');
+ if($('#nx'))$('#nx').onclick=()=>{if(S.r<3){S.r++;save();prep()}else party()};if($('#rpb'))$('#rpb').onclick=()=>replay(s,re);$('#again').onclick=()=>prep()}
+function timeline(s){const ls=s.ev.filter(e=>e.k==='launch'),tl=[];if(!s.r.starts)tl.push([30,'예매 시작']);else tl.push([s.start,'손님이 늘기 시작']);ls.slice(0,3).forEach(e=>{tl.push([e.t,`서버 ${e.n}대 빌림`]);if(e.t+WARM<END)tl.push([e.t+WARM,'그 서버들이 일 시작'])});if(s.first!==undefined)tl.push([s.first,`<b class="bad">손님이 떠나기 시작, 모두 ${Math.round(s.left).toLocaleString()}명</b>`]);if(s.dark){tl.push([s.outage,`<b class="bad">가용 영역 ${s.dark} 정전, 서버 ${s.lost}대 사라짐</b>`]);if(s.dark==='A'&&s.plan.db2)tl.push([s.dbUntil,'예비 DB가 이어받음'])}return tl.sort((a,b)=>a[0]-b[0])}
+/* 무너진 순간: 실제 기록에서 멈출 장면을 고른다 */
+function moments(s,re){const M=[],at=t=>s.log.find(p=>p[0]>=t)||s.log.at(-1),nn=v=>Math.round(v).toLocaleString(),ls=s.ev.filter(e=>e.k==='launch'),push=(t,h,p,o)=>M.push({t,h,p,...o});
+ if(re.guests){const a=at(20);push(20,`손님은 1분에 ${nn(a[1])}명인데 서버 ${a[3]}대가 켜져 있습니다`,`서버 1대가 1분에 100명을 받습니다. 지금은 대부분 쉬고 있는데도 1분에 ${a[3]}만 원씩 나갑니다.`);const b=at(55);push(55,`손님이 빠진 뒤에도 서버 ${b[3]}대가 켜져 있습니다`,'클라우드 서버는 일을 하지 않아도 켜 둔 시간만큼 요금이 나갑니다. 몰릴 때만 늘리고 다시 줄이면 아낄 수 있습니다.');return M}
+ const gone=(t)=>nn(at(t)[4]);
+ if(s.dark&&(s.first===undefined||s.first>=s.outage-.5)){const p=s.plan,a=at(s.outage-.3);push(s.outage-.3,'정전 직전입니다',`서버 ${a[3]}대가 ${p.A&&p.B?'두 구역에 나뉘어 있고':`모두 가용 영역 ${p.A?'A':'B'}에 있고`}, 예매 내역 DB는 ${p.db2?'A에, 예비는 B에 있습니다':'A 한 곳에만 있습니다'}.`);
+  const b=at(s.outage+.4),n=b[5];push(s.outage+.5,`가용 영역 ${s.dark}가 꺼졌습니다`,`서버 ${s.lost}대가 한꺼번에 사라져 ${n}대 남았습니다. ${s.dbUntil>900?'DB도 함께 멈췄습니다. 서버가 남아 있어도 예매를 저장할 곳이 없습니다.':s.dark==='A'&&p.db2?'DB는 예비로 바뀌는 중입니다.':''}`);
+  const l=ls.find(e=>e.t>=s.outage);if(l)push(l.t+1.8,'대신할 서버는 이제 준비를 시작했습니다','살아 있는 구역에 서버를 새로 빌렸지만, 바로 일하지는 못합니다.',{st:1});push((s.first||s.outage+2)+.8,'줄 선 손님이 떠납니다',`2분 넘게 기다린 손님부터 포기합니다. 끝까지 모두 ${nn(s.left)}명이 떠났습니다.`);return M.sort((a,b)=>a.t-b.t)}
+ const ov=s.log.find(p=>p[1]>p[2]+1)||at(s.first||30),o=at(ov[0]+.8);push(o[0],`1분에 ${nn(o[1])}명이 옵니다`,`일하는 서버는 ${o[5]}대뿐이라 1분에 ${nn(o[2])}명만 받습니다. 나머지는 줄을 섭니다.`);
+ const ret=s.ev.find(e=>e.k==='in'&&e.t<=(s.first??99)&&e.t>40&&s.plan.sched!=='off');if(ret)push(ret.t+.2,'미리 빌린 서버를 돌려줬습니다','정해 둔 8시 20분이 지나 서버가 줄었습니다. 그런데 손님은 이제 몰려옵니다.');
+ const l=ls.find(e=>e.t+WARM>ov[0]);if(l){const sch=s.plan.sched!=='off'&&!s.plan.dyn,lag=l.t-ov[0];push(l.t+1.8,lag>1.5&&sch?'서버를 늘리기로 한 시각이 이제야 됐습니다':'빌린 서버가 아직 일을 못 합니다',(lag>1.5&&sch?'손님은 정해 둔 시각보다 먼저 몰렸습니다. 게다가 ':`${clock(l.t)}에 빌렸지만 `)+'새 서버는 이 세 가지를 마쳐야 손님을 받습니다.',{st:1});
+  const rdy=l.t+WARM;if(rdy<END-1)push(rdy+.2,'새 서버가 이제 일을 시작합니다',`손님이 넘치기 시작한 것은 ${clock(ov[0])}, 새 서버가 일을 시작한 것은 ${clock(rdy)}입니다. 그 사이 ${gone(rdy)}명이 떠났습니다.`)}
+ if(s.first!==undefined){push(s.first+.5,'줄 선 손님이 떠나기 시작합니다','2분 넘게 기다린 손님부터 포기합니다.');if(!l)push(s.first+3,'더 늘어날 서버가 없습니다',`준비 중인 서버가 하나도 없습니다. 이대로 모두 ${nn(s.left)}명이 떠났습니다.`)}
+ return M.sort((a,b)=>a.t-b.t).filter((m,i,A)=>!i||m.t-A[i-1].t>.15)}
+function replay(s,re){const M=moments(s,re);mode='live';rp={M,i:0,hold:false,re,src:s,sos:[...s.sosT]};const n=newSim(S.r,s.plan,{start:s.start});begin(n,0);adv(n,Math.max(0,M[0].t-3.5));agents=[];lanes=LN();for(let i=0;i<n.q/U;i++)enter(1);seen=n.ev.length;$('#live').hidden=true;$('#rep').hidden=false;cap()}
+function adv(s,t){while(s.t<t-1e-6){while(rp&&rp.sos.length&&rp.sos[0]<=s.t+1e-6){rp.sos.shift();if(launch(s,1))s.extra++}step(s,Math.min(.05,t-s.t))}}
+function cap(){const m=rp.M[rp.i],h=rp.hold,R=$('#rep');R.innerHTML=`<div><div class="ck">${clock(h?m.t:sim.t)}</div><small>다시 보기 ${rp.i+1}/${rp.M.length}</small></div><div>${h?`<h2 tabindex="-1">${m.h}</h2><p>${m.p}</p>${m.st?`<ol><li>1. 서버 켜기</li><li>2. 예매 앱 준비</li><li>3. 로드 밸런서의 상태 확인</li></ol>`:''}`:'<h2>그 순간으로 가는 중입니다</h2><p>손님 수와 줄을 지켜보세요.</p>'}</div><button class="btn" ${h?'':'disabled'} id="nxm">${rp.i<rp.M.length-1?'다음 장면':'고칠 방법 고르기'}</button>`;$('#nxm').onclick=()=>{if(rp.i<rp.M.length-1){rp.i++;rp.hold=false;cap()}else repair()};if(h)R.querySelector('h2').focus({preventScroll:true})}
+function repair(){const {re,src}=rp,F=fixes(S.r,src.plan,re.why);rp=null;mode='fix';let me=-1;const draw=()=>{const c=F[me],un=ROUNDS[S.r].starts?' 일찍 몰릴 때와 늦게 몰릴 때 중 나쁜 쪽입니다.':'';
+ put(`<h2>${me<0?'무엇을 바꾸면 통과할까요?':c.ok?'맞습니다. 이러면 버팁니다':'이것만으로는 부족합니다'}</h2><p class="lead">${me<0?'하나를 고르면 모두 돌려 결과를 비교해 줍니다.':c.ok&&c.yes||c.note}</p>${F.map((f,i)=>`<button class="opt ${me<0?'':f.ok?'pass':'fail'} ${i===me?'me':''}" data-f="${i}">${f.l}${me<0?'':`<span class="res"><span class="${f.ok?'good':'bad'}">${f.ok?'통과':'실패'}</span>, 떠난 손님 ${pct(f.s).toFixed(1)}%, 요금 ${won(f.s.cost)}${i===me?'':`<br>${f.ok&&f.yes||f.note}`}</span>`}</button>`).join('')}
+ ${me<0?'':`<p class="s" style="margin-top:10px">같은 공연을 준비만 바꿔 돌린 결과입니다.${un}</p>${c.ok?'<button class="btn wide" id="go2">이 준비로 바로 열기</button>':'<p class="s" style="margin-top:8px"><b>통과한 방법을 눌러 이유를 비교해 보세요.</b></p>'}`}<button class="btn wide ghost" id="own">직접 준비 고치기</button>`);
+ $('#panel').onclick=null;document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{me=+b.dataset.f;draw();blip(F[me].ok?880:220,.15,.05)});if($('#go2'))$('#go2').onclick=()=>{plan={...F[me].p};S.plans[S.r]={...plan};save();open()};$('#own').onclick=()=>prep()};draw()}
+function party(){mode='party';sim=null;agents=[];confetti(200);chime([523,659,784,1047,1319,1568]);put(`<h2>${'회사 순위 1위!'}</h2><p class="lead">공연 네 번을 ${S.tries}번 만에 치렀고, 예상은 ${S.hit}번 맞혔습니다.</p><h3>이번에 쓴 판단</h3><table><tr><th>이럴 때</th><th>이렇게</th></tr>${TXT.map((x,i)=>`<tr><td>${x.learn[0]}<br><span class="s">최저 ${won(S.best[i]||0)}</span></td><td><b>${x.learn[1]}</b><br>${x.learn[2]}</td></tr>`).join('')}</table><h3>요금 기록에 다시 도전하기</h3>${TXT.map((x,i)=>`<button class="opt" data-go="${i}">${x.who}</button>`).join('')}<button class="btn wide ghost" id="re">새 회사로 다시 시작</button>`);$('#panel').onclick=null;document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{S.r=+b.dataset.go;save();prep()});$('#re').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}S={name:'',r:0,rank:100,tries:0,hit:0,plans:{},prev:null,best:{},gs:{},mute:S.mute};intro()}}
+$('#sos').onclick=()=>{if(!sim||sim.sos<1)return;if(launch(sim,1)){sim.sos--;sim.extra++;sim.sosT.push(sim.t);say('서버 1대를 급히 빌렸습니다. 준비에 4분');blip(300,.12,.04)}else say('더 놓을 자리가 없습니다','r')};
+$('#fast').onclick=()=>{speed=speed===1?2:1;$('#fast').setAttribute('aria-pressed',speed===2);$('#fast').textContent=speed===2?'보통 속도':'2배속'};
+/* ── 소리 ── */
+let AC=null,tk=0;function audio(){if(!AC&&window.AudioContext)AC=new AudioContext();if(AC&&AC.state==='suspended')AC.resume()}
+function blip(f,d=.06,v=.03,w='triangle',at=0){if(!AC||S.mute)return;const o=AC.createOscillator(),a=AC.createGain(),t=AC.currentTime+at;o.type=w;o.frequency.value=f;a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(AC.destination);o.start(t);o.stop(t+d)}
+const chime=n=>n.forEach((f,i)=>blip(f,.22,.045,'triangle',i*.085)),boom=()=>{blip(70,.7,.16,'sawtooth');blip(46,.9,.18,'square')};
+const ping=ok=>{if(T-tk<(ok?.05:.09))return;tk=T;ok?blip(560+Math.min(streak/12,620),.05,.02):blip(190,.08,.03,'square')};
+const mute=()=>{$('#mute').textContent=S.mute?'소리 켜기':'소리 끄기'};$('#mute').onclick=()=>{S.mute=!S.mute;save();mute();audio()};mute();if(parent!==window){$('#home').hidden=false;$('#home').onclick=()=>parent.postMessage('saa-home','*')}
+/* ── 그림 ── */
+const cv=$('#c'),g=cv.getContext('2d');let W,H,D,cam=null,ZO=0;
+const P=(x,y,z=0)=>[(x-y)*32,(x+y)*16-z-ZO];
+const sh=(c,k)=>{const n=parseInt(c.slice(1),16),f=v=>Math.round(k<0?v*(1+k):v+(255-v)*k);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`};
+function poly(p,f){g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fillStyle=f;g.fill()}
+function box(x,y,z,w,d,h,c,top){poly([P(x,y+d,z+h),P(x+w,y+d,z+h),P(x+w,y+d,z),P(x,y+d,z)],sh(c,-.1));poly([P(x+w,y,z+h),P(x+w,y+d,z+h),P(x+w,y+d,z),P(x+w,y,z)],sh(c,-.25));poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],top||sh(c,.18))}
+const flat=(x,y,w,d,c,z=0)=>poly([P(x,y,z),P(x+w,y,z),P(x+w,y+d,z),P(x,y+d,z)],c);
+function rr(x,y,w,h,r,f){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=f;g.fill()}
+function circ(x,y,r,f){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=f;g.fill()}
+function faceL(x,y,z,fn){const p=P(x,y,z);g.save();g.transform(1,.5,0,1,p[0],p[1]);fn();g.restore()}
+function ftext(t,x,y,c,z=15){const p=P(x,y);g.save();g.transform(1,.5,-1,.5,p[0],p[1]);g.font=`800 ${z}px Pretendard,"Apple SD Gothic Neo",sans-serif`;g.fillStyle=c;g.fillText(t,0,0);g.restore()}
+const ease=t=>{t=Math.min(1,Math.max(0,t));return 1-Math.pow(1-t,3)*Math.cos(t*6)};
+const ZX={A:1.5,B:10.5},slot=(z,i)=>[ZX[z]+.75+(i%5)*1.55,4.4+Math.floor(i/5)*1.75];
+function tag(t,x,y,bg,fg='#fff'){g.font='800 13px "Apple SD Gothic Neo",sans-serif';const w=g.measureText(t).width+16;rr(x-w/2,y-11,w,22,7,bg);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+.5);g.textAlign='start';g.textBaseline='alphabetic'}
+function server(x,y,st,prog,hot){const c=st==='wait'?'#9db3bd':hot?'#7a3f3a':'#35505f';if(hot&&st==='on'&&!calm)x+=Math.sin(T*50+x*9)*.025;box(x-.42,y-.38,0,.84,.76,44,c);faceL(x-.42,y+.38,44,()=>{for(let k=0;k<5;k++){rr(3,4+k*8,21,6,1.5,st==='wait'?'#8199a4':'#223845');for(let j=0;j<3;j++)circ(7+j*4,7+k*8,1.3,st==='wait'?'#b9cad1':Math.sin(T*(hot?9:3)+k*2+j+x)>-.2?(hot?'#ff8a5c':'#7df0b1'):'#33505f')}});
+ if(st==='wait'){const p=P(x,y,60);rr(p[0]-17,p[1]-4,34,8,4,'#fffdf7');rr(p[0]-15,p[1]-2,30*prog,4,2,'#ffb01f')}}
+function dbd(x,y,st){const p=P(x,y),c=st==='off'?['#6f7d85','#7f8d95','#8f9ca3','#b9c3c8']:st==='spare'?['#8fa9d0','#9fb8dc','#b0c7e8','#d8e5f7']:['#2f62b8','#3a72cb','#4884dc','#a9cbf7'];for(let i=0;i<3;i++){const b=p[1]-i*12;g.fillStyle=c[i];g.beginPath();g.ellipse(p[0],b,18,8.5,0,0,Math.PI);g.lineTo(p[0]-18,b-10);g.ellipse(p[0],b-10,18,8.5,0,Math.PI,0,true);g.fill();g.beginPath();g.ellipse(p[0],b-10,18,8.5,0,0,7);g.fillStyle=i===2?c[3]:c[2];g.fill()}}
+const COL=['#4fae7a','#3d6fd1','#d64b7f','#e59a2f','#8a6fd0','#2d8f95'],HAIR=['#2a2430','#6b3f2a','#b9772f','#3a2b2b'];
+function guest(a){const[x,y]=P(a.x,a.y),run=a.v>8,b=a.mv?Math.abs(Math.sin(a.ph))*(run?5:3):0,s=a.mv?Math.sin(a.ph)*(run?5:3):0,mad=a.st==='left'?1:a.st==='q'?Math.min(1,a.w/PAT):0,j=mad>.55&&a.st==='q'&&!calm?Math.sin(T*26+a.c)*1.2:0;g.save();g.globalAlpha=Math.max(0,a.al);g.translate(x+j,y);g.scale(.8,.8);g.fillStyle='rgba(23,48,66,.18)';g.beginPath();g.ellipse(0,0,10,4.5,0,0,7);g.fill();rr(-5+s,-9,4.5,9,2,'#3a4f66');rr(.5-s,-9,4.5,9,2,'#3a4f66');g.translate(0,-b);if(run&&a.mv)g.rotate(a.st==='left'?.1:-.1);rr(-7.5,-23,15,15,5.5,COL[a.c%6]);circ(0,-31,9.5,HAIR[a.c%4]);g.beginPath();g.ellipse(0,-29,8,7.5,0,0,7);g.fillStyle=mad>.75?'#ef8f7a':mad>.45?'#f5b396':'#f8d2b3';g.fill();circ(-3,-29,1.3,'#22303a');circ(3,-29,1.3,'#22303a');
+ if(mad>.55){g.strokeStyle='#22303a';g.lineWidth=1.3;g.beginPath();g.moveTo(-5.5,-32.5);g.lineTo(-1.5,-31);g.moveTo(5.5,-32.5);g.lineTo(1.5,-31);g.stroke()}if(mad>.75){g.fillStyle='#d63d32';g.font='900 15px sans-serif';g.textAlign='center';g.fillText(a.st==='left'?'✕':'!',0,-44);g.textAlign='start'}g.restore()}
+/* 손님 그림 1명 = 25명. 시간이 일정하게 흐르므로 화면의 사람 수가 실제 비율과 같다 */
+const U=25,LN=()=>Array.from({length:15},()=>[]);let lanes=LN(),fx=[];
+const spot=(l,i)=>[10+(l-7)*.66,11.7+i*.66+(l%2)*.16];
+function enter(now){const d=sim.r.demand(sim.t,sim.start),k=Math.min(1,d/700),l=lanes.reduce((b,q,i)=>{const c=q.length+Math.abs(i-7)*.12;return c<b[0]?[c,i]:b},[99,7])[1],a={st:'q',l,x:10+(Math.random()-.5)*(1.6+k*13),y:16.6+Math.random()*1.2,c:Math.floor(Math.random()*99),al:0,ph:Math.random()*6,w:0,v:5+k*9};if(now){[a.x,a.y]=spot(l,lanes[l].length);a.al=1;a.w=PAT*.5}lanes[l].push(a);agents.push(a)}
+const oldest=()=>{let b=null;for(const q of lanes)if(q[0]&&(!b||q[0].id<b.id))b=q[0];if(b)lanes[b.l].shift();return b};let gid=0;
+function crowd(dt){const s=sim,ri=s&&mode==='live'&&!(rp&&rp.hold);if(ri){while(acc.in>=U){acc.in-=U;enter()}agents.forEach(a=>{if(a.id===undefined)a.id=gid++});
+  while(acc.ok>=U){acc.ok-=U;const a=oldest();if(!a)break;a.st='ok';a.v=Math.max(a.v,9);const r=s.sv.filter(v=>v.ready<=s.t&&v.pos),v=r[Math.floor(Math.random()*r.length)],p=v?v.pos:[10,8.5];a.to=[[10+(Math.random()-.5)*.8,10.9],[v?ZX[v.z]+4:10,9.3],[p[0],p[1]+.6]]}
+  while(acc.left>=U){acc.left-=U;const a=oldest();if(!a)break;a.st='left';a.v=8;a.to=[[a.x+(a.x<10?-1:1)*(4+Math.random()*3),Math.min(16.5,a.y+2)],[a.x<10?0:20,17.5]];ping(false)}}
+ for(const q of lanes)q.forEach((a,i)=>{a.to=[spot(a.l,i)]});
+ for(const a of agents){if(a.st==='q'&&ri)a.w+=dt/SEC*speed;const t=a.to&&a.to[0];if(!t){a.al-=dt*4;continue}const dx=t[0]-a.x,dy=t[1]-a.y,d=Math.hypot(dx,dy),m=dt*a.v*speed;a.mv=d>.06;if(a.mv)a.ph+=dt*(a.v>8?24:13);if(d<=m){a.x=t[0];a.y=t[1];if(a.st!=='q'){a.to.shift();if(!a.to.length&&a.st==='ok'){if(fx.length<70)fx.push({x:a.x,y:a.y,t:0});ping(true)}}}else{a.x+=dx/d*m;a.y+=dy/d*m}if(a.al<1&&a.to.length)a.al=Math.min(1,a.al+dt*6)}agents=agents.filter(a=>a.al>0);fx=fx.filter(f=>(f.t+=dt*1.6)<1)}
+let conf=[];function confetti(n){if(calm)return;for(let i=0;i<n;i++)conf.push({x:Math.random()*W,y:-20-Math.random()*H*.4,v:150+Math.random()*190,a:Math.random()*6,c:['#f2643d','#ffc53d','#1f9d8b','#3d6fd1','#d64b7f'][i%5]})}
+function scene(){const s=sim,dk=s&&s.dark;[[0,9,70],[2,14,84],[7,17,96],[13,17,92],[18,13,80],[20,8,60],[11,13,110]].forEach(q=>{const p=P(q[0],q[1],-36);circ(p[0],p[1],q[2]+9,'rgba(255,255,255,.5)');circ(p[0],p[1],q[2],'rgba(255,255,255,.92)')});
+ box(0,0,-14,20,17,14,'#c3dbe6','#eaf4f7');ftext('서울 리전',.5,16.5,'#7397a8',20);flat(8.6,10.9,2.8,6.1,'#f7fbfc');
+ for(const z of'AB'){const x=ZX[z]-.1,off=dk===z;flat(x,1.3,8.2,9.2,off?'#5d6a73':'#d5e7ee');flat(x+.25,1.9,7.7,1.6,off?'#4c5861':'#a9c4dd');flat(x+.25,3.7,7.7,3.7,off?'#4c5861':'#bcd2e6');flat(x+.25,7.6,7.7,2.6,off?'#55615f':'#bfe6c4');
+  const c=off?'#aab6bd':'#37587c';ftext('가용 영역 '+z+(off?', 꺼짐':''),x+.3,1.78,off?'#ffb4a8':'#54798b',13);ftext('프라이빗 서브넷',x+.45,7.25,c,12);ftext('퍼블릭 서브넷',x+.45,10.05,off?'#aab6bd':'#2f6f47',12)}
+ const L=[],low=(x,y,w,d)=>L.push([x+y+(w+d)/2,()=>{box(x,y,0,w,d,9,'#5b9fb0')}]);for(let x=1;x<19;x++){low(x,.95,1,.08);if(x<9||x>10)low(x,10.75,1,.08)}for(let y=1;y<10.7;y++){const d=Math.min(1,10.75-y);low(.95,y,.08,d);low(18.95,y,.08,d)}
+ for(const x of[8.9,11])L.push([x+10.9,()=>box(x-.1,10.7,0,.2,.2,46,'#2c7f92')]);L.push([22,()=>{box(8.8,10.72,46,2.4,.16,12,'#2c7f92');faceL(8.8,10.88,58,()=>{g.font='800 9px "Apple SD Gothic Neo",sans-serif';g.fillStyle='#fff';g.fillText('인터넷 게이트웨이',5,9.5)})}]);
+ const list=s?s.sv:['A','B'].flatMap(z=>Array.from({length:mode==='intro'||mode==='party'?3:plan[z]},(_,i)=>({z,ready:-9,id:z+i,born:-9,ghost:0}))),p=s?s.plan:plan;
+ for(const z of'AB'){const used=new Set(list.filter(v=>v.z===z&&v.sl!==undefined).map(v=>v.sl));for(const v of list.filter(v=>v.z===z)){if(v.sl===undefined){let i=0;while(used.has(i))i++;v.sl=i;used.add(i)}const[x,y]=slot(z,v.sl);v.pos=[x,y];if(!(v.id in pops))pops[v.id]=T;const k=(T-pops[v.id])/.5;L.push([x+y,()=>{ZO=calm?0:(1-ease(k))*60;const w=s&&v.ready>s.t;server(x,y,w?'wait':'on',w?1-(v.ready-s.t)/WARM:1,s&&s.util>.95);ZO=0}])}
+  for(let i=0;i<SLOT&&mode==='prep';i++)if(!used.has(i)){const[x,y]=slot(z,i);flat(x-.4,y-.4,.8,.8,'rgba(255,255,255,.35)')}
+  if(list.some(v=>v.z===z)||(s&&s.plan[z]>0&&dk!==z))L.push([ZX[z]+4+8.8,()=>{box(ZX[z]+2.9,8.3,0,2.2,.9,16,'#8a63c9');faceL(ZX[z]+2.9,9.2,16,()=>{g.font='800 10px "Apple SD Gothic Neo",sans-serif';g.fillStyle='#fff';g.fillText('로드 밸런서',9,11.5)})}])}
+ const act=dk==='A'&&p.db2&&s.t>=s.dbUntil;L.push([ZX.A+4+2.8,()=>dbd(ZX.A+4,2.8,dk==='A'?'off':'on')]);if(p.db2)L.push([ZX.B+4+2.8,()=>dbd(ZX.B+4,2.8,dk==='B'?'off':act?'on':'spare')]);
+ agents.forEach(a=>L.push([a.x+a.y,()=>guest(a)]));L.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]());
+ let q=P(ZX.A+4,2.8,54);tag(dk==='A'?'DB 멈춤':'예매 내역 DB',q[0],q[1],dk==='A'?'#d63d32':'#2f62b8');if(p.db2){q=P(ZX.B+4,2.8,54);tag(dk==='B'?'예비 DB 멈춤':act?'예비가 이어받음':'예비 DB',q[0],q[1],dk==='B'?'#d63d32':act?'#178a63':'#6c87b3')}
+ if(s){
+  for(const f of fx){q=P(f.x,f.y,50+f.t*46);g.globalAlpha=1-f.t*f.t;rr(q[0]-9,q[1]-6,18,12,2.5,'#ffc53d');g.fillStyle='#173042';g.fillRect(q[0]+3,q[1]-6,1.2,12);g.globalAlpha=1}
+  for(const z of'AB'){const w=s.sv.filter(v=>v.z===z&&v.ready>s.t&&v.pos);if(w.length){const v=w[Math.floor(w.length/2)],m=v.ready-s.t;q=P(v.pos[0],v.pos[1],78);tag(`새 서버 ${w.length}대: ${m>2.5?'켜는 중':m>1?'앱 준비 중':'상태 확인 중'}`,q[0],q[1],'#b87400')}}
+  const n=Math.round(s.q);if(n>150){q=P(10,11.6+n/U/15*.66+1.2,-8);tag(`기다리는 손님 ${n.toLocaleString()}명`,q[0],q[1],s.gone?'#d63d32':'#173042')}}}
+function fit(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;cam=null;if(mode==='prep'&&prep.draw)prep.draw();if(mode==='end'&&finish.ch)finish.ch()}
+function view(){const mob=W<=860,live=mode==='live',vw=W-(mob||live?0:416),top=mob?84:78,bot=live?(mob?250:170):mob?H*.58:16,vh=Math.max(120,H-top-bot),s=Math.min(1.5,Math.min(vw/1200,vh/690));const c=P(10,8.5);return{x:c[0],y:c[1]-6,s,ox:vw/2,oy:top+vh/2}}
+function frame(ms){ms/=1000;const dt=Math.min(.05,ms-last);last=ms;T=ms;
+ if(mode==='live'&&sim){const s=sim;if(rp){if(!rp.hold){const m=rp.M[rp.i],to=Math.min(m.t,s.t+dt/SEC*(m.t-s.t>5?6:1.25)),b=[s.all,s.ok,s.left];adv(s,to);acc.in+=s.all-b[0];acc.ok+=s.ok-b[1];acc.left+=s.left-b[2];$('#rep .ck').textContent=clock(s.t);if(s.t>=m.t-1e-6){rp.hold=true;blip(440,.1,.04);cap()}}hud()}
+  else{let m=dt/SEC*speed*(s.t>46&&s.q<50&&s.r.demand(s.t,s.start)<130?2.5:1);while(m>1e-6&&s.t<END-1e-6){const d=Math.min(.05,m,END-s.t),i0=s.all;step(s,d);acc.in+=s.all-i0;acc.ok+=s.sold;acc.left+=s.gone;m-=d}
+  red+=((s.gone>0?1:0)-red)*Math.min(1,dt*6);events();hud();$('#clock').textContent=clock(Math.min(s.t,END));$('#phase').textContent=s.r.starts?'예매 진행 중':s.t<30?'예매 시작 전':'예매 중';$('#streak').textContent=streak>=50?`연속 ${Math.round(streak).toLocaleString()}명`:'';$('#meter i').style.width=Math.min(100,s.ok/s.total*100)+'%';$('#meter em').style.width=Math.min(100,s.left/s.total*100)+'%';$('#sos').textContent=`급히 1대 더 (${s.sos}번 남음)`;$('#sos').disabled=s.sos<1;chart($('#lch'),s.log,{cap:1,marks:s.dark?[[s.outage,'#d63d32','정전']]:[]});if(s.t>=END-1e-6||(doom&&s.t>doom+3.5))finish()}}
+ if(mode!=='live'||rp)red*=.9;shake=Math.max(0,shake-dt*2);
+ crowd(dt);const v=view();if(!cam)cam=v;else for(const k in v)cam[k]+=(v[k]-cam[k])*(calm?1:1-Math.exp(-dt*5));
+ g.setTransform(D,0,0,D,0,0);const a=g.createLinearGradient(0,0,0,H);a.addColorStop(0,'#a9dbe4');a.addColorStop(.6,'#d8efe6');a.addColorStop(1,'#f4f1d8');g.fillStyle=a;g.fillRect(0,0,W,H);g.translate(cam.ox+(calm?0:Math.sin(ms*61)*shake*9),cam.oy+(calm?0:Math.cos(ms*53)*shake*7));g.scale(cam.s,cam.s);g.translate(-cam.x,-cam.y);scene();g.setTransform(D,0,0,D,0,0);if(red>.02){const v=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.68);v.addColorStop(0,'rgba(214,61,50,0)');v.addColorStop(1,`rgba(214,61,50,${.42*red})`);g.fillStyle=v;g.fillRect(0,0,W,H)}
+ conf=conf.filter(c=>c.y<H+20);for(const c of conf){c.y+=c.v*dt;c.a+=dt*5;g.save();g.translate(c.x+Math.sin(c.a)*12,c.y);g.rotate(c.a);g.fillStyle=c.c;g.fillRect(-5,-3,10,6*Math.abs(Math.cos(c.a))+1);g.restore()}requestAnimationFrame(frame)}
+addEventListener('resize',fit);fit();if(S.name)prep();else intro();requestAnimationFrame(t=>{last=t/1000;frame(t)});
+</script>
+</body>
+</html>
