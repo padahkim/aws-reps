@@ -7,6 +7,7 @@ import { CompletionBadge } from "./completion-badge";
 import { HomeDashboard, type DashboardDomainLabel } from "./home-dashboard";
 import { HomeProgress } from "./home-progress";
 import { LabList, type TrackLabView } from "./lab-list";
+import { PlayStrip } from "./play-strip";
 import { ReviewCard } from "./review-card";
 import { ReviewLink } from "./review-link";
 
@@ -187,6 +188,9 @@ export function HomeTracks({
         .map((l) => (
           <ReviewCard key={l.id} labId={l.id} />
         ))}
+
+      {/* 놀기방 입구 — 안 해도 되는 것이라 복습 카드보다 아래, 어느 트랙에서나 같은 자리 */}
+      <PlayStrip />
 
       {/*
         진도 대시보드 (#235) — 챕터 목록 **위**에 둔다. 빈 트랙이어도 전역 복습 문항이 있으면

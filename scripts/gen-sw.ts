@@ -17,12 +17,13 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { playImages } from "../content/play.ts";
 import { payloadPath, siteRoutes } from "../lib/chapter-routes.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** 라우트가 아니면서 오프라인에 반드시 있어야 하는 것 — 전부 public/ 산 정적 파일이다. */
-const ASSETS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
+const ASSETS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", ...playImages];
 
 /**
  * 캐시 버전 = **git 이 추적하는 파일 전부**의 해시.
