@@ -71,6 +71,14 @@ export const labs: LabDef[] = [
     summary: "열리지 않는 사이트, 멈춘 AZ, 네트워크 잇기 상황을 떠올리며 VPC를 되짚어요.",
   },
   {
+    id: "saa-02-overview",
+    trackId: "saa-c03",
+    sectionId: "saa-02",
+    kind: "visual",
+    title: "IAM과 다중 계정 한눈에",
+    summary: "첫 계정을 만든 날부터 계정이 열두 개가 될 때까지, 시험에 나오는 IAM을 그림으로 하나씩 훑어요.",
+  },
+  {
     id: "saa-02-split",
     trackId: "saa-c03",
     sectionId: "saa-02",
